@@ -1,0 +1,42 @@
+package com.baris.screenshotvault
+
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Launches the real app, so it also exercises the Hilt graph and database opening. */
+@RunWith(AndroidJUnit4::class)
+class NavigationTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    private fun text(id: Int) = compose.activity.getString(id)
+    private fun tap(id: Int) = compose.onNode(hasText(text(id)) and hasClickAction()).performClick()
+    private fun shows(id: Int) = compose.onNode(hasText(text(id))).assertExists()
+
+    @Test
+    fun tabsOpenTheirScreens() {
+        shows(R.string.home_tagline)
+        tap(R.string.nav_gallery)
+        shows(R.string.empty_gallery)
+        tap(R.string.nav_search)
+        shows(R.string.empty_search)
+        tap(R.string.nav_favorites)
+        shows(R.string.empty_favorites)
+        tap(R.string.nav_home)
+        shows(R.string.home_tagline)
+    }
+
+    @Test
+    fun homeSearchShortcutThenHomeTabReturnsHome() {
+        tap(R.string.home_search_hint)
+        shows(R.string.empty_search)
+        tap(R.string.nav_home)
+        shows(R.string.home_tagline)
+    }
+}

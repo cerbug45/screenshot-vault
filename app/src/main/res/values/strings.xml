@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">Screenshot Vault</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_gallery">Gallery</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_favorites">Favorites</string>
+    <string name="home_tagline">Find anything hidden inside your screenshots.</string>
+    <string name="home_total">Screenshots</string>
+    <string name="home_favorites">Favorites</string>
+    <string name="home_search_hint">Search inside screenshots</string>
+    <string name="empty_gallery">No screenshots yet. Importing arrives in the next development phase.</string>
+    <string name="empty_search">Text search arrives once screenshots can be imported and read.</string>
+    <string name="empty_favorites">No favorites yet.</string>
+</resources>

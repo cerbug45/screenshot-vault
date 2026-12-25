@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">Screenshot Vault</string>
+    <string name="nav_home">Ana sayfa</string>
+    <string name="nav_gallery">Galeri</string>
+    <string name="nav_search">Ara</string>
+    <string name="nav_favorites">Favoriler</string>
+    <string name="home_tagline">Ekran görüntülerinde saklı her şeyi bul.</string>
+    <string name="home_total">Ekran görüntüsü</string>
+    <string name="home_favorites">Favori</string>
+    <string name="home_search_hint">Ekran görüntülerinde ara</string>
+    <string name="empty_gallery">Henüz ekran görüntüsü yok. İçe aktarma sonraki geliştirme aşamasında gelecek.</string>
+    <string name="empty_search">Metin araması, görüntüler içe aktarılıp okunabildiğinde gelecek.</string>
+    <string name="empty_favorites">Henüz favori yok.</string>
+</resources>
