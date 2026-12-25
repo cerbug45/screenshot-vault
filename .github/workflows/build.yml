@@ -38,6 +38,8 @@ jobs:
             app/schemas/
 
   device-test:
+    permissions:
+      contents: write
     needs: build
     runs-on: ubuntu-latest
     permissions:
