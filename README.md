@@ -1,8 +1,17 @@
 # Screenshot Vault
 
-Durum: Faz 2 (temel). Derleme, lint ve emülatör testleri GitHub Actions'ta çalıştırılır. Faz 3 başlamadı.
+Durum: Faz 3A (galeri ve içe aktarma). Faz 3B başlamadı.
 
-Uygulamada şu an olanlar: dört sekme (Ana sayfa, Galeri, Ara, Favoriler), açık/koyu tema, İngilizce ve Türkçe metinler, Room veritabanı şeması ve ana sayfadaki iki sayaç. Görüntü içe aktarma, OCR ve arama henüz yoktur.
+Uygulamada şu an olanlar: çoklu görüntü içe aktarma, galeri ızgarası (tümü/favoriler, yeni/eski sıralama), detay ekranı, favori ve kaldırma, Favoriler sekmesi, açık/koyu tema, İngilizce ve Türkçe. OCR ve arama henüz yoktur.
+
+## Görüntü saklama stratejisi
+
+- Görüntüler sistemin Photo Picker'ı ile seçilir (yoksa dosya seçiciye düşülür). Uygulama depolama izni istemez.
+- Varsayılan: **kopya alınmaz**. Yalnızca URI saklanır ve kalıcı okuma izni alınır (`storageType = REFERENCE`).
+- Sistem kalıcı izin vermezse ya da izin sınırı dolmuşsa (Android 10 ve altı 128, üstü 512) dosya `files/imports/` altına kopyalanır (`COPY`). Sınır aşılırsa sistem en eski izni sessizce sildiği için bu gereklidir.
+- Yinelenenler URI veya SHA-256 ile bulunur. Erişimi kaybolmuş bir görüntü yeniden seçilirse kayıt onarılır; favori korunur.
+- Kaldırma yalnızca kaydı, izni ve varsa uygulamanın kendi kopyasını siler. Kullanıcının özgün dosyası silinmez.
+- Veritabanında bitmap tutulmaz; piksel çözmeden yalnızca boyutlar okunur, Coil ekrandaki boyuta küçültür.
 
 ## Gereksinimler
 
@@ -24,6 +33,7 @@ Uygulamada şu an olanlar: dört sekme (Ana sayfa, Galeri, Ara, Favoriler), aç�
     ./gradlew :app:assembleDebug
     ./gradlew :app:assembleRelease             # çıktı imzasızdır
     ./gradlew :app:lintDebug
+    ./gradlew :app:testDebugUnitTest
     ./gradlew :app:connectedDebugAndroidTest   # bağlı cihaz veya emülatör gerekir
 
 Android Studio kullanıyorsanız AGP 9.4'ü destekleyen bir sürüm ve Android SDK 37 gerekir.
@@ -32,8 +42,8 @@ Android Studio kullanıyorsanız AGP 9.4'ü destekleyen bir sürüm ve Android S
 
 `.github/workflows/build.yml` ("Android build") her push ve pull request'te çalışır; elle de başlatılabilir.
 
-1. `build`: debug ve release derlemesi, lint.
-2. `device-test`: API 26, 29 ve 36 emülatörlerinde testler. Emülatöre yer açmak için sunucudaki kullanılmayan araçlar silinir.
+1. `build`: debug ve release derlemesi, lint, birim testleri.
+2. `device-test`: API 26, 29 ve 36 emülatörlerinde testler; API 36'da ayrıca küçültülmüş release APK açılış testi. Emülatöre yer açmak için sunucudaki kullanılmayan araçlar silinir.
 
 Elle başlatma: Actions → Android build → Run workflow → dalı seçin. ("Run workflow" düğmesi, iş akışı dosyası varsayılan dalda da varsa görünür.)
 
@@ -49,24 +59,27 @@ Farklı anahtarla imzalanmış bir sürüm, kurulu olanın üzerine güncellenem
 
 ## Veritabanı ve migration
 
-- Room 3, sürüm 1. Şema `app/schemas/` altındadır ve depoda tutulur.
-- Şema değişince sürümü artırın ve AutoMigration ya da `Migration` (SQLiteConnection API) yazın.
+- Room 3, sürüm 2. Şemalar `app/schemas/` altındadır.
+- 1 → 2: `screenshot` tablosuna `storageType TEXT NOT NULL DEFAULT 'REFERENCE'` sütunu ve `dateAdded` indeksi eklenir. Mevcut satırlar korunur.
 - Yıkıcı migration kullanılmaz.
 
 ## Bilinen sınırlar
 
-- Testler emülatördedir; gerçek cihaz ve açık/koyu tema için elle kontrol gerekir.
-- Testler debug derlemesine karşı çalışır. Küçültülmüş release APK CI'da otomatik denenmez.
-- Android 17 (API 37) üzerinde test yapılmadı.
+- Photo Picker gerçek dosya adı yerine sayısal bir ad verebilir.
+- Android 8.0–8.1 HEIC çözemez; bu dosyalar "dosya bozuk" olarak reddedilir.
+- İçe aktarma sırasında sistem uygulamayı kapatırsa kalan görüntüler yeniden seçilmelidir (açılışta uyarı gösterilir).
+- Sistem seçicisi otomatik testlerde sürülmez; iptal, çoklu seçim ve yeniden başlatma sonrası erişim gerçek cihazda denenmelidir.
+- Sıralama içe aktarma tarihine göredir.
+- `categoryId` sütunu vardır ama kategori arayüzü yoktur.
 
 ## Kontrol listesi
 
 - [x] Faz 1: mimari
 - [ ] Faz 2: temel (CI yeşil; elle kontrol ve onay bekliyor)
   - [ ] Elle kontrol: açık ve koyu tema, gerçek cihaz
-- [ ] Faz 3a: klasör erişimi, Photo Picker, galeri, detay
+- [ ] Faz 3a: Photo Picker, galeri, detay, favoriler (onay bekliyor)
 - [ ] Faz 3b: OCR kuyruğu, FTS5, arama
-- [ ] Faz 3c: kategoriler, favoriler
+- [ ] Faz 3c: kategoriler
 - [ ] Faz 4: tanıtım, ayarlar, 7 dil (şimdi EN ve TR), dışa/içe aktarma, AdMob, UMP
 - [ ] Faz 5: test, erişilebilirlik, performans
 - [ ] Faz 6: imzalama, gizlilik politikası, mağaza metni, AAB

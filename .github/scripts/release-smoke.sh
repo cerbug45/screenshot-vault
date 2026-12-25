@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Installs the minified release build, signed with a throwaway key, and checks that it starts and stays up.
 set -euo pipefail
+exec > >(tee /tmp/smoke.log) 2>&1
+set -x
+trap 'adb logcat -d -b crash | head -60; adb shell cat /sdcard/ui.xml | head -c 3000' ERR
 ./gradlew :app:assembleRelease
 tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
 keytool -genkeypair -keystore /tmp/smoke.jks -storepass android -keypass android -alias smoke \
