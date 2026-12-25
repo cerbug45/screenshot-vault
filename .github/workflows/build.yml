@@ -1,6 +1,7 @@
 name: Android build
 on:
   push:
+    branches-ignore: [ci-diag]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -10,6 +11,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -25,11 +28,16 @@ jobs:
       - name: TEMP diagnostics
         if: always()
         shell: bash
+        env:
+          TOKEN: ${{ github.token }}
         run: |
-          msg=$( { grep -E '^e: |error:|What went wrong|FAILED|Error:|Exception:' -A2 /tmp/gradle.log | head -60; grep -h -A4 '<failure' app/build/test-results/testDebugUnitTest/*.xml | head -40; } | sed 's/%/%25/g' | awk '{printf "%s%%0A",$0}')
-          echo "::notice title=diag::$msg"
-          echo "::notice title=schema::$(base64 -w0 app/schemas/*/2.json | tr -d '\n')"
-          echo "::notice title=tests::$(grep -ho '<testsuite name="[^"]*" tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' app/build/test-results/testDebugUnitTest/*.xml | awk '{printf "%s%%0A",$0}')"
+          mkdir -p /tmp/diag && cd /tmp/diag
+          { grep -E '^e: |^w: .*(Screenshot|Gallery|Detail|Import)|error:|What went wrong|FAILED|Error:|BUILD ' -A3 /tmp/gradle.log | head -150; } > errors.txt || true
+          grep -h -E -A8 '<failure|<testsuite ' $GITHUB_WORKSPACE/app/build/test-results/testDebugUnitTest/*.xml | head -80 > tests.txt || true
+          cp $GITHUB_WORKSPACE/app/schemas/*/2.json . || true
+          cp $GITHUB_WORKSPACE/app/build/reports/lint-results-debug.txt lint.txt || true
+          git init -q && git add -A && git -c user.name=ci -c user.email=ci@invalid commit -qm diag
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" HEAD:refs/heads/ci-diag
       - uses: actions/upload-artifact@v7
         with:
           name: debug-apk
