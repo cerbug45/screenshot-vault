@@ -17,3 +17,6 @@ echo "pid=$(adb shell pidof com.baris.screenshotvault)" >> out/summary.txt
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > out/ui.xml
 adb logcat -d -b crash > out/crash.log
 adb logcat -d '*:E' | grep -iE 'screenshotvault|AndroidRuntime|sqlite|room' | tail -60 > out/errors.log
+# Export the exact APK that was installed above, plus its signature report.
+cp /tmp/release.apk out/ScreenshotVault-faz2-release.apk
+$signer verify --verbose --print-certs /tmp/release.apk > out/signature.txt 2>&1; echo "verify exit $?" >> out/summary.txt
