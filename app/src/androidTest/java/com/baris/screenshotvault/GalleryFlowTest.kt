@@ -3,6 +3,7 @@ package com.baris.screenshotvault
 import android.graphics.Color
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -56,6 +57,7 @@ class GalleryFlowTest {
         }
 
         tap(button(R.string.nav_gallery))
+        await(hasContentDescription(text(R.string.import_images)))
         tap(hasTestTag(TAG_CELL))
         await(button(R.string.favorite))
         compose.activityRule.scenario.recreate()

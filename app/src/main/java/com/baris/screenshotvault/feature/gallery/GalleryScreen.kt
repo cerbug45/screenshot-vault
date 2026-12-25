@@ -94,7 +94,7 @@ fun GalleryRoute(onOpen: (Long) -> Unit, viewModel: GalleryViewModel = hiltViewM
                     Toast.makeText(context, R.string.picker_missing, Toast.LENGTH_LONG).show()
                 }
             },
-            icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
+            icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.import_images)) },
             text = { Text(stringResource(R.string.import_images)) },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         )
