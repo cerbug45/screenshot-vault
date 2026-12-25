@@ -6,7 +6,8 @@ cp app/build/outputs/androidTest-results/connected/debug/*.xml out/ 2>/dev/null
 ./gradlew :app:assembleRelease > out/release.log 2>&1; echo "release exit $?" >> out/summary.txt
 apk=app/build/outputs/apk/release/app-release-unsigned.apk
 signer=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)apksigner
-$signer sign --ks ~/.android/debug.keystore --ks-pass pass:android --out /tmp/release.apk $apk; echo "sign exit $?" >> out/summary.txt
+keytool -genkeypair -keystore /tmp/k.jks -storepass android -keypass android -alias k -keyalg RSA -validity 1 -dname CN=ci >/dev/null 2>&1
+$signer sign --ks /tmp/k.jks --ks-pass pass:android --out /tmp/release.apk $apk >> out/summary.txt 2>&1; echo "sign exit $?" >> out/summary.txt
 adb uninstall com.baris.screenshotvault >/dev/null 2>&1
 adb install /tmp/release.apk >> out/summary.txt 2>&1
 adb logcat -c
