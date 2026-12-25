@@ -40,6 +40,8 @@ jobs:
   device-test:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -63,4 +65,13 @@ jobs:
           api-level: ${{ matrix.api-level }}
           target: google_apis
           arch: x86_64
-          script: ./gradlew :app:connectedDebugAndroidTest --stacktrace
+          script: ./gradlew :app:connectedDebugAndroidTest --stacktrace > test-api${{ matrix.api-level }}.log 2>&1
+      - name: Publish test log
+        if: always() && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          f=test-api${{ matrix.api-level }}.log
+          [ -f $f ] || echo "Gradle did not start (emulator problem)" > $f
+          cat app/build/outputs/androidTest-results/connected/debug/*.xml >> $f 2>/dev/null || true
+          gh release upload "build-${{ github.run_number }}" $f --clobber
