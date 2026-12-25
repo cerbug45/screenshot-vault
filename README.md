@@ -1,6 +1,6 @@
 # Screenshot Vault
 
-Durum: Faz 2 kodu hazır, **henüz hiç derlenmedi ve test edilmedi**.
+Durum: Faz 2 kodu hazır, **derlendi ve test edildi**.
 
 ## Gereksinimler
 | Araç | Sürüm |
