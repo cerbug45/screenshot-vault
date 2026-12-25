@@ -14,8 +14,8 @@ android {
         applicationId = "com.baris.screenshotvault"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -50,8 +50,12 @@ dependencies {
     implementation(libs.hilt.viewmodel.compose)
     implementation(libs.room.runtime)
     implementation(libs.sqlite.bundled)
+    implementation(libs.coil.compose)
     ksp(libs.hilt.compiler)
     ksp(libs.room.compiler)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.coroutines.test)
 
     androidTestImplementation(bom)
     androidTestImplementation(libs.compose.ui.test.junit4)

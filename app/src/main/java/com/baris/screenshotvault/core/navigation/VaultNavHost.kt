@@ -15,12 +15,17 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.baris.screenshotvault.R
 import com.baris.screenshotvault.feature.common.EmptyScreen
+import com.baris.screenshotvault.feature.detail.DetailRoute
+import com.baris.screenshotvault.feature.favorites.FavoritesRoute
+import com.baris.screenshotvault.feature.gallery.GalleryRoute
 import com.baris.screenshotvault.feature.home.HomeRoute
 
 enum class TopDestination(val route: String, @StringRes val label: Int, @DrawableRes val icon: Int) {
@@ -38,6 +43,8 @@ private fun NavHostController.openTopLevel(destination: TopDestination) {
     }
 }
 
+private const val DETAIL_ROUTE = "detail/{id}"
+
 @Composable
 fun VaultNavHost() {
     val navController = rememberNavController()
@@ -45,7 +52,7 @@ fun VaultNavHost() {
 
     Scaffold(
         bottomBar = {
-            NavigationBar {
+            if (entry?.destination?.route != DETAIL_ROUTE) NavigationBar {
                 TopDestination.entries.forEach { destination ->
                     NavigationBarItem(
                         selected = entry?.destination?.route == destination.route,
@@ -62,13 +69,16 @@ fun VaultNavHost() {
                 HomeRoute(onSearch = { navController.openTopLevel(TopDestination.Search) })
             }
             composable(TopDestination.Gallery.route) {
-                EmptyScreen(R.string.nav_gallery, R.string.empty_gallery)
+                GalleryRoute(onOpen = { navController.navigate("detail/$it") { launchSingleTop = true } })
             }
             composable(TopDestination.Search.route) {
                 EmptyScreen(R.string.nav_search, R.string.empty_search)
             }
             composable(TopDestination.Favorites.route) {
-                EmptyScreen(R.string.nav_favorites, R.string.empty_favorites)
+                FavoritesRoute(onOpen = { navController.navigate("detail/$it") { launchSingleTop = true } })
+            }
+            composable(DETAIL_ROUTE, arguments = listOf(navArgument("id") { type = NavType.LongType })) {
+                DetailRoute(onBack = { navController.popBackStack(DETAIL_ROUTE, inclusive = true) })
             }
         }
     }

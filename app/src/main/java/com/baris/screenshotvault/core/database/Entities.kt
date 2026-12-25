@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.core.database
 
+import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.Index
@@ -35,7 +36,7 @@ data class CategoryEntity(
     indices = [
         Index(value = ["uri"], unique = true),
         Index("sourceId"), Index("categoryId"), Index("contentHash"),
-        Index("dateModified"), Index("isFavorite"), Index("ocrStatus"),
+        Index("dateAdded"), Index("dateModified"), Index("isFavorite"), Index("ocrStatus"),
     ],
 )
 data class ScreenshotEntity(
@@ -57,7 +58,12 @@ data class ScreenshotEntity(
     val ocrStatus: String,
     val ocrError: String?,
     val contentHash: String?,
+    /** [STORAGE_REFERENCE]: [uri] is the user's own file. [STORAGE_COPY]: [uri] is a file this app owns. */
+    @ColumnInfo(defaultValue = STORAGE_REFERENCE) val storageType: String = STORAGE_REFERENCE,
 )
+
+const val STORAGE_REFERENCE = "REFERENCE"
+const val STORAGE_COPY = "COPY"
 
 @Entity(tableName = "search_history", indices = [Index(value = ["query"], unique = true)])
 data class SearchHistoryEntity(

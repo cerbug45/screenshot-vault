@@ -8,7 +8,48 @@
     <string name="home_total">Ekran görüntüsü</string>
     <string name="home_favorites">Favori</string>
     <string name="home_search_hint">Ekran görüntülerinde ara</string>
-    <string name="empty_gallery">Henüz ekran görüntüsü yok. İçe aktarma sonraki geliştirme aşamasında gelecek.</string>
+    <string name="empty_gallery">Henüz ekran görüntüsü yok. Görüntü seçmek için İçe aktar’a dokunun.</string>
     <string name="empty_search">Metin araması, görüntüler içe aktarılıp okunabildiğinde gelecek.</string>
     <string name="empty_favorites">Henüz favori yok.</string>
+    <string name="import_images">İçe aktar</string>
+    <string name="filter_all">Tümü</string>
+    <string name="filter_favorites">Favoriler</string>
+    <string name="sort_newest">En yeni önce</string>
+    <string name="sort_oldest">En eski önce</string>
+    <string name="importing">İçe aktarılıyor: %1$d / %2$d</string>
+    <string name="import_interrupted">Son içe aktarma yarıda kaldı. Eksik görüntüleri yeniden seçin.</string>
+    <string name="dismiss">Kapat</string>
+    <string name="error_inaccessible">görüntü açılamıyor</string>
+    <string name="error_type">desteklenmeyen dosya türü</string>
+    <string name="error_corrupt">dosya bozuk</string>
+    <string name="error_space">yeterli depolama alanı yok</string>
+    <string name="error_unknown">bir sorun oluştu</string>
+    <string name="load_error">Ekran görüntüleri yüklenemedi.</string>
+    <string name="retry">Yeniden dene</string>
+    <string name="picker_missing">Bu cihazda görüntü seçici yok.</string>
+    <string name="image_unavailable">Bu görüntü açılamıyor. Taşınmış veya silinmiş olabilir. Geri getirmek için yeniden içe aktarın.</string>
+    <string name="image_unavailable_short">Açılamıyor</string>
+    <string name="favorite">Favorilere ekle</string>
+    <string name="unfavorite">Favoriden çıkar</string>
+    <string name="delete">Sil</string>
+    <string name="delete_title">Ekran görüntüsü kaldırılsın mı?</string>
+    <string name="delete_message">Screenshot Vault’tan kaldırılacak. Cihazınızdaki özgün görüntü silinmeyecek.</string>
+    <string name="delete_confirm">Kaldır</string>
+    <string name="cancel">Vazgeç</string>
+    <string name="back">Geri</string>
+    <string name="detail_missing">Bu ekran görüntüsü artık kitaplığınızda değil.</string>
+    <string name="detail_added">İçe aktarma tarihi: %1$s</string>
+    <string name="detail_size">Boyut: %1$s</string>
+    <plurals name="imported">
+        <item quantity="one">%1$d görüntü içe aktarıldı</item>
+        <item quantity="other">%1$d görüntü içe aktarıldı</item>
+    </plurals>
+    <plurals name="duplicates">
+        <item quantity="one">%1$d görüntü zaten kitaplıktaydı</item>
+        <item quantity="other">%1$d görüntü zaten kitaplıktaydı</item>
+    </plurals>
+    <plurals name="failed">
+        <item quantity="one">%1$d görüntü içe aktarılamadı</item>
+        <item quantity="other">%1$d görüntü içe aktarılamadı</item>
+    </plurals>
 </resources>

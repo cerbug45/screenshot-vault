@@ -17,7 +17,11 @@ class NavigationTest {
 
     private fun text(id: Int) = compose.activity.getString(id)
     private fun tap(id: Int) = compose.onNode(hasText(text(id)) and hasClickAction()).performClick()
-    private fun shows(id: Int) = compose.onNode(hasText(text(id))).assertExists()
+    // Lists load from the database, so their empty text appears a moment after the tab does.
+    private fun shows(id: Int) {
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText(text(id))).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasText(text(id))).assertExists()
+    }
 
     @Test
     fun tabsOpenTheirScreens() {

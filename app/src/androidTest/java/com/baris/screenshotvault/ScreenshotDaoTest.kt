@@ -43,6 +43,37 @@ class ScreenshotDaoTest {
         assertEquals(1, dao.observeFavoriteCount().first())
     }
 
+    @Test
+    fun sortsFiltersFavoritesAndDeletes() = runBlocking {
+        val dao = database.screenshotDao()
+        val old = dao.insert(screenshot("content://test/old", favorite = false).copy(dateAdded = 1))
+        val new = dao.insert(screenshot("content://test/new", favorite = false).copy(dateAdded = 2))
+
+        assertEquals(listOf(new, old), dao.observeAll(false, newestFirst = true).first().map { it.id })
+        assertEquals(listOf(old, new), dao.observeAll(false, newestFirst = false).first().map { it.id })
+
+        dao.setFavorite(old, true)
+        assertEquals(listOf(old), dao.observeAll(true, newestFirst = true).first().map { it.id })
+
+        dao.deleteById(old)
+        assertEquals(listOf(new), dao.observeAll(false, newestFirst = true).first().map { it.id })
+    }
+
+    @Test
+    fun recordsSurviveReopeningTheDatabase() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        context.deleteDatabase("persist-test.db")
+        fun reopen() = Room.databaseBuilder<VaultDatabase>(context, "persist-test.db")
+            .setDriver(BundledSQLiteDriver()).build()
+        reopen().apply { screenshotDao().insert(screenshot("content://test/1", favorite = true)); close() }
+        reopen().apply {
+            assertEquals(1, screenshotDao().observeFavoriteCount().first())
+            close()
+        }
+        context.deleteDatabase("persist-test.db")
+        Unit
+    }
+
     private fun screenshot(uri: String, favorite: Boolean) = ScreenshotEntity(
         uri = uri, sourceId = null, displayName = "test.png", mimeType = "image/png",
         fileSize = 1, width = 1, height = 1, dateAdded = 0, dateModified = 0, indexedAt = null,

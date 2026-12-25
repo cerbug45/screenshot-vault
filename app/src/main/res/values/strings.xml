@@ -8,7 +8,48 @@
     <string name="home_total">Screenshots</string>
     <string name="home_favorites">Favorites</string>
     <string name="home_search_hint">Search inside screenshots</string>
-    <string name="empty_gallery">No screenshots yet. Importing arrives in the next development phase.</string>
+    <string name="empty_gallery">No screenshots yet. Tap Import to choose images.</string>
     <string name="empty_search">Text search arrives once screenshots can be imported and read.</string>
     <string name="empty_favorites">No favorites yet.</string>
+    <string name="import_images">Import</string>
+    <string name="filter_all">All</string>
+    <string name="filter_favorites">Favorites</string>
+    <string name="sort_newest">Newest first</string>
+    <string name="sort_oldest">Oldest first</string>
+    <string name="importing">Importing %1$d of %2$d</string>
+    <string name="import_interrupted">The last import was interrupted. Select any missing images again.</string>
+    <string name="dismiss">Dismiss</string>
+    <string name="error_inaccessible">the image can’t be opened</string>
+    <string name="error_type">unsupported file type</string>
+    <string name="error_corrupt">the file is damaged</string>
+    <string name="error_space">not enough storage space</string>
+    <string name="error_unknown">something went wrong</string>
+    <string name="load_error">Your screenshots couldn’t be loaded.</string>
+    <string name="retry">Try again</string>
+    <string name="picker_missing">No image picker is available on this device.</string>
+    <string name="image_unavailable">This image can’t be opened. It may have been moved or deleted. Import it again to restore it.</string>
+    <string name="image_unavailable_short">Unavailable</string>
+    <string name="favorite">Favorite</string>
+    <string name="unfavorite">Unfavorite</string>
+    <string name="delete">Delete</string>
+    <string name="delete_title">Remove this screenshot?</string>
+    <string name="delete_message">It will be removed from Screenshot Vault. The original image on your device will not be deleted.</string>
+    <string name="delete_confirm">Remove</string>
+    <string name="cancel">Cancel</string>
+    <string name="back">Back</string>
+    <string name="detail_missing">This screenshot is no longer in your library.</string>
+    <string name="detail_added">Imported: %1$s</string>
+    <string name="detail_size">Size: %1$s</string>
+    <plurals name="imported">
+        <item quantity="one">%1$d image imported</item>
+        <item quantity="other">%1$d images imported</item>
+    </plurals>
+    <plurals name="duplicates">
+        <item quantity="one">%1$d was already in your library</item>
+        <item quantity="other">%1$d were already in your library</item>
+    </plurals>
+    <plurals name="failed">
+        <item quantity="one">%1$d image couldn’t be imported</item>
+        <item quantity="other">%1$d images couldn’t be imported</item>
+    </plurals>
 </resources>
