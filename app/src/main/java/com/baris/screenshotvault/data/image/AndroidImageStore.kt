@@ -185,7 +185,7 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
         return file.takeIf { it.parentFile == importDir.canonicalFile }
     }
 
-    override suspend fun removeOrphans(knownUris: Set<String>) = withContext(Dispatchers.IO) {
+    override suspend fun removeOrphans(knownUris: Set<String>): Unit = withContext(Dispatchers.IO) {
         val knownFiles = knownUris.mapNotNull { ownedFile(Uri.parse(it))?.name }.toSet()
         importDir.listFiles()?.filter { it.name !in knownFiles }?.forEach { it.delete() }
     }

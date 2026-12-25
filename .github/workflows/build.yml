@@ -32,7 +32,7 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           mkdir -p /tmp/diag && cd /tmp/diag
-          { grep -E '^e: |^w: .*(Screenshot|Gallery|Detail|Import)|error:|What went wrong|FAILED|Error:|BUILD ' -A3 /tmp/gradle.log | head -150; } > errors.txt || true
+          { grep -E '^e: |^w: .*(Screenshot|Gallery|Detail|Import)|error:|What went wrong|FAILED|Error:|BUILD ' -A3 /tmp/gradle.log | head -150; grep -A45 'issues were found when checking AAR' /tmp/gradle.log | head -60; } > errors.txt || true
           grep -h -E -A8 '<failure|<testsuite ' $GITHUB_WORKSPACE/app/build/test-results/testDebugUnitTest/*.xml | head -80 > tests.txt || true
           cp $GITHUB_WORKSPACE/app/schemas/*/2.json . || true
           cp $GITHUB_WORKSPACE/app/build/reports/lint-results-debug.txt lint.txt || true
