@@ -15,7 +15,7 @@ import org.junit.Test
 class ScreenshotRepositoryTest {
     private val dao = FakeDao()
     private val store = FakeStore()
-    private val repository = DefaultScreenshotRepository(dao, store)
+    private val repository = DefaultScreenshotRepository(dao, store, FakeScheduler())
 
     private suspend fun all() = repository.observe(false, SortOrder.NEWEST).first()
 

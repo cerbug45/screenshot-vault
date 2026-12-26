@@ -3,6 +3,8 @@ package com.baris.screenshotvault.core.database
 import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.ForeignKey
+import androidx.room3.Fts5
+import androidx.room3.FtsOptions
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
 
@@ -60,6 +62,22 @@ data class ScreenshotEntity(
     val contentHash: String?,
     /** [STORAGE_REFERENCE]: [uri] is the user's own file. [STORAGE_COPY]: [uri] is a file this app owns. */
     @ColumnInfo(defaultValue = STORAGE_REFERENCE) val storageType: String = STORAGE_REFERENCE,
+    /** How many times OCR was started. Stops an image that kills the process from being retried forever. */
+    @ColumnInfo(defaultValue = "0") val ocrAttempts: Int = 0,
+)
+
+/**
+ * The full-text index. [rowId] is the screenshot's id. [body] is a normalised, tokenised copy of the recognised text
+ * (see SearchText); the original stays untouched in [ScreenshotEntity.extractedText].
+ *
+ * The ASCII tokenizer only splits at ASCII separators, so the tokens produced by SearchText (including Devanagari
+ * words with vowel signs and single CJK characters) reach the index unchanged.
+ */
+@Fts5(tokenizer = FtsOptions.TOKENIZER_ASCII)
+@Entity(tableName = "screenshot_fts")
+data class ScreenshotFtsEntity(
+    @PrimaryKey @ColumnInfo(name = "rowid") val rowId: Long,
+    val body: String,
 )
 
 const val STORAGE_REFERENCE = "REFERENCE"

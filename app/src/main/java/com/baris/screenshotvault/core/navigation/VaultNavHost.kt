@@ -22,11 +22,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.baris.screenshotvault.R
-import com.baris.screenshotvault.feature.common.EmptyScreen
 import com.baris.screenshotvault.feature.detail.DetailRoute
 import com.baris.screenshotvault.feature.favorites.FavoritesRoute
 import com.baris.screenshotvault.feature.gallery.GalleryRoute
 import com.baris.screenshotvault.feature.home.HomeRoute
+import com.baris.screenshotvault.feature.search.SearchRoute
 
 enum class TopDestination(val route: String, @StringRes val label: Int, @DrawableRes val icon: Int) {
     Home("home", R.string.nav_home, R.drawable.ic_home),
@@ -72,7 +72,7 @@ fun VaultNavHost() {
                 GalleryRoute(onOpen = { navController.navigate("detail/$it") { launchSingleTop = true } })
             }
             composable(TopDestination.Search.route) {
-                EmptyScreen(R.string.nav_search, R.string.empty_search)
+                SearchRoute(onOpen = { navController.navigate("detail/$it") { launchSingleTop = true } })
             }
             composable(TopDestination.Favorites.route) {
                 FavoritesRoute(onOpen = { navController.navigate("detail/$it") { launchSingleTop = true } })

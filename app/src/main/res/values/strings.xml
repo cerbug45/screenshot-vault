@@ -9,7 +9,7 @@
     <string name="home_favorites">Favorites</string>
     <string name="home_search_hint">Search inside screenshots</string>
     <string name="empty_gallery">No screenshots yet. Tap Import to choose images.</string>
-    <string name="empty_search">Text search arrives once screenshots can be imported and read.</string>
+    <string name="empty_search">Type to search the text inside your screenshots.</string>
     <string name="empty_favorites">No favorites yet.</string>
     <string name="import_images">Import</string>
     <string name="filter_all">All</string>
@@ -51,5 +51,24 @@
     <plurals name="failed">
         <item quantity="one">%1$d image couldn’t be imported</item>
         <item quantity="other">%1$d images couldn’t be imported</item>
+    </plurals>
+    <string name="search_clear">Clear search</string>
+    <string name="search_no_results">No screenshots contain that text.</string>
+    <string name="search_error">Search didn’t work.</string>
+    <string name="search_scripts_note">Reads Latin, Chinese, Japanese, Korean and Devanagari text, on this device only. Arabic and Cyrillic aren’t supported yet.</string>
+    <string name="ocr_progress">Reading text: %1$d of %2$d screenshots done</string>
+    <string name="ocr_title">Text in this screenshot</string>
+    <string name="ocr_pending">Waiting to be read</string>
+    <string name="ocr_processing">Reading text…</string>
+    <string name="ocr_no_text">No text was detected. Arabic and Cyrillic text can’t be read yet.</string>
+    <string name="ocr_error_inaccessible">Text couldn’t be read because the image can’t be opened.</string>
+    <string name="ocr_error_unreadable">Text couldn’t be read from this image file.</string>
+    <string name="ocr_error_unknown">Text recognition failed.</string>
+    <string name="ocr_retry">Read again</string>
+    <string name="ocr_copy">Copy text</string>
+    <string name="ocr_copied">Text copied</string>
+    <plurals name="ocr_failed_count">
+        <item quantity="one">%1$d screenshot couldn’t be read</item>
+        <item quantity="other">%1$d screenshots couldn’t be read</item>
     </plurals>
 </resources>

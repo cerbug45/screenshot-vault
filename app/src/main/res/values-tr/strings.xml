@@ -9,7 +9,7 @@
     <string name="home_favorites">Favori</string>
     <string name="home_search_hint">Ekran görüntülerinde ara</string>
     <string name="empty_gallery">Henüz ekran görüntüsü yok. Görüntü seçmek için İçe aktar’a dokunun.</string>
-    <string name="empty_search">Metin araması, görüntüler içe aktarılıp okunabildiğinde gelecek.</string>
+    <string name="empty_search">Ekran görüntülerinin içindeki metni aramak için yazın.</string>
     <string name="empty_favorites">Henüz favori yok.</string>
     <string name="import_images">İçe aktar</string>
     <string name="filter_all">Tümü</string>
@@ -51,5 +51,24 @@
     <plurals name="failed">
         <item quantity="one">%1$d görüntü içe aktarılamadı</item>
         <item quantity="other">%1$d görüntü içe aktarılamadı</item>
+    </plurals>
+    <string name="search_clear">Aramayı temizle</string>
+    <string name="search_no_results">Bu metni içeren ekran görüntüsü yok.</string>
+    <string name="search_error">Arama yapılamadı.</string>
+    <string name="search_scripts_note">Latin, Çince, Japonca, Korece ve Devanagari yazıları yalnızca bu cihazda okunur. Arapça ve Kiril henüz desteklenmiyor.</string>
+    <string name="ocr_progress">Metin okunuyor: %2$d görüntüden %1$d tanesi tamam</string>
+    <string name="ocr_title">Görüntüdeki metin</string>
+    <string name="ocr_pending">Okunmayı bekliyor</string>
+    <string name="ocr_processing">Metin okunuyor…</string>
+    <string name="ocr_no_text">Metin bulunamadı. Arapça ve Kiril yazıları henüz okunamıyor.</string>
+    <string name="ocr_error_inaccessible">Görüntü açılamadığı için metin okunamadı.</string>
+    <string name="ocr_error_unreadable">Bu görüntü dosyasından metin okunamadı.</string>
+    <string name="ocr_error_unknown">Metin tanıma başarısız oldu.</string>
+    <string name="ocr_retry">Yeniden oku</string>
+    <string name="ocr_copy">Metni kopyala</string>
+    <string name="ocr_copied">Metin kopyalandı</string>
+    <plurals name="ocr_failed_count">
+        <item quantity="one">%1$d görüntü okunamadı</item>
+        <item quantity="other">%1$d görüntü okunamadı</item>
     </plurals>
 </resources>

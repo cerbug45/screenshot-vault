@@ -1,6 +1,11 @@
 package com.baris.screenshotvault.feature.detail
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.Build
 import android.text.format.Formatter
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +14,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -39,6 +47,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.baris.screenshotvault.R
+import com.baris.screenshotvault.domain.model.OcrError
+import com.baris.screenshotvault.domain.model.OcrStatus
 import com.baris.screenshotvault.domain.model.Screenshot
 import java.text.DateFormat
 import java.util.Date
@@ -66,6 +76,7 @@ fun DetailRoute(onBack: () -> Unit, viewModel: DetailViewModel = hiltViewModel()
                 failed = failed,
                 onFavorite = { viewModel.setFavorite(!current.screenshot.isFavorite) },
                 onDelete = { confirmDelete = true },
+                onRetryOcr = viewModel::retryOcr,
             )
         }
     }
@@ -88,7 +99,13 @@ fun DetailRoute(onBack: () -> Unit, viewModel: DetailViewModel = hiltViewModel()
 }
 
 @Composable
-private fun Detail(item: Screenshot, failed: Boolean, onFavorite: () -> Unit, onDelete: () -> Unit) {
+private fun Detail(
+    item: Screenshot,
+    failed: Boolean,
+    onFavorite: () -> Unit,
+    onDelete: () -> Unit,
+    onRetryOcr: () -> Unit,
+) {
     val context = LocalContext.current
     var unavailable by remember(item.uri) { mutableStateOf(false) }
     Column(
@@ -131,5 +148,54 @@ private fun Detail(item: Screenshot, failed: Boolean, onFavorite: () -> Unit, on
             }
         }
         if (failed) Text(stringResource(R.string.error_unknown), color = MaterialTheme.colorScheme.error)
+        RecognizedText(item, onRetryOcr)
+    }
+}
+
+@Composable
+private fun RecognizedText(item: Screenshot, onRetry: () -> Unit) {
+    val context = LocalContext.current
+    HorizontalDivider()
+    Text(stringResource(R.string.ocr_title), style = MaterialTheme.typography.titleMedium)
+    when (item.ocrStatus) {
+        OcrStatus.PENDING, OcrStatus.PROCESSING -> Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+            Text(
+                stringResource(
+                    if (item.ocrStatus == OcrStatus.PENDING) R.string.ocr_pending else R.string.ocr_processing,
+                ),
+            )
+        }
+        OcrStatus.FAILED -> {
+            Text(
+                stringResource(
+                    when (item.ocrError) {
+                        OcrError.INACCESSIBLE -> R.string.ocr_error_inaccessible
+                        OcrError.UNREADABLE -> R.string.ocr_error_unreadable
+                        else -> R.string.ocr_error_unknown
+                    },
+                ),
+                color = MaterialTheme.colorScheme.error,
+            )
+            OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.ocr_retry)) }
+        }
+        OcrStatus.COMPLETED -> if (item.text.isBlank()) {
+            Text(stringResource(R.string.ocr_no_text))
+        } else {
+            FilledTonalButton(onClick = { copy(context, item.text) }) { Text(stringResource(R.string.ocr_copy)) }
+            SelectionContainer { Text(item.text, style = MaterialTheme.typography.bodyMedium) }
+        }
+    }
+}
+
+private fun copy(context: Context, text: String) {
+    val clipboard = context.getSystemService(ClipboardManager::class.java)
+    clipboard.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.ocr_title), text))
+    // Android 13 and later show their own confirmation.
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        Toast.makeText(context, R.string.ocr_copied, Toast.LENGTH_SHORT).show()
     }
 }

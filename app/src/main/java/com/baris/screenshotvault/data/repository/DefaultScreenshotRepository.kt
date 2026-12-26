@@ -2,10 +2,15 @@ package com.baris.screenshotvault.data.repository
 
 import com.baris.screenshotvault.core.database.ScreenshotDao
 import com.baris.screenshotvault.core.database.ScreenshotEntity
+import com.baris.screenshotvault.core.text.SearchText
 import com.baris.screenshotvault.data.image.ImageStore
 import com.baris.screenshotvault.data.image.ImageStoreException
+import com.baris.screenshotvault.data.ocr.OcrScheduler
 import com.baris.screenshotvault.domain.model.ImportError
 import com.baris.screenshotvault.domain.model.ImportResult
+import com.baris.screenshotvault.domain.model.OcrError
+import com.baris.screenshotvault.domain.model.OcrProgress
+import com.baris.screenshotvault.domain.model.OcrStatus
 import com.baris.screenshotvault.domain.model.Screenshot
 import com.baris.screenshotvault.domain.model.SortOrder
 import com.baris.screenshotvault.domain.repository.ScreenshotRepository
@@ -13,6 +18,8 @@ import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -21,14 +28,38 @@ import kotlinx.coroutines.withContext
 class DefaultScreenshotRepository @Inject constructor(
     private val dao: ScreenshotDao,
     private val store: ImageStore,
+    private val ocr: OcrScheduler,
 ) : ScreenshotRepository {
     // Serialises check-then-write, so parallel imports cannot create duplicates or be cleaned up as orphans.
     private val writes = Mutex()
 
     override fun observe(favoritesOnly: Boolean, sort: SortOrder): Flow<List<Screenshot>> =
         dao.observeAll(favoritesOnly, sort == SortOrder.NEWEST).map { rows -> rows.map { it.toModel() } }
+            .distinctUntilChanged()
 
     override fun observeById(id: Long): Flow<Screenshot?> = dao.observeById(id).map { it?.toModel() }
+
+    override fun search(query: String, limit: Int): Flow<List<Screenshot>> {
+        val match = SearchText.matchQuery(query) ?: return flowOf(emptyList())
+        return dao.search(match, limit).map { rows -> rows.map { it.toModel() } }.distinctUntilChanged()
+    }
+
+    override fun observeOcrProgress(): Flow<OcrProgress> =
+        dao.observeOcrCounts().map { OcrProgress(it.total, it.completed, it.failed) }.distinctUntilChanged()
+
+    override suspend fun retryOcr(id: Long) {
+        dao.retry(id)
+        ocr.schedule()
+    }
+
+    override suspend fun retryFailedOcr() {
+        dao.retryAllFailed()
+        ocr.schedule()
+    }
+
+    override suspend fun resumeOcr() {
+        if (dao.unfinishedCount() > 0) ocr.schedule()
+    }
 
     override suspend fun importImage(uri: String): ImportResult = try {
         val info = store.inspect(uri)
@@ -42,6 +73,9 @@ class DefaultScreenshotRepository @Inject constructor(
                         val stored = store.keep(uri, info)
                         dao.relink(existing.id, stored.uri, stored.storageType)
                         if (existing.uri != stored.uri) store.discard(existing.uri, existing.storageType)
+                        // It may have failed only because the file was out of reach.
+                        dao.retry(existing.id)
+                        ocr.schedule()
                     }
                     ImportResult.Duplicate
                 } else {
@@ -62,6 +96,7 @@ class DefaultScreenshotRepository @Inject constructor(
                         store.discard(stored.uri, stored.storageType)
                         throw e
                     }
+                    ocr.schedule()
                     ImportResult.Imported
                 }
             }
@@ -79,7 +114,7 @@ class DefaultScreenshotRepository @Inject constructor(
     override suspend fun delete(id: Long) = writes.withLock {
         withContext(NonCancellable) {
             val row = dao.findById(id) ?: return@withContext
-            dao.deleteById(id)
+            dao.deleteWithIndex(id)
             store.discard(row.uri, row.storageType)
         }
     }
@@ -90,5 +125,8 @@ class DefaultScreenshotRepository @Inject constructor(
 
     private fun ScreenshotEntity.toModel() = Screenshot(
         id, uri, displayName, mimeType, fileSize, width, height, dateAdded, dateModified, isFavorite,
+        ocrStatus = OcrStatus.entries.firstOrNull { it.name == ocrStatus } ?: OcrStatus.PENDING,
+        ocrError = ocrError?.let { code -> OcrError.entries.firstOrNull { it.name == code } ?: OcrError.UNKNOWN },
+        text = extractedText,
     )
 }

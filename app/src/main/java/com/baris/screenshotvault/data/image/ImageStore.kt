@@ -33,4 +33,13 @@ interface ImageStore {
     suspend fun discard(uri: String, storageType: String)
 
     suspend fun removeOrphans(knownUris: Set<String>)
+
+    /**
+     * Decodes the image upright and no larger than text recognition needs. Very tall images arrive as overlapping
+     * tiles, top to bottom. Each bitmap is only valid inside [action]. Throws [ImageStoreException].
+     */
+    suspend fun forEachTile(uri: String, action: suspend (ImageTile) -> Unit)
 }
+
+/** [keepFrom] until [keepUntil] is the part of [bitmap], in its own pixels, that no other tile is responsible for. */
+class ImageTile(val bitmap: android.graphics.Bitmap, val keepFrom: Int, val keepUntil: Int)

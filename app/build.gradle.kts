@@ -14,8 +14,8 @@ android {
         applicationId = "com.baris.screenshotvault"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -51,11 +51,21 @@ dependencies {
     implementation(libs.room.runtime)
     implementation(libs.sqlite.bundled)
     implementation(libs.coil.compose)
+    implementation(libs.work.runtime)
+    implementation(libs.exifinterface)
+    // Bundled models: they ship inside the APK, so nothing is downloaded at run time.
+    implementation(libs.mlkit.text.latin)
+    implementation(libs.mlkit.text.chinese)
+    implementation(libs.mlkit.text.devanagari)
+    implementation(libs.mlkit.text.japanese)
+    implementation(libs.mlkit.text.korean)
     ksp(libs.hilt.compiler)
     ksp(libs.room.compiler)
 
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
+
+    androidTestImplementation(libs.work.testing)
 
     androidTestImplementation(bom)
     androidTestImplementation(libs.compose.ui.test.junit4)

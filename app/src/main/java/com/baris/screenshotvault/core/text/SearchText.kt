@@ -1,0 +1,111 @@
+package com.baris.screenshotvault.core.text
+
+import java.lang.Character.UnicodeScript
+import java.text.Normalizer
+
+/**
+ * Turns recognised text and search input into comparable tokens. The index and the query go through the same steps;
+ * the stored original text is never changed.
+ *
+ * - Case is ignored. All four Turkish i letters (I, İ, ı, i) are treated as one, so "ışık", "IŞIK" and "isik" meet.
+ * - Accents are ignored for Latin and Greek letters (ş = s, é = e), harakat and hamza for Arabic, ё = е for Cyrillic.
+ *   Marks that change the letter in other scripts (й, が, Devanagari vowel signs) are kept.
+ * - Chinese and Japanese are written without spaces, so every Han or kana character is its own token and a query
+ *   matches any run of adjacent characters.
+ */
+object SearchText {
+    private const val MAX_QUERY_CHARS = 200
+    private const val MAX_TERMS = 16
+
+    fun normalize(text: String): String {
+        val decomposed = Normalizer.normalize(Normalizer.normalize(text, Normalizer.Form.NFKC), Normalizer.Form.NFD)
+        val out = StringBuilder(decomposed.length)
+        var base = 0
+        var index = 0
+        while (index < decomposed.length) {
+            val code = decomposed.codePointAt(index)
+            index += Character.charCount(code)
+            if (Character.getType(code) == Character.NON_SPACING_MARK.toInt()) {
+                if (!isIgnorableMark(code, base)) out.appendCodePoint(code)
+                continue
+            }
+            base = code
+            when (code) {
+                0x0640 -> Unit // Arabic tatweel only stretches a word.
+                0x0131 -> out.append('i')
+                0x00DF, 0x1E9E -> out.append("ss")
+                0x0649 -> out.appendCodePoint(0x064A) // Alef maksura and yeh are used interchangeably.
+                0x03C2 -> out.appendCodePoint(0x03C3) // Greek final sigma.
+                else -> out.appendCodePoint(Character.toLowerCase(code))
+            }
+        }
+        return Normalizer.normalize(out, Normalizer.Form.NFC)
+    }
+
+    private fun isIgnorableMark(mark: Int, base: Int): Boolean = when (UnicodeScript.of(base)) {
+        UnicodeScript.LATIN, UnicodeScript.GREEK, UnicodeScript.ARABIC -> true
+        UnicodeScript.CYRILLIC -> mark == 0x0308 && (base == 'е'.code || base == 'Е'.code)
+        else -> false
+    }
+
+    fun tokenize(text: String): List<String> {
+        val normalized = normalize(text)
+        val tokens = mutableListOf<String>()
+        val word = StringBuilder()
+        fun flush() {
+            if (word.isNotEmpty()) tokens += word.toString()
+            word.clear()
+        }
+        var index = 0
+        while (index < normalized.length) {
+            val code = normalized.codePointAt(index)
+            index += Character.charCount(code)
+            when {
+                isUnspaced(code) -> {
+                    flush()
+                    tokens += String(Character.toChars(code))
+                }
+                Character.isLetterOrDigit(code) || isMark(code) -> word.appendCodePoint(code)
+                // Joiners and soft hyphens sit inside words.
+                Character.getType(code) == Character.FORMAT.toInt() -> Unit
+                else -> flush()
+            }
+        }
+        flush()
+        return tokens
+    }
+
+    private fun isMark(code: Int): Boolean {
+        val type = Character.getType(code)
+        return type == Character.NON_SPACING_MARK.toInt() || type == Character.COMBINING_SPACING_MARK.toInt() ||
+            type == Character.ENCLOSING_MARK.toInt()
+    }
+
+    private fun isUnspaced(code: Int): Boolean {
+        if (code == 0x30FC || code == 0x3005) return true // Japanese long vowel and repetition marks.
+        return when (UnicodeScript.of(code)) {
+            UnicodeScript.HAN, UnicodeScript.HIRAGANA, UnicodeScript.KATAKANA -> Character.isLetter(code)
+            else -> false
+        }
+    }
+
+    /** The text stored in the full-text index. */
+    fun indexBody(text: String): String = tokenize(text).joinToString(" ")
+
+    /**
+     * The FTS5 MATCH expression for what the user typed, or null if there is nothing to search for. Every term is
+     * required. Quoted text is an exact phrase; other words also match as prefixes. Tokens contain only letters,
+     * digits and marks, and each term is quoted, so input can never be read as FTS5 syntax.
+     */
+    fun matchQuery(input: String): String? {
+        val cleaned = input.take(MAX_QUERY_CHARS).replace(Regex("[“”„«»「」]"), "\"")
+        val terms = Regex("\"([^\"]*)\"|([^\\s\"]+)").findAll(cleaned).mapNotNull { match ->
+            val quoted = match.groups[1] != null
+            val tokens = tokenize(match.groups[1]?.value ?: match.groups[2]!!.value)
+            if (tokens.isEmpty()) return@mapNotNull null
+            val phrase = tokens.joinToString(" ", prefix = "\"", postfix = "\"")
+            if (quoted || isUnspaced(tokens.last().codePointAt(0))) phrase else "$phrase*"
+        }.take(MAX_TERMS).toList()
+        return terms.takeIf { it.isNotEmpty() }?.joinToString(" AND ")
+    }
+}

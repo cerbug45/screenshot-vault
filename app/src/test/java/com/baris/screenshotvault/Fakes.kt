@@ -1,13 +1,17 @@
 package com.baris.screenshotvault
 
+import com.baris.screenshotvault.core.database.OcrCounts
 import com.baris.screenshotvault.core.database.STORAGE_REFERENCE
 import com.baris.screenshotvault.core.database.ScreenshotDao
 import com.baris.screenshotvault.core.database.ScreenshotEntity
 import com.baris.screenshotvault.data.image.ImageInfo
 import com.baris.screenshotvault.data.image.ImageStore
 import com.baris.screenshotvault.data.image.ImageStoreException
+import com.baris.screenshotvault.data.image.ImageTile
 import com.baris.screenshotvault.data.image.StoredImage
 import com.baris.screenshotvault.data.importing.ImportJournal
+import com.baris.screenshotvault.data.ocr.OcrEngine
+import com.baris.screenshotvault.data.ocr.OcrScheduler
 import com.baris.screenshotvault.domain.model.ImportError
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,6 +53,66 @@ class FakeDao : ScreenshotDao {
         rows.value = rows.value.filterNot { it.id == id }
     }
 
+    /** Stands in for the FTS table. Real matching and ranking are tested on a device. */
+    val index = MutableStateFlow<Map<Long, String>>(emptyMap())
+
+    override suspend fun nextPendingId() =
+        rows.value.filter { it.ocrStatus == "PENDING" }.maxByOrNull { it.id }?.id
+
+    override suspend fun unfinishedCount() = rows.value.count { it.ocrStatus in listOf("PENDING", "PROCESSING") }
+
+    override suspend fun claim(id: Long): Int {
+        if (findById(id)?.ocrStatus != "PENDING") return 0
+        update(id) { it.copy(ocrStatus = "PROCESSING", ocrAttempts = it.ocrAttempts + 1) }
+        return 1
+    }
+
+    override suspend fun release(id: Long) =
+        update(id) { it.copy(ocrStatus = "PENDING", ocrAttempts = it.ocrAttempts - 1) }
+
+    override suspend fun recoverInterrupted(maxAttempts: Int) {
+        rows.value = rows.value.map {
+            if (it.ocrStatus != "PROCESSING") it
+            else if (it.ocrAttempts >= maxAttempts) it.copy(ocrStatus = "FAILED", ocrError = "UNKNOWN")
+            else it.copy(ocrStatus = "PENDING")
+        }
+    }
+
+    override suspend fun markFailed(id: Long, error: String) =
+        update(id) { it.copy(ocrStatus = "FAILED", ocrError = error) }
+
+    override suspend fun retry(id: Long) =
+        update(id) { if (it.ocrStatus == "FAILED") it.copy(ocrStatus = "PENDING", ocrError = null, ocrAttempts = 0) else it }
+
+    override suspend fun retryAllFailed() {
+        rows.value.map { it.id }.forEach { retry(it) }
+    }
+
+    override suspend fun markCompleted(id: Long, text: String, now: Long): Int {
+        if (findById(id) == null) return 0
+        update(id) { it.copy(extractedText = text, ocrStatus = "COMPLETED", ocrError = null, indexedAt = now) }
+        return 1
+    }
+
+    override suspend fun insertIndex(id: Long, body: String) {
+        index.value += id to body
+    }
+
+    override suspend fun deleteIndex(id: Long) {
+        index.value -= id
+    }
+
+    override fun search(match: String, limit: Int): Flow<List<ScreenshotEntity>> {
+        val word = match.trim('*').trim('"')
+        return rows.map { list ->
+            list.filter { it.ocrStatus == "COMPLETED" && index.value[it.id].orEmpty().contains(word) }.take(limit)
+        }
+    }
+
+    override fun observeOcrCounts() = rows.map { list ->
+        OcrCounts(list.size, list.count { it.ocrStatus == "COMPLETED" }, list.count { it.ocrStatus == "FAILED" })
+    }
+
     private fun update(id: Long, change: (ScreenshotEntity) -> ScreenshotEntity) {
         rows.value = rows.value.map { if (it.id == id) change(it) else it }
     }
@@ -69,6 +133,27 @@ class FakeStore : ImageStore {
     override suspend fun isDurable(uri: String, storageType: String) = uri !in broken
     override suspend fun discard(uri: String, storageType: String) { discarded += uri }
     override suspend fun removeOrphans(knownUris: Set<String>) = Unit
+    override suspend fun forEachTile(uri: String, action: suspend (ImageTile) -> Unit) = Unit
+}
+
+class FakeScheduler : OcrScheduler {
+    var scheduled = 0
+    override fun schedule() { scheduled++ }
+}
+
+class FakeEngine : OcrEngine {
+    /** What the image at each URI "says"; anything else has no text. */
+    val texts = mutableMapOf<String, String>()
+    val failures = mutableMapOf<String, Throwable>()
+    val calls = mutableListOf<String>()
+    var during: suspend (String) -> Unit = {}
+
+    override suspend fun recognize(uri: String): String {
+        calls += uri
+        during(uri)
+        failures[uri]?.let { throw it }
+        return texts[uri].orEmpty()
+    }
 }
 
 class FakeJournal(override var running: Boolean = false) : ImportJournal

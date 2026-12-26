@@ -11,7 +11,19 @@ data class Screenshot(
     val dateAdded: Long,
     val dateModified: Long,
     val isFavorite: Boolean,
+    val ocrStatus: OcrStatus = OcrStatus.PENDING,
+    val ocrError: OcrError? = null,
+    /** Exactly as recognised. Only loaded for the detail screen and search results. */
+    val text: String = "",
 )
+
+enum class OcrStatus { PENDING, PROCESSING, COMPLETED, FAILED }
+
+enum class OcrError { INACCESSIBLE, UNREADABLE, UNKNOWN }
+
+data class OcrProgress(val total: Int, val completed: Int, val failed: Int) {
+    val waiting: Int get() = total - completed - failed
+}
 
 enum class SortOrder { NEWEST, OLDEST }
 

@@ -1,0 +1,60 @@
+package com.baris.screenshotvault
+
+import androidx.lifecycle.SavedStateHandle
+import com.baris.screenshotvault.data.ocr.OcrProcessor
+import com.baris.screenshotvault.data.repository.DefaultScreenshotRepository
+import com.baris.screenshotvault.feature.search.SearchState
+import com.baris.screenshotvault.feature.search.SearchViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SearchViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+    private val dao = FakeDao()
+    private val engine = FakeEngine()
+    private val repository = DefaultScreenshotRepository(dao, FakeStore(), FakeScheduler())
+
+    @Before
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    @Test
+    fun idleThenResultsThenNoResultsThenCleared() = runTest(dispatcher) {
+        engine.texts["content://a/1"] = "Boarding pass"
+        repository.importImage("content://a/1")
+        OcrProcessor(dao, engine).run(10)
+        val model = SearchViewModel(repository, SavedStateHandle())
+        model.state.launchIn(backgroundScope)
+        advanceUntilIdle()
+        assertEquals(SearchState.Idle, model.state.value)
+
+        model.setQuery("board")
+        advanceUntilIdle()
+        assertEquals("content://a/1", (model.state.value as SearchState.Results).items.single().uri)
+
+        model.setQuery("zzz")
+        advanceUntilIdle()
+        assertEquals(SearchState.NoResults, model.state.value)
+
+        model.setQuery("!!!")
+        advanceUntilIdle()
+        assertEquals(SearchState.NoResults, model.state.value)
+
+        model.setQuery("")
+        advanceUntilIdle()
+        assertEquals(SearchState.Idle, model.state.value)
+    }
+}

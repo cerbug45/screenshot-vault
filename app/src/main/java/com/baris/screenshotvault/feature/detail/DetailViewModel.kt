@@ -43,6 +43,8 @@ class DetailViewModel @Inject constructor(
 
     fun setFavorite(favorite: Boolean) = run { repository.setFavorite(id, favorite) }
 
+    fun retryOcr() = run { repository.retryOcr(id) }
+
     fun delete() = run {
         repository.delete(id)
         mutableDeleted.value = true

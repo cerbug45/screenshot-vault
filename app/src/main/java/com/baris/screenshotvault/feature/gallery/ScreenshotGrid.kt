@@ -20,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,7 +42,12 @@ import com.baris.screenshotvault.domain.model.Screenshot
 const val TAG_CELL = "screenshot-cell"
 
 @Composable
-fun ScreenshotGrid(items: List<Screenshot>, onOpen: (Long) -> Unit, modifier: Modifier = Modifier) {
+fun ScreenshotGrid(
+    items: List<Screenshot>,
+    onOpen: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+    onEndReached: () -> Unit = {},
+) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(112.dp),
         modifier = modifier.fillMaxSize(),
@@ -49,7 +55,10 @@ fun ScreenshotGrid(items: List<Screenshot>, onOpen: (Long) -> Unit, modifier: Mo
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        items(items, key = { it.id }) { item -> Cell(item, onOpen) }
+        items(items, key = { it.id }) { item ->
+            if (item.id == items.last().id) LaunchedEffect(items.size) { onEndReached() }
+            Cell(item, onOpen)
+        }
     }
 }
 

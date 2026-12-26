@@ -20,7 +20,11 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v6
       - run: chmod +x gradlew
-      - run: ./gradlew :app:assembleDebug :app:assembleRelease :app:lintDebug :app:testDebugUnitTest --stacktrace
+      - run: ./gradlew :app:assembleDebug :app:assembleRelease :app:lintDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest --stacktrace
+      - name: APK report
+        run: .github/scripts/apk-report.sh
+      - name: Unit test counts
+        run: grep -ho '<testsuite [^>]*' app/build/test-results/testDebugUnitTest/*.xml | grep -o '\(name\|tests\|failures\|errors\)="[^"]*"' | tr '\n' ' '
       - uses: actions/upload-artifact@v7
         with:
           name: debug-apk
@@ -64,7 +68,7 @@ jobs:
           target: google_apis
           arch: x86_64
           emulator-boot-timeout: 900
-          script: ./gradlew :app:connectedDebugAndroidTest --stacktrace
+          script: .github/scripts/device-test.sh
       - name: Release smoke test
         if: matrix.api-level == 36
         uses: ReactiveCircus/android-emulator-runner@v2

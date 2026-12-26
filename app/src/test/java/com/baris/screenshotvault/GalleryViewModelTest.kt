@@ -28,7 +28,7 @@ class GalleryViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private val dao = FakeDao()
     private val store = FakeStore()
-    private val repository = DefaultScreenshotRepository(dao, store)
+    private val repository = DefaultScreenshotRepository(dao, store, FakeScheduler())
 
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)

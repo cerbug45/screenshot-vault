@@ -2,13 +2,18 @@ package com.baris.screenshotvault.data.image
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.BitmapRegionDecoder
+import android.graphics.Matrix
+import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
 import android.provider.OpenableColumns
 import android.system.ErrnoException
 import android.system.OsConstants
 import android.webkit.MimeTypeMap
+import androidx.exifinterface.media.ExifInterface
 import com.baris.screenshotvault.core.database.STORAGE_COPY
 import com.baris.screenshotvault.core.database.STORAGE_REFERENCE
 import com.baris.screenshotvault.domain.model.ImportError
@@ -29,6 +34,12 @@ private val SUPPORTED_TYPES = setOf(
     "image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp", "image/x-ms-bmp",
     "image/heic", "image/heif", "image/avif",
 )
+
+/** About 24 MB as a bitmap, and more than any phone screen. */
+private const val MAX_PIXELS = 6_000_000L
+private const val TILE_SIDE = 2048
+private const val TILE_OVERLAP = 256
+private val REGION_TYPES = setOf("image/png", "image/jpeg", "image/webp")
 
 class AndroidImageStore @Inject constructor(@ApplicationContext private val context: Context) : ImageStore {
     private val resolver get() = context.contentResolver
@@ -96,6 +107,106 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
             throw ImageStoreException(ImportError.INACCESSIBLE, name, e)
         } catch (e: IllegalArgumentException) {
             throw ImageStoreException(ImportError.INACCESSIBLE, name, e)
+        }
+    }
+
+    override suspend fun forEachTile(uri: String, action: suspend (ImageTile) -> Unit) = withContext(Dispatchers.IO) {
+        val source = Uri.parse(uri)
+        try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            open(source).use { BitmapFactory.decodeStream(it, null, bounds) }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw ImageStoreException(ImportError.CORRUPT)
+            val orientation = open(source).use { ExifInterface(it) }
+                .getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+            val upright = orientation == ExifInterface.ORIENTATION_NORMAL ||
+                orientation == ExifInterface.ORIENTATION_UNDEFINED
+            // Scrolling screenshots: shrinking them to fit would make the letters unreadable, so cut them up instead.
+            val tall = upright && bounds.outHeight > bounds.outWidth * 2L &&
+                bounds.outWidth.toLong() * bounds.outHeight > MAX_PIXELS &&
+                bounds.outMimeType in REGION_TYPES
+            if (tall) decodeTiles(source, bounds.outWidth, bounds.outHeight, action)
+            else decodeWhole(source, bounds.outWidth, bounds.outHeight, orientation, action)
+        } catch (e: SecurityException) {
+            throw ImageStoreException(ImportError.INACCESSIBLE, cause = e)
+        } catch (e: IOException) {
+            throw ImageStoreException(ImportError.INACCESSIBLE, cause = e)
+        }
+    }
+
+    private suspend fun decodeWhole(
+        source: Uri,
+        width: Int,
+        height: Int,
+        orientation: Int,
+        action: suspend (ImageTile) -> Unit,
+    ) {
+        var sample = 1
+        while ((width / sample).toLong() * (height / sample) > MAX_PIXELS) sample *= 2
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        val decoded = open(source).use { BitmapFactory.decodeStream(it, null, options) }
+            ?: throw ImageStoreException(ImportError.CORRUPT)
+        val matrix = orientationMatrix(orientation)
+        val bitmap = if (matrix.isIdentity) {
+            decoded
+        } else {
+            Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+                .also { if (it !== decoded) decoded.recycle() }
+        }
+        try {
+            action(ImageTile(bitmap, 0, bitmap.height))
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    private suspend fun decodeTiles(source: Uri, width: Int, height: Int, action: suspend (ImageTile) -> Unit) {
+        var sample = 1
+        while (width / sample > TILE_SIDE) sample *= 2
+        val tileHeight = TILE_SIDE * sample
+        val overlap = TILE_OVERLAP * sample
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        open(source).use { input ->
+            @Suppress("DEPRECATION") // The replacement needs API 31.
+            val decoder = BitmapRegionDecoder.newInstance(input, false) ?: throw ImageStoreException(ImportError.CORRUPT)
+            try {
+                var top = 0
+                while (true) {
+                    coroutineContext.ensureActive()
+                    val bottom = minOf(top + tileHeight, height)
+                    val bitmap = decoder.decodeRegion(Rect(0, top, width, bottom), options)
+                        ?: throw ImageStoreException(ImportError.CORRUPT)
+                    val last = bottom == height
+                    try {
+                        val keepFrom = if (top == 0) 0 else TILE_OVERLAP / 2
+                        val keepUntil = if (last) Int.MAX_VALUE else bitmap.height - TILE_OVERLAP / 2
+                        action(ImageTile(bitmap, keepFrom, keepUntil))
+                    } finally {
+                        bitmap.recycle()
+                    }
+                    if (last) break
+                    top = bottom - overlap
+                }
+            } finally {
+                decoder.recycle()
+            }
+        }
+    }
+
+    private fun orientationMatrix(orientation: Int) = Matrix().apply {
+        when (orientation) {
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> postScale(-1f, 1f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> postRotate(180f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> postScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> { postRotate(90f); postScale(-1f, 1f) }
+            ExifInterface.ORIENTATION_ROTATE_90 -> postRotate(90f)
+            ExifInterface.ORIENTATION_TRANSVERSE -> { postRotate(270f); postScale(-1f, 1f) }
+            ExifInterface.ORIENTATION_ROTATE_270 -> postRotate(270f)
         }
     }
 

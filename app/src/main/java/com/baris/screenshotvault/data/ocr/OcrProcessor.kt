@@ -1,0 +1,56 @@
+package com.baris.screenshotvault.data.ocr
+
+import com.baris.screenshotvault.core.database.ScreenshotDao
+import com.baris.screenshotvault.core.text.SearchText
+import com.baris.screenshotvault.data.image.ImageStoreException
+import com.baris.screenshotvault.domain.model.ImportError
+import com.baris.screenshotvault.domain.model.OcrError
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+/** Works through the pending screenshots one at a time. */
+@Singleton
+class OcrProcessor @Inject constructor(private val dao: ScreenshotDao, private val engine: OcrEngine) {
+    private val running = Mutex()
+
+    /** Processes up to [limit] images. True if more are still waiting. */
+    suspend fun run(limit: Int): Boolean = running.withLock {
+        dao.recoverInterrupted(MAX_ATTEMPTS)
+        repeat(limit) {
+            val id = dao.nextPendingId() ?: return false
+            process(id)
+        }
+        dao.nextPendingId() != null
+    }
+
+    private suspend fun process(id: Long) {
+        if (dao.claim(id) == 0) return
+        val uri = dao.findById(id)?.uri ?: return
+        try {
+            val text = engine.recognize(uri)
+            dao.saveText(id, text, SearchText.indexBody(text), System.currentTimeMillis())
+        } catch (e: CancellationException) {
+            withContext(NonCancellable) { dao.release(id) }
+            throw e
+        } catch (e: ImageStoreException) {
+            val error = if (e.error == ImportError.INACCESSIBLE) OcrError.INACCESSIBLE else OcrError.UNREADABLE
+            dao.markFailed(id, error.name)
+        } catch (e: OutOfMemoryError) {
+            dao.markFailed(id, OcrError.UNREADABLE.name)
+        } catch (e: Exception) {
+            dao.markFailed(id, OcrError.UNKNOWN.name)
+        } catch (e: LinkageError) {
+            // A missing native model must show as a failure, never as "no text".
+            dao.markFailed(id, OcrError.UNKNOWN.name)
+        }
+    }
+
+    private companion object {
+        const val MAX_ATTEMPTS = 3
+    }
+}
