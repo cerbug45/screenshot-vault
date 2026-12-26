@@ -116,7 +116,7 @@ Farklı anahtarla imzalanmış bir sürüm, kurulu olanın üzerine güncellenem
 
 - [x] Faz 1: mimari
 - [x] Faz 2: temel (onaylandı; Faz 3a bunun üzerine kuruldu)
-  - [ ] Elle kontrol: açık ve koyu tema, gerçek cihaz (kayıtlı sonuç yok)
+  - [x] Elle kontrol: açık ve koyu tema, Android 10+ gerçek cihaz (depo sahibinin işareti)
 - [x] Faz 3a: Photo Picker, galeri, detay, favoriler (onaylandı)
   - [x] Gerçek cihaz: çoklu içe aktarma, uygulama ve cihaz yeniden başlatma sonrası kalıcılık, yinelenen engelleme, favoriler, özgün dosyayı silmeden kaldırma, seçiciyi iptal etme
 - [x] Faz 3b: OCR kuyruğu, FTS5, arama (tamamlandı)
