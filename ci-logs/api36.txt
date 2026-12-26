@@ -1,4 +1,4 @@
-commit 7972af19f3649a243aa6e953aeeab57ecb7af70b
+commit 319c1a108bb46296388e88d07c5dd31b5f8f1dc1
 tests=61 failed=3 skipped=0
 FAIL com.baris.screenshotvault.RestartTest.resumesPending: org.junit.AssumptionViolatedException: got: <false>, expected: is <true>
 	at org.junit.Assume.assumeThat(Assume.java:106)
@@ -80,9 +80,9 @@ Unable to strip the following libraries, packaging them as they are: libandroidx
 > Task :app:packageRelease
 > Task :app:createReleaseApkListingFileRedirect
 > Task :app:assembleRelease
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__ReactiveCircus_android-emulator-runner_2-1798312213674.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__ReactiveCircus_android-emulator-runner_2-1798314731824.json
 
-BUILD SUCCESSFUL in 6m 31s
+BUILD SUCCESSFUL in 6m 16s
 54 actionable tasks: 43 executed, 11 from cache
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.0/userguide/configuration_cache_enabling.html
 release APK 52769359 bytes
@@ -93,17 +93,17 @@ Serving...
 All files should be loaded. Notifying the device.
 Performing Incremental Install
 Success
-Install command complete in 569 ms
+Install command complete in 770 ms
 Starting: Intent { cmp=com.baris.screenshotvault/.MainActivity }
 Status: ok
 LaunchState: COLD
 Activity: com.baris.screenshotvault/.MainActivity
-TotalTime: 1683
-WaitTime: 1685
+TotalTime: 1700
+WaitTime: 1709
 Complete
 adbd is already running as root
-/tmp/settings.xml: 1 file pushed, 0 skipped. 1.1 MB/s (58 bytes in 0.000s)
-/tmp/smoke.png: 1 file pushed, 0 skipped. 167.7 MB/s (11461 bytes in 0.000s)
+/tmp/settings.xml: 1 file pushed, 0 skipped. 1.0 MB/s (58 bytes in 0.000s)
+/tmp/smoke.png: 1 file pushed, 0 skipped. 79.1 MB/s (11461 bytes in 0.000s)
 SELinux: Loaded file context from:
 		/system/etc/selinux/plat_file_contexts
 		/system_ext/etc/selinux/system_ext_file_contexts
@@ -114,10 +114,10 @@ Starting: Intent { cmp=com.baris.screenshotvault/.MainActivity }
 Status: ok
 LaunchState: COLD
 Activity: com.baris.screenshotvault/.MainActivity
-TotalTime: 1010
-WaitTime: 1016
+TotalTime: 1119
+WaitTime: 1121
 Complete
 UI hierchary dumped to: /sdcard/ui.xml
 UI hierchary dumped to: /sdcard/ui.xml
 Release OCR result: COMPLETED|Release build reads this
-5946
+5459
