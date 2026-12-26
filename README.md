@@ -110,11 +110,11 @@ Farklı anahtarla imzalanmış bir sürüm, kurulu olanın üzerine güncellenem
 
 ## Veritabanı ve migration
 
-- Room 3, sürüm 4. Şemalar `app/schemas/` altındadır.
+- Room 3, sürüm 5. Şemalar `app/schemas/` altındadır.
 - 1 → 2: `screenshot` tablosuna `storageType TEXT NOT NULL DEFAULT 'REFERENCE'` sütunu ve `dateAdded` indeksi eklenir. Mevcut satırlar korunur.
 - 2 → 3: `ocrAttempts INTEGER NOT NULL DEFAULT 0` sütunu ve `screenshot_fts` (FTS5) sanal tablosu eklenir. Mevcut kayıtlar ve favoriler korunur.
-- 3 → 4: yalnız `import_batch` ve `import_item` tabloları eklenir. Mevcut tablolar ve FTS5 indeksi değişmez. `4.json` şeması ilk derlemede üretilecek.
-- Yıkıcı migration kullanılmaz.
+- 3 → 4: yalnız `import_batch` ve `import_item` tabloları eklenir. Mevcut tablolar ve FTS5 indeksi değişmez. `4.json` Room derleyicisinin çıktısı değildir: build çalıştırılmadan, `3.json` ve kaynak koddan elle üretildi. İlk derlemede üretilecek dosyayla karşılaştırılmalı; fark varsa derleyicinin çıktısı esas alınır.
+- 4 → 5: `screenshot` tablosuna `subcategoryId`, `categoryConfidence`, `classifierVersion` (0) ve `contentFormat` (UNKNOWN) sütunları, ayrıca boş `tag` ve `screenshot_tag` tabloları eklenir. Mevcut değerler değişmez, yeniden sınıflandırma yapılmaz. `5.json` de elle üretildi; ilk derlemenin çıktısıyla karşılaştırılmalı.\n- Yıkıcı migration kullanılmaz.
 
 ## Bilinen sınırlar
 

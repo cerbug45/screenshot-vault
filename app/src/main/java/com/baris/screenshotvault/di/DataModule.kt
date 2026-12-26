@@ -6,6 +6,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.baris.screenshotvault.core.database.MIGRATION_1_2
 import com.baris.screenshotvault.core.database.MIGRATION_2_3
 import com.baris.screenshotvault.core.database.MIGRATION_3_4
+import com.baris.screenshotvault.core.database.MIGRATION_4_5
 import com.baris.screenshotvault.core.database.ImportDao
 import com.baris.screenshotvault.core.database.ScreenshotDao
 import com.baris.screenshotvault.core.database.VaultDatabase
@@ -46,7 +47,7 @@ object DatabaseModule {
     fun provideDatabase(@ApplicationContext context: Context): VaultDatabase =
         Room.databaseBuilder<VaultDatabase>(context, "vault.db")
             .setDriver(BundledSQLiteDriver())
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
             .setQueryCoroutineContext(Dispatchers.IO)
             .build()
 

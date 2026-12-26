@@ -42,7 +42,7 @@ interface ScreenshotDao {
         // Lists do not show recognised text, so it is not loaded for thousands of rows.
         "SELECT id, uri, sourceId, displayName, mimeType, fileSize, width, height, dateAdded, dateModified, " +
             "indexedAt, '' AS extractedText, categoryId, categoryIsManual, isFavorite, ocrStatus, ocrError, " +
-            "contentHash, storageType, ocrAttempts " +
+            "contentHash, storageType, ocrAttempts, subcategoryId, categoryConfidence, classifierVersion, contentFormat " +
             "FROM screenshot WHERE (:favoritesOnly = 0 OR isFavorite = 1) " +
             "AND (:categoryId = 0 OR categoryId = :categoryId) ORDER BY " +
             "CASE WHEN :newestFirst = 1 THEN dateAdded END DESC, CASE WHEN :newestFirst = 0 THEN dateAdded END ASC, " +

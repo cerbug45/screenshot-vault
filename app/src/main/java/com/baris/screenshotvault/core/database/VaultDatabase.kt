@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.core.database
 
+import androidx.room3.ColumnTypeConverters
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
 import androidx.room3.migration.Migration
@@ -8,10 +9,11 @@ import androidx.sqlite.execSQL
 
 @Database(
     entities = [SourceEntity::class, CategoryEntity::class, ScreenshotEntity::class, SearchHistoryEntity::class, ScreenshotFtsEntity::class,
-        ImportBatchEntity::class, ImportItemEntity::class],
-    version = 4,
+        ImportBatchEntity::class, ImportItemEntity::class, TagEntity::class, ScreenshotTagEntity::class],
+    version = 5,
     exportSchema = true,
 )
+@ColumnTypeConverters(ContentFormatConverter::class)
 abstract class VaultDatabase : RoomDatabase() {
     abstract fun screenshotDao(): ScreenshotDao
     abstract fun importDao(): ImportDao
@@ -55,5 +57,31 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
         connection.execSQL("CREATE INDEX IF NOT EXISTS `index_import_item_batchId` ON `import_item` (`batchId`)")
         connection.execSQL("CREATE INDEX IF NOT EXISTS `index_import_item_status` ON `import_item` (`status`)")
         connection.execSQL("CREATE INDEX IF NOT EXISTS `index_import_item_sourceUri` ON `import_item` (`sourceUri`)")
+    }
+}
+
+/**
+ * v4 -> v5: room for subcategories, classification details and tags. Adds four columns and two empty tables; no
+ * existing value is changed and nothing is classified again.
+ */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE `screenshot` ADD COLUMN `subcategoryId` INTEGER")
+        connection.execSQL("ALTER TABLE `screenshot` ADD COLUMN `categoryConfidence` REAL")
+        connection.execSQL("ALTER TABLE `screenshot` ADD COLUMN `classifierVersion` INTEGER NOT NULL DEFAULT 0")
+        connection.execSQL("ALTER TABLE `screenshot` ADD COLUMN `contentFormat` TEXT NOT NULL DEFAULT 'UNKNOWN'")
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `tag` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `key` TEXT, " +
+                "`customName` TEXT, `kind` TEXT NOT NULL)",
+        )
+        connection.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_tag_key` ON `tag` (`key`)")
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `screenshot_tag` (`screenshotId` INTEGER NOT NULL, `tagId` INTEGER NOT NULL, " +
+                "`source` TEXT NOT NULL, `confidence` REAL, `isRemoved` INTEGER NOT NULL DEFAULT 0, " +
+                "PRIMARY KEY(`screenshotId`, `tagId`), " +
+                "FOREIGN KEY(`screenshotId`) REFERENCES `screenshot`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , " +
+                "FOREIGN KEY(`tagId`) REFERENCES `tag`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        )
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_screenshot_tag_tagId` ON `screenshot_tag` (`tagId`)")
     }
 }
