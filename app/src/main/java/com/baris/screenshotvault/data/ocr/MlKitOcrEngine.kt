@@ -1,5 +1,7 @@
 package com.baris.screenshotvault.data.ocr
 
+import android.util.Log
+import kotlin.coroutines.cancellation.CancellationException
 import android.graphics.Bitmap
 import com.baris.screenshotvault.data.image.ImageStore
 import com.google.android.gms.tasks.Task
@@ -37,6 +39,12 @@ class MlKitOcrEngine @Inject constructor(private val store: ImageStore) : OcrEng
                 lines += LineMerger.merge(results).filter { (it.top + it.bottom) / 2 in tile.keepFrom until tile.keepUntil }
             }
             lines.joinToString("\n") { it.text }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            // The failure is recorded per screenshot; the cause is only visible here. No recognised text is logged.
+            Log.w("VaultOcr", "Recognition failed", e)
+            throw e
         } finally {
             recognizers.values.forEach { it.close() }
         }

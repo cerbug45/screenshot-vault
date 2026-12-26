@@ -5,6 +5,7 @@ set -euo pipefail
 exec > >(tee /tmp/smoke.log) 2>&1
 set -x
 ./gradlew :app:assembleRelease
+stat -c 'release APK %s bytes' app/build/outputs/apk/release/app-release-unsigned.apk
 tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
 keytool -genkeypair -keystore /tmp/smoke.jks -storepass android -keypass android -alias smoke \
   -keyalg RSA -keysize 2048 -validity 1 -dname CN=smoke
@@ -75,7 +76,7 @@ for _ in $(seq 30); do
   sleep 3
 done
 echo "Release OCR result: $result"
-echo "$result" | grep -qi 'COMPLETED|.*release build' || { adb logcat -d -t 400; exit 1; }
+echo "$result" | grep -qi 'COMPLETED|.*release build' || { adb logcat -d -s VaultOcr:W AndroidRuntime:E | head -120; exit 1; }
 
 adb shell pidof "$app"
 if adb logcat -d -b crash | grep -q "$app"; then adb logcat -d -b crash; exit 1; fi
