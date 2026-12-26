@@ -23,7 +23,8 @@ screenshot may yield nothing or meaningless Latin letters, and those letters are
 - CI images are clean, rendered text. Real screenshots with small, stylised or low-contrast text will do worse.
 - Chinese errors seen in CI: 臺 read as 壹 (API 26), 請 read as 講 (API 29), 请 read as 靖 (API 29 and 36).
 - Five recognisers run per image tile. On CI emulators this took about 8-27 s for a small image and
-  78-193 s for a very tall one. Speed on a real phone has not been measured.
+  78-193 s for a very tall one. The one real-phone figure is user-reported
+  (see below).
 
 ## APK size (universal APK, four ABIs)
 | Build | Phase 3A | Phase 3B | Increase |
@@ -34,11 +35,21 @@ screenshot may yield nothing or meaningless Latin letters, and those letters are
 Most of the increase is ML Kit's native library, repeated for each ABI (about 8-13 MB per ABI).
 The model files are a few MB in total. An arm64-only package would be much smaller; that was not built or measured.
 
-## Real-device check (reported by the project owner, 2026-12-26)
-Debug build of this phase: OCR worked, including offline. Device model, Android version, the scripts tried and
-processing times were not recorded, so this is not a speed or per-language measurement.
+## Real-device results (user-reported, not measured in CI)
+Reported by the project owner on a physical Android phone (2026-12-26):
 
-## Emulator benchmark (CI, API 29 x86_64; not a real-device measurement)
+- OCR worked, including offline (tried with the debug build of this phase).
+- OCR of 100 images finished in about 10-15 seconds.
+
+This was not reproduced or instrumented by the project's tests. Device model, Android version, build type of
+the timed run, image sizes and scripts are unknown, and accuracy over the 100 images was not reported.
+It is therefore not a per-image or per-language benchmark, and it is not comparable with the emulator figures.
+
+## Emulator measurements (CI only; not a real-device measurement)
+End-to-end recognition in CI (all five models): about 8-27 s for a small image, 78-193 s for a very tall one,
+across API 26, 29 and 36.
+
+### Per-model benchmark (API 29 x86_64)
 One model at a time, 1080x2340 image, two short lines of 64 px text. Time, with wrong characters / total.
 
 | Model | first run incl. load | 100% | 75% | 50% | 35% |

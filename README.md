@@ -77,17 +77,23 @@ Farklı anahtarla imzalanmış bir sürüm, kurulu olanın üzerine güncellenem
 - Photo Picker gerçek dosya adı yerine sayısal bir ad verebilir.
 - Android 8.0–8.1 HEIC çözemez; bu dosyalar "dosya bozuk" olarak reddedilir.
 - İçe aktarma sırasında sistem uygulamayı kapatırsa kalan görüntüler yeniden seçilmelidir (açılışta uyarı gösterilir).
-- Sistem seçicisi otomatik testlerde sürülmez; iptal, çoklu seçim ve yeniden başlatma sonrası erişim gerçek cihazda denenmelidir.
+- Sistem seçicisi otomatik testlerde sürülmez; iptal, çoklu seçim ve yeniden başlatma sonrası erişim gerçek cihazda elle denenir (Faz 3a'da geçti).
 - Sıralama içe aktarma tarihine göredir.
 - `categoryId` sütunu vardır ama kategori arayüzü yoktur.
 
 ## Kontrol listesi
 
 - [x] Faz 1: mimari
-- [ ] Faz 2: temel (CI yeşil; elle kontrol ve onay bekliyor)
-  - [ ] Elle kontrol: açık ve koyu tema, gerçek cihaz
-- [ ] Faz 3a: Photo Picker, galeri, detay, favoriler (onay bekliyor)
+- [x] Faz 2: temel (onaylandı; Faz 3a bunun üzerine kuruldu)
+  - [ ] Elle kontrol: açık ve koyu tema, gerçek cihaz (kayıtlı sonuç yok)
+- [x] Faz 3a: Photo Picker, galeri, detay, favoriler (onaylandı)
+  - [x] Gerçek cihaz: çoklu içe aktarma, uygulama ve cihaz yeniden başlatma sonrası kalıcılık, yinelenen engelleme, favoriler, özgün dosyayı silmeden kaldırma, seçiciyi iptal etme
 - [ ] Faz 3b: OCR kuyruğu, FTS5, arama (onay bekliyor)
+  - [x] CI: debug ve release derlemesi, lint, birim testleri, API 26/29/36 cihaz testleri (commit `f28895e`)
+  - [x] Release APK'da OCR duman testi (yalnız API 36 emülatörü)
+  - [x] Gerçek cihaz: çevrimdışı OCR (kullanıcı bildirimi, debug sürümü)
+  - [ ] Gerçek cihaz: release sürümü denemesi
+  - [ ] Onay
 - [ ] Faz 3c: kategoriler
 - [ ] Faz 4: tanıtım, ayarlar, 7 dil (şimdi EN ve TR), dışa/içe aktarma, AdMob, UMP
 - [ ] Faz 5: test, erişilebilirlik, performans
