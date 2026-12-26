@@ -1,6 +1,8 @@
 package com.baris.screenshotvault
 
 import android.content.ContentValues
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -56,6 +58,31 @@ class ImageStoreTest {
         assertEquals(ImportError.UNSUPPORTED_TYPE, errorFor(Uri.fromFile(text).toString()))
         val broken = File(context.cacheDir, "broken.png").apply { writeText("not an image") }
         assertEquals(ImportError.CORRUPT, errorFor(Uri.fromFile(broken).toString()))
+    }
+
+    @Test
+    fun tellsUnsupportedFilesFromDamagedOnes() = runBlocking {
+        fun file(name: String, text: String) = Uri.fromFile(File(context.cacheDir, name).apply { writeText(text) }).toString()
+        val svg = file("drawing.svg", "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"/>")
+        assertEquals(ImportError.UNSUPPORTED_TYPE, errorFor(svg))
+        for (name in listOf("broken.jpg", "broken.jpeg", "broken.webp", "empty.png")) {
+            assertEquals(name, ImportError.CORRUPT, errorFor(file(name, if (name == "empty.png") "" else "not an image")))
+        }
+    }
+
+    @Test
+    fun readsEverySupportedCommonFormat() = runBlocking {
+        val png = BitmapFactory.decodeFile(Uri.parse(testImage(context, "formats.png", Color.RED)).path)
+        @Suppress("DEPRECATION")
+        val formats = listOf(
+            "a.jpg" to Bitmap.CompressFormat.JPEG, "a.jpeg" to Bitmap.CompressFormat.JPEG,
+            "a.png" to Bitmap.CompressFormat.PNG, "a.webp" to Bitmap.CompressFormat.WEBP,
+        )
+        for ((name, format) in formats) {
+            val target = File(context.cacheDir, name)
+            target.outputStream().use { png.compress(format, 90, it) }
+            assertEquals(name, png.width, store.inspect(Uri.fromFile(target).toString()).width)
+        }
     }
 
     @Test

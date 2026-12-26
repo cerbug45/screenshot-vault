@@ -30,7 +30,11 @@ data class OcrProgress(val total: Int, val completed: Int, val failed: Int) {
 
 enum class SortOrder { NEWEST, OLDEST }
 
-enum class ImportError { INACCESSIBLE, UNSUPPORTED_TYPE, CORRUPT, NO_SPACE, NEEDS_RESELECT, UNKNOWN }
+enum class ImportError { INACCESSIBLE, UNSUPPORTED_TYPE, CORRUPT, NO_SPACE, NEEDS_RESELECT, UNKNOWN;
+
+    /** Trying the same file again cannot help. */
+    val permanent: Boolean get() = this == UNSUPPORTED_TYPE || this == CORRUPT
+}
 
 sealed interface ImportResult {
     data object Imported : ImportResult
