@@ -1,5 +1,64 @@
-commit 4157f42cee8448e38f524b896bef0b1204a9c00e
-tests=75 failed=3 skipped=0
-FAIL com.baris.screenshotvault.ImportProcessorTest.aDamagedOrUnsupportedFileIsNotRetriedAndDoesNotStopTheOthers: java.lang.AssertionError: expected:<[1, 1, 1]> but was:<[3, 3, 1]>
-FAIL com.baris.screenshotvault.ImportProcessorTest.runningOutOfSpaceWhilePreparingPausesAndCanResume: org.junit.ComparisonFailure: expected:<[PAUSED]> but was:<[DONE]>
-FAIL com.baris.screenshotvault.ImportProcessorTest.retryUsesTheStagedCopyWhenTheOriginalIsGone: java.lang.AssertionError: expected:<[IMPORTED]> but was:<[FAILED]>
+commit 7972af19f3649a243aa6e953aeeab57ecb7af70b
+tests=77 failed=0 skipped=0
+
+===== lint =====
+            val tree = Uri.parse(treeUri)
+                       ~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "UseKtx":
+   The Android KTX libraries decorates the Android platform SDK as well as
+   various libraries with more convenient extension functions available from
+   Kotlin, allowing you to use default parameters, named parameters, and
+   more.
+
+   Available options:
+
+   **remove-defaults** (default is true):
+   Whether to skip arguments that match the defaults provided by the extension.
+
+   Extensions often provide default values for some of the parameters. For example:
+   ```kotlin
+   fun Path.readLines(charset: Charset = Charsets.UTF_8): List<String> { return Files.readAllLines(this, charset) }
+   ```
+   This lint check will by default automatically omit parameters that match the default, so if your code was calling
+
+   ```kotlin
+   Files.readAllLines(file, Charset.UTF_8)
+   ```
+   lint would replace this with
+   ```kotlin
+   file.readLines()
+   ```
+   rather than
+
+   ```kotlin
+   file.readLines(Charset.UTF_8
+   ```
+   You can turn this behavior off using this option.
+
+   To configure this option, use a `lint.xml` file with an <option> like this:
+
+   ```xml
+   <lint>
+       <issue id="UseKtx">
+           <option name="remove-defaults" value="true" />
+       </issue>
+   </lint>
+   ```
+
+   **require-present** (default is true):
+   Whether to only offer extensions already available.
+
+   This option lets you only have lint suggest extension replacements if those extensions are already available on the class path (in other words, you're already depending on the library containing the extension method.)
+
+   To configure this option, use a `lint.xml` file with an <option> like this:
+
+   ```xml
+   <lint>
+       <issue id="UseKtx">
+           <option name="require-present" value="true" />
+       </issue>
+   </lint>
+   ```
+
+0 errors, 40 warnings
