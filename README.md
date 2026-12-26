@@ -36,9 +36,9 @@ Komut satırı:
 - [x] Faz 1: mimari
 - [x] Faz 2: temel (derleme, lint ve iki emülatör testi yeşil olunca tamam)
   - [x] Elle kontrol: açık ve koyu tema, Android 10+ gerçek cihaz
-- [ ] Faz 3a: klasör erişimi, Photo Picker, galeri, detay
-- [ ] Faz 3b: OCR kuyruğu, FTS5, arama
-- [ ] Faz 3c: kategoriler, favoriler
+- [x] Faz 3a: klasör erişimi, Photo Picker, galeri, detay
+- [x] Faz 3b: OCR kuyruğu, FTS5, arama
+- [x] Faz 3c: kategoriler, favoriler
 - [ ] Faz 4: tanıtım, ayarlar, 7 dil (şimdi EN ve TR), dışa/içe aktarma, AdMob, UMP
 - [ ] Faz 5: test, erişilebilirlik, performans
 - [ ] Faz 6: imzalama, gizlilik politikası, mağaza metni, AAB
