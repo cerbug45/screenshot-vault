@@ -11,6 +11,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -43,6 +45,9 @@ jobs:
             app/build/reports/
             app/schemas/
             app/build/test-results/
+      - name: Publish summary
+        if: always()
+        run: .github/scripts/publish-log.sh build
 
   device-test:
     needs: build
@@ -93,14 +98,6 @@ jobs:
           path: |
             app/build/reports/androidTests/
             app/build/outputs/androidTest-results/
-      - name: Publish smoke log
-        if: always() && matrix.api-level == 36
-        run: |
-          [ -f smoke.log ] || exit 0
-          cp smoke.log /tmp/smoke.log
-          git checkout -f --orphan ci-logs
-          git rm -rfq --cached .
-          cp /tmp/smoke.log smoke.log
-          git add -f smoke.log
-          git -c user.name=ci -c user.email=ci@localhost commit -qm "smoke log [skip ci]"
-          git push -f origin ci-logs
+      - name: Publish summary
+        if: always()
+        run: .github/scripts/publish-log.sh api${{ matrix.api-level }}

@@ -29,7 +29,7 @@ class ImportProcessorTest {
 
     @Test
     fun aFailingFileIsTriedThreeTimesAndCanBeRetried() = runTest {
-        store.errors["content://a/bad"] = ImportError.CORRUPT
+        store.errors["content://a/bad"] = ImportError.UNKNOWN
         import("content://a/bad", "content://a/good")
         assertEquals(listOf("FAILED", "IMPORTED"), statuses())
         assertEquals(3, queue.items.value.first().attempts)
@@ -119,5 +119,46 @@ class ImportProcessorTest {
         folders.releaseUnused()
         assertTrue(!access.hasAccess(TREE))
         assertTrue(queue.sources.value.isEmpty())
+    }
+
+    @Test
+    fun aDamagedOrUnsupportedFileIsNotRetriedAndDoesNotStopTheOthers() = runTest {
+        store.errors["content://a/bad.jpg"] = ImportError.CORRUPT
+        store.errors["content://a/drawing.svg"] = ImportError.UNSUPPORTED_TYPE
+        import("content://a/bad.jpg", "content://a/drawing.svg", "content://a/good.png")
+        assertEquals(listOf("FAILED", "FAILED", "IMPORTED"), statuses())
+        assertEquals(listOf(1, 1, 1), queue.items.value.map { it.attempts })
+
+        processor.retryFailed()
+        assertEquals(listOf("FAILED", "FAILED", "IMPORTED"), statuses())
+    }
+
+    @Test
+    fun runningOutOfSpaceWhilePreparingPausesAndCanResume() = runTest {
+        store.unpreparable["content://a/1"] = ImportError.NO_SPACE
+        import("content://a/1")
+        assertEquals("PAUSED", queue.batches.value.single().state)
+        assertEquals(listOf("PREPARING"), statuses())
+
+        store.unpreparable.clear()
+        processor.resumePaused()
+        processor.prepare()
+        processor.run(10)
+        assertEquals(listOf("IMPORTED"), statuses())
+    }
+
+    @Test
+    fun retryUsesTheStagedCopyWhenTheOriginalIsGone() = runTest {
+        store.ungrantable += "content://a/1"
+        store.errors["file:///staging/1"] = ImportError.UNKNOWN
+        import("content://a/1")
+        assertEquals(listOf("FAILED"), statuses())
+
+        store.errors.clear()
+        store.unpreparable["content://a/1"] = ImportError.INACCESSIBLE
+        processor.retryFailed()
+        processor.prepare()
+        processor.run(10)
+        assertEquals(listOf("IMPORTED"), statuses())
     }
 }
