@@ -1,0 +1,5 @@
+commit 4157f42cee8448e38f524b896bef0b1204a9c00e
+tests=75 failed=3 skipped=0
+FAIL com.baris.screenshotvault.ImportProcessorTest.aDamagedOrUnsupportedFileIsNotRetriedAndDoesNotStopTheOthers: java.lang.AssertionError: expected:<[1, 1, 1]> but was:<[3, 3, 1]>
+FAIL com.baris.screenshotvault.ImportProcessorTest.runningOutOfSpaceWhilePreparingPausesAndCanResume: org.junit.ComparisonFailure: expected:<[PAUSED]> but was:<[DONE]>
+FAIL com.baris.screenshotvault.ImportProcessorTest.retryUsesTheStagedCopyWhenTheOriginalIsGone: java.lang.AssertionError: expected:<[IMPORTED]> but was:<[FAILED]>
