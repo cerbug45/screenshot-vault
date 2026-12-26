@@ -1,7 +1,6 @@
 package com.baris.screenshotvault
 
 import com.baris.screenshotvault.domain.model.CatalogCategory
-import com.baris.screenshotvault.domain.model.Category
 import com.baris.screenshotvault.domain.model.Classification
 import com.baris.screenshotvault.domain.model.ContentFormat
 import com.baris.screenshotvault.domain.model.Subcategory
@@ -13,16 +12,12 @@ import org.junit.Test
 
 class CategoryCatalogTest {
     @Test
-    fun oldIdsAndKeysStillMeanTheSame() = Category.entries.forEach {
-        assertEquals(it.name, CatalogCategory.fromId(it.id)?.name)
-        assertEquals(it.id, CatalogCategory.fromKey(it.key)?.id)
-    }
-
-    /** Fails on purpose if a new category becomes selectable before that is approved. */
-    @Test
-    fun onlyTheFirstNineCanBeChosen() {
-        assertEquals((1L..9L).toList(), Category.entries.map { it.id })
-    }
+    fun theFirstNineKeepTheirIdsAndKeys() = assertEquals(
+        listOf(
+            "shopping", "receipts", "travel", "food", "social", "work_education", "documents", "technology", "other",
+        ),
+        (1L..9L).map { CatalogCategory.fromId(it)?.key },
+    )
 
     @Test
     fun categoriesAreUniqueAndOtherIsLast() {

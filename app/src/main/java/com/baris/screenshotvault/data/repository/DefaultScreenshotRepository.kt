@@ -2,9 +2,9 @@ package com.baris.screenshotvault.data.repository
 
 import kotlinx.coroutines.Dispatchers
 import com.baris.screenshotvault.data.image.StoredImage
-import com.baris.screenshotvault.core.category.CategoryClassifier
+import com.baris.screenshotvault.data.category.analyse
 import com.baris.screenshotvault.domain.model.CatalogCategory
-import com.baris.screenshotvault.domain.model.Category
+import com.baris.screenshotvault.domain.model.Subcategory
 import com.baris.screenshotvault.core.database.STORAGE_COPY
 import com.baris.screenshotvault.core.database.ScreenshotDao
 import com.baris.screenshotvault.core.database.ScreenshotEntity
@@ -50,7 +50,7 @@ class DefaultScreenshotRepository @Inject constructor(
     // Serialises check-then-write, so parallel imports cannot create duplicates or be cleaned up as orphans.
     private val writes = Mutex()
 
-    override fun observe(favoritesOnly: Boolean, sort: SortOrder, category: Category?): Flow<List<Screenshot>> =
+    override fun observe(favoritesOnly: Boolean, sort: SortOrder, category: CatalogCategory?): Flow<List<Screenshot>> =
         dao.observeAll(favoritesOnly, sort == SortOrder.NEWEST, category?.id ?: 0).map { rows -> rows.map { it.toModel() } }
             .distinctUntilChanged()
 
@@ -247,20 +247,27 @@ class DefaultScreenshotRepository @Inject constructor(
         .map { rows -> rows.mapNotNull { row -> CatalogCategory.fromId(row.categoryId)?.let { it to row.count } }.toMap() }
         .distinctUntilChanged()
 
-    override suspend fun setCategory(id: Long, category: Category) {
+    override suspend fun setCategory(id: Long, category: CatalogCategory) {
         dao.ensureCategories()
         dao.writeCategory(id, category.id, manual = true)
     }
 
+    override suspend fun setSubcategory(id: Long, category: CatalogCategory, subcategory: Subcategory?): Boolean {
+        require(subcategory == null || subcategory.category == category)
+        return dao.writeManualSubcategory(id, category.id, subcategory?.id) > 0
+    }
+
     override suspend fun recalculateCategory(id: Long) {
         val row = dao.findById(id) ?: return
-        val category = if (row.ocrStatus == "COMPLETED") {
-            withContext(Dispatchers.Default) { CategoryClassifier.classify(row.extractedText) }
+        val result = if (row.ocrStatus == "COMPLETED") {
+            withContext(Dispatchers.Default) {
+                analyse(store, row.uri, row.displayName, row.mimeType, row.extractedText, imageOptional = true)
+            }
         } else {
             null
         }
         dao.ensureCategories()
-        dao.writeCategory(id, category?.id, manual = false)
+        dao.resetToAutomatic(id, row.extractedText, result)
     }
 
     override suspend fun setFavorite(id: Long, favorite: Boolean) = dao.setFavorite(id, favorite)
@@ -285,5 +292,6 @@ class DefaultScreenshotRepository @Inject constructor(
         text = extractedText,
         category = CatalogCategory.fromId(categoryId),
         categoryIsManual = categoryIsManual,
+        subcategory = Subcategory.fromId(subcategoryId),
     )
 }

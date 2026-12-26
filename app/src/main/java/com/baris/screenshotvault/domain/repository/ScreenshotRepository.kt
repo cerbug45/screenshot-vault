@@ -1,21 +1,27 @@
 package com.baris.screenshotvault.domain.repository
 
 import com.baris.screenshotvault.domain.model.CatalogCategory
-import com.baris.screenshotvault.domain.model.Category
 import com.baris.screenshotvault.domain.model.ImportResult
 import com.baris.screenshotvault.domain.model.OcrProgress
 import com.baris.screenshotvault.domain.model.Screenshot
 import com.baris.screenshotvault.domain.model.SortOrder
+import com.baris.screenshotvault.domain.model.Subcategory
 import kotlinx.coroutines.flow.Flow
 
 interface ScreenshotRepository {
-    fun observe(favoritesOnly: Boolean, sort: SortOrder, category: Category? = null): Flow<List<Screenshot>>
+    fun observe(favoritesOnly: Boolean, sort: SortOrder, category: CatalogCategory? = null): Flow<List<Screenshot>>
     fun observeCategoryCounts(): Flow<Map<CatalogCategory, Int>>
 
     /** A choice by the user, which automatic classification never replaces. */
-    suspend fun setCategory(id: Long, category: Category)
+    suspend fun setCategory(id: Long, category: CatalogCategory)
 
-    /** Drops any manual choice and classifies the text again; without text the screenshot stays uncategorised. */
+    /**
+     * A choice by the user within the image's [category]; null means no subcategory. False, with nothing written,
+     * if the image no longer has that category.
+     */
+    suspend fun setSubcategory(id: Long, category: CatalogCategory, subcategory: Subcategory?): Boolean
+
+    /** Drops any manual choice and analyses the stored text again; without text the screenshot stays uncategorised. */
     suspend fun recalculateCategory(id: Long)
     fun observeById(id: Long): Flow<Screenshot?>
     /** Screenshots whose text matches [query], best first. Empty for a query with nothing to search for. */

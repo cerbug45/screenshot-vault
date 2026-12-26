@@ -1,7 +1,7 @@
 package com.baris.screenshotvault.feature.detail
 
 import com.baris.screenshotvault.feature.category.CategorySection
-import com.baris.screenshotvault.domain.model.Category
+import com.baris.screenshotvault.domain.model.CatalogCategory
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -52,6 +52,7 @@ import com.baris.screenshotvault.R
 import com.baris.screenshotvault.domain.model.OcrError
 import com.baris.screenshotvault.domain.model.OcrStatus
 import com.baris.screenshotvault.domain.model.Screenshot
+import com.baris.screenshotvault.domain.model.Subcategory
 import java.text.DateFormat
 import java.util.Date
 
@@ -60,6 +61,7 @@ fun DetailRoute(onBack: () -> Unit, viewModel: DetailViewModel = hiltViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val deleted by viewModel.deleted.collectAsStateWithLifecycle()
     val failed by viewModel.actionFailed.collectAsStateWithLifecycle()
+    val outdated by viewModel.subcategoryOutdated.collectAsStateWithLifecycle()
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(deleted) { if (deleted) onBack() }
@@ -80,7 +82,11 @@ fun DetailRoute(onBack: () -> Unit, viewModel: DetailViewModel = hiltViewModel()
                 onDelete = { confirmDelete = true },
                 onRetryOcr = viewModel::retryOcr,
                 onCategory = viewModel::setCategory,
+                onSubcategory = viewModel::setSubcategory,
                 onRecalculate = viewModel::recalculateCategory,
+                outdated = outdated,
+                onOutdated = viewModel::reportOutdatedSubcategory,
+                onOutdatedDismiss = viewModel::dismissOutdatedSubcategory,
             )
         }
     }
@@ -109,8 +115,12 @@ private fun Detail(
     onFavorite: () -> Unit,
     onDelete: () -> Unit,
     onRetryOcr: () -> Unit,
-    onCategory: (Category) -> Unit,
+    onCategory: (CatalogCategory) -> Unit,
+    onSubcategory: (CatalogCategory, Subcategory?) -> Unit,
     onRecalculate: () -> Unit,
+    outdated: Boolean,
+    onOutdated: () -> Unit,
+    onOutdatedDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
     var unavailable by remember(item.uri) { mutableStateOf(false) }
@@ -154,7 +164,7 @@ private fun Detail(
             }
         }
         if (failed) Text(stringResource(R.string.error_unknown), color = MaterialTheme.colorScheme.error)
-        CategorySection(item, onCategory, onRecalculate)
+        CategorySection(item, onCategory, onSubcategory, onRecalculate, outdated, onOutdated, onOutdatedDismiss)
         RecognizedText(item, onRetryOcr)
     }
 }

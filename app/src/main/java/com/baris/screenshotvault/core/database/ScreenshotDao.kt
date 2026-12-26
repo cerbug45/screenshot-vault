@@ -65,11 +65,49 @@ interface ScreenshotDao {
         CatalogCategory.entries.forEach { insertCategory(it.id, it.key) }
     }
 
+    /** Newest first. Which of them to try now is up to the caller, so that failing ones cannot fill every batch. */
+    @Query("SELECT id FROM screenshot WHERE ocrStatus = 'COMPLETED' AND classifierVersion < :version ORDER BY id DESC")
+    fun observeUnclassified(version: Int): Flow<List<Long>>
+
+    @Query("SELECT id FROM screenshot WHERE ocrStatus = 'COMPLETED' AND classifierVersion < :version ORDER BY id DESC")
+    suspend fun unclassified(version: Int): List<Long>
+
+    /**
+     * Writes one analysis, all of it or nothing. A category or subcategory the user chose, the user's tags and removed
+     * tags stay; only the automatic tags still on the image are replaced. False, with nothing written, if the image
+     * is gone or its text is no longer [text].
+     */
+    @Transaction
+    suspend fun applyAnalysis(id: Long, text: String, result: AnalysisResult): Boolean {
+        val row = findById(id) ?: return false
+        if (row.ocrStatus != "COMPLETED" || row.extractedText != text) return false
+        writeAutomaticResult(id, result.categoryId, result.subcategoryId, result.confidence)
+        fillContentFormat(id, result.format)
+        deleteAutomaticTags(id)
+        mergeTags(id, result.tags)
+        setClassifierVersion(id, result.version)
+        return true
+    }
+
+    /** The user's way back from a manual choice. A null [result] means there is no text to analyse yet. */
+    @Transaction
+    suspend fun resetToAutomatic(id: Long, text: String, result: AnalysisResult?) {
+        writeCategory(id, null, manual = false)
+        setClassifierVersion(id, 0)
+        if (result != null) applyAnalysis(id, text, result)
+    }
+
     @Query(
-        "SELECT id, extractedText FROM screenshot " +
-            "WHERE ocrStatus = 'COMPLETED' AND categoryId IS NULL AND categoryIsManual = 0 ORDER BY id DESC LIMIT :limit",
+        "UPDATE screenshot SET categoryId = :categoryId, subcategoryId = :subcategoryId, " +
+            "categoryConfidence = :confidence WHERE id = :id AND categoryIsManual = 0",
     )
-    fun observeUncategorized(limit: Int): Flow<List<TextToCategorize>>
+    suspend fun writeAutomaticResult(id: Long, categoryId: Long?, subcategoryId: Long?, confidence: Float?)
+
+    @Query("UPDATE screenshot SET classifierVersion = :version WHERE id = :id")
+    suspend fun setClassifierVersion(id: Long, version: Int)
+
+    @Query("DELETE FROM screenshot_tag WHERE screenshotId = :screenshotId AND source = 'AUTO' AND isRemoved = 0")
+    suspend fun deleteAutomaticTags(screenshotId: Long)
 
     /**
      * Never replaces a choice made by the user, even one made while the text was being classified.
@@ -107,7 +145,7 @@ interface ScreenshotDao {
         "UPDATE screenshot SET subcategoryId = :subcategoryId, categoryIsManual = 1, categoryConfidence = NULL " +
             "WHERE id = :id AND categoryId = :categoryId",
     )
-    suspend fun writeManualSubcategory(id: Long, categoryId: Long, subcategoryId: Long): Int
+    suspend fun writeManualSubcategory(id: Long, categoryId: Long, subcategoryId: Long?): Int
 
     @Query(
         "UPDATE screenshot SET subcategoryId = :subcategoryId " +
@@ -130,7 +168,8 @@ interface ScreenshotDao {
     @Query("SELECT uri FROM screenshot")
     suspend fun allUris(): List<String>
 
-    @Query("UPDATE screenshot SET uri = :uri, storageType = :storageType WHERE id = :id")
+    // A file that is reachable again is analysed again, since its format may not have been readable before.
+    @Query("UPDATE screenshot SET uri = :uri, storageType = :storageType, classifierVersion = 0 WHERE id = :id")
     suspend fun relink(id: Long, uri: String, storageType: String)
 
     @Query("UPDATE screenshot SET isFavorite = :favorite WHERE id = :id")
@@ -326,7 +365,14 @@ fun interface TransactionBody {
 
 data class OcrCounts(val total: Int, val completed: Int, val failed: Int)
 
-data class TextToCategorize(val id: Long, val extractedText: String)
+data class AnalysisResult(
+    val categoryId: Long?,
+    val subcategoryId: Long?,
+    val confidence: Float?,
+    val format: ContentFormat,
+    val tags: List<TagOnImage>,
+    val version: Int,
+)
 
 data class CategoryCount(val categoryId: Long, val count: Int)
 

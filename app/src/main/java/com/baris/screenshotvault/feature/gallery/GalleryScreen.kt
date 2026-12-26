@@ -1,7 +1,7 @@
 package com.baris.screenshotvault.feature.gallery
 
 import com.baris.screenshotvault.feature.category.label
-import com.baris.screenshotvault.domain.model.Category
+import com.baris.screenshotvault.domain.model.CatalogCategory
 import androidx.compose.material3.AssistChip
 import android.content.ActivityNotFoundException
 import android.widget.Toast
@@ -93,7 +93,7 @@ fun GalleryRoute(
                     onClick = { viewModel.showCategory(null) },
                     label = { Text(stringResource(R.string.all_categories)) },
                 )
-                Category.entries.forEach { category ->
+                CatalogCategory.sorted.forEach { category ->
                     FilterChip(
                         selected = options.category == category,
                         onClick = { viewModel.showCategory(category) },

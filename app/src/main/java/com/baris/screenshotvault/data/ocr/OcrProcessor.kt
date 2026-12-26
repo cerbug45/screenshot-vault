@@ -25,24 +25,33 @@ class OcrProcessor @Inject constructor(
 
     /** Processes up to [limit] images. True if more are still waiting. */
     suspend fun run(limit: Int): Boolean = running.withLock {
-        dao.recoverInterrupted(MAX_ATTEMPTS)
-        repeat(limit) {
-            // Imports go first. The queue schedules recognition again when it stops.
-            if (gate.importRunning()) return false
-            val id = dao.nextPendingId() ?: return false
-            gate.exclusive { process(id) }
+        try {
+            dao.recoverInterrupted(MAX_ATTEMPTS)
+            repeat(limit) {
+                // Imports go first. The queue schedules recognition again when it stops.
+                if (gate.importRunning()) return false
+                val id = dao.nextPendingId() ?: return false
+                gate.exclusive { process(id) }
+            }
+            !gate.importRunning() && dao.nextPendingId() != null
+        } finally {
+            engine.release()
         }
-        !gate.importRunning() && dao.nextPendingId() != null
     }
 
     private suspend fun process(id: Long) {
         if (dao.claim(id) == 0) return
         val uri = dao.findById(id)?.uri ?: return
+        var complete: String? = null
         try {
-            val text = engine.recognize(uri)
-            dao.saveText(id, text, SearchText.indexBody(text), System.currentTimeMillis())
+            val text = engine.recognize(uri) { complete = it }
+            withContext(NonCancellable) { save(id, text) }
         } catch (e: CancellationException) {
-            withContext(NonCancellable) { dao.release(id) }
+            // A fully read image is saved. An unfinished one goes back to the queue.
+            withContext(NonCancellable) {
+                val text = complete
+                if (text != null) save(id, text) else dao.release(id)
+            }
             throw e
         } catch (e: ImageStoreException) {
             val error = if (e.error == ImportError.INACCESSIBLE) OcrError.INACCESSIBLE else OcrError.UNREADABLE
@@ -55,6 +64,11 @@ class OcrProcessor @Inject constructor(
             // A missing native model must show as a failure, never as "no text".
             dao.markFailed(id, OcrError.UNKNOWN.name)
         }
+    }
+
+    /** Text, status and search index are written in one transaction. */
+    private suspend fun save(id: Long, text: String) {
+        dao.saveText(id, text, SearchText.indexBody(text), System.currentTimeMillis())
     }
 
     private companion object {

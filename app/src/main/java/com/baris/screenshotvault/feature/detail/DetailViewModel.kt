@@ -1,10 +1,11 @@
 package com.baris.screenshotvault.feature.detail
 
-import com.baris.screenshotvault.domain.model.Category
+import com.baris.screenshotvault.domain.model.CatalogCategory
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.baris.screenshotvault.domain.model.Screenshot
+import com.baris.screenshotvault.domain.model.Subcategory
 import com.baris.screenshotvault.domain.repository.ScreenshotRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -46,7 +47,20 @@ class DetailViewModel @Inject constructor(
 
     fun retryOcr() = run { repository.retryOcr(id) }
 
-    fun setCategory(category: Category) = run { repository.setCategory(id, category) }
+    fun setCategory(category: CatalogCategory) = run { repository.setCategory(id, category) }
+
+    private val mutableOutdated = MutableStateFlow(false)
+
+    /** True while the user has to be told that a subcategory choice was dropped. */
+    val subcategoryOutdated = mutableOutdated.asStateFlow()
+
+    fun setSubcategory(category: CatalogCategory, subcategory: Subcategory?) = run {
+        if (!repository.setSubcategory(id, category, subcategory)) mutableOutdated.value = true
+    }
+
+    fun reportOutdatedSubcategory() { mutableOutdated.value = true }
+
+    fun dismissOutdatedSubcategory() { mutableOutdated.value = false }
 
     fun recalculateCategory() = run { repository.recalculateCategory(id) }
 

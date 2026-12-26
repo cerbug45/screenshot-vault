@@ -4,7 +4,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.baris.screenshotvault.domain.model.CatalogCategory
-import com.baris.screenshotvault.domain.model.Category
 import com.baris.screenshotvault.domain.model.SortOrder
 import com.baris.screenshotvault.domain.repository.ScreenshotRepository
 import com.baris.screenshotvault.feature.gallery.GridState
@@ -33,7 +32,7 @@ class CategoryViewModel @Inject constructor(
     saved: SavedStateHandle,
     repository: ScreenshotRepository,
 ) : ViewModel() {
-    val category: Category = Category.fromKey(saved["key"]) ?: Category.OTHER
+    val category: CatalogCategory = CatalogCategory.fromKey(saved["key"]) ?: CatalogCategory.OTHER
     private val attempt = MutableStateFlow(0)
 
     val grid: StateFlow<GridState> = attempt

@@ -1,6 +1,6 @@
 package com.baris.screenshotvault.feature.gallery
 
-import com.baris.screenshotvault.domain.model.Category
+import com.baris.screenshotvault.domain.model.CatalogCategory
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -25,7 +25,7 @@ private const val REDRAW_INTERVAL_MS = 500L
 data class GalleryOptions(
     val favoritesOnly: Boolean = false,
     val sort: SortOrder = SortOrder.NEWEST,
-    val category: Category? = null,
+    val category: CatalogCategory? = null,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -61,9 +61,9 @@ class GalleryViewModel @Inject constructor(
     val importState = importManager.state
 
     private fun toOptions(favorites: Boolean, oldest: Boolean, category: String?) =
-        GalleryOptions(favorites, if (oldest) SortOrder.OLDEST else SortOrder.NEWEST, Category.fromKey(category))
+        GalleryOptions(favorites, if (oldest) SortOrder.OLDEST else SortOrder.NEWEST, CatalogCategory.fromKey(category))
 
-    fun showCategory(category: Category?) { saved["category"] = category?.key }
+    fun showCategory(category: CatalogCategory?) { saved["category"] = category?.key }
 
     fun showFavoritesOnly(value: Boolean) { saved["favoritesOnly"] = value }
     fun toggleSort() { saved["oldestFirst"] = !oldestFirst.value }

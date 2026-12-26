@@ -53,7 +53,18 @@ interface ImageStore {
      * tiles, top to bottom. Each bitmap is only valid inside [action]. Throws [ImageStoreException].
      */
     suspend fun forEachTile(uri: String, action: suspend (ImageTile) -> Unit)
+
+    /**
+     * True if the file says a camera took it. False when it does not, or when access is lost for good (the grant or
+     * the app's copy is gone). Throws [ImageStoreException] when the file cannot be read now but may be later.
+     */
+    suspend fun hasCameraExif(uri: String): Boolean = false
 }
 
 /** [keepFrom] until [keepUntil] is the part of [bitmap], in its own pixels, that no other tile is responsible for. */
-class ImageTile(val bitmap: android.graphics.Bitmap, val keepFrom: Int, val keepUntil: Int)
+class ImageTile(
+    val bitmap: android.graphics.Bitmap,
+    val keepFrom: Int,
+    val keepUntil: Int,
+    val isLast: Boolean = true,
+)

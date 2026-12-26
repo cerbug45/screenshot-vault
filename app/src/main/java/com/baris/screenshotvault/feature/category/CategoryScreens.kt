@@ -25,6 +25,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -38,12 +39,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.baris.screenshotvault.R
 import com.baris.screenshotvault.domain.model.CatalogCategory
-import com.baris.screenshotvault.domain.model.Category
+import com.baris.screenshotvault.domain.model.OcrStatus
 import com.baris.screenshotvault.domain.model.Screenshot
+import com.baris.screenshotvault.domain.model.Subcategory
 import com.baris.screenshotvault.feature.gallery.GridStateContent
-
-@get:StringRes
-val Category.label: Int get() = catalog.label
 
 @get:StringRes
 val CatalogCategory.label: Int
@@ -64,6 +63,70 @@ val CatalogCategory.label: Int
         CatalogCategory.ENTERTAINMENT -> R.string.category_entertainment
     }
 
+@get:StringRes
+val Subcategory.label: Int
+    get() = when (this) {
+        Subcategory.SHOPPING_PRODUCT -> R.string.subcategory_shopping_product
+        Subcategory.SHOPPING_CART_ORDER -> R.string.subcategory_shopping_cart_order
+        Subcategory.SHOPPING_SHIPPING -> R.string.subcategory_shopping_shipping
+        Subcategory.SHOPPING_COUPON_DEAL -> R.string.subcategory_shopping_coupon_deal
+        Subcategory.SHOPPING_WISHLIST -> R.string.subcategory_shopping_wishlist
+        Subcategory.RECEIPTS_MARKET_RECEIPT -> R.string.subcategory_receipts_market_receipt
+        Subcategory.RECEIPTS_BILL -> R.string.subcategory_receipts_bill
+        Subcategory.RECEIPTS_SUBSCRIPTION -> R.string.subcategory_receipts_subscription
+        Subcategory.RECEIPTS_WARRANTY -> R.string.subcategory_receipts_warranty
+        Subcategory.TRAVEL_FLIGHT -> R.string.subcategory_travel_flight
+        Subcategory.TRAVEL_ACCOMMODATION -> R.string.subcategory_travel_accommodation
+        Subcategory.TRAVEL_TICKET_TRANSPORT -> R.string.subcategory_travel_ticket_transport
+        Subcategory.TRAVEL_MAP_LOCATION -> R.string.subcategory_travel_map_location
+        Subcategory.TRAVEL_PLACE -> R.string.subcategory_travel_place
+        Subcategory.FOOD_RECIPE -> R.string.subcategory_food_recipe
+        Subcategory.FOOD_RESTAURANT_MENU -> R.string.subcategory_food_restaurant_menu
+        Subcategory.FOOD_FOOD_PHOTO -> R.string.subcategory_food_food_photo
+        Subcategory.FOOD_DELIVERY_ORDER -> R.string.subcategory_food_delivery_order
+        Subcategory.SOCIAL_POST -> R.string.subcategory_social_post
+        Subcategory.SOCIAL_CHAT -> R.string.subcategory_social_chat
+        Subcategory.SOCIAL_PROFILE -> R.string.subcategory_social_profile
+        Subcategory.SOCIAL_VIDEO -> R.string.subcategory_social_video
+        Subcategory.SOCIAL_MEME -> R.string.subcategory_social_meme
+        Subcategory.WORK_EDUCATION_MEETING -> R.string.subcategory_work_education_meeting
+        Subcategory.WORK_EDUCATION_LECTURE_NOTE -> R.string.subcategory_work_education_lecture_note
+        Subcategory.WORK_EDUCATION_EXAM_HOMEWORK -> R.string.subcategory_work_education_exam_homework
+        Subcategory.WORK_EDUCATION_PRESENTATION -> R.string.subcategory_work_education_presentation
+        Subcategory.WORK_EDUCATION_CAREER -> R.string.subcategory_work_education_career
+        Subcategory.DOCUMENTS_IDENTITY -> R.string.subcategory_documents_identity
+        Subcategory.DOCUMENTS_CONTRACT -> R.string.subcategory_documents_contract
+        Subcategory.DOCUMENTS_OFFICIAL_LETTER -> R.string.subcategory_documents_official_letter
+        Subcategory.DOCUMENTS_CERTIFICATE -> R.string.subcategory_documents_certificate
+        Subcategory.DOCUMENTS_FORM -> R.string.subcategory_documents_form
+        Subcategory.TECHNOLOGY_ERROR_SCREEN -> R.string.subcategory_technology_error_screen
+        Subcategory.TECHNOLOGY_CODE -> R.string.subcategory_technology_code
+        Subcategory.TECHNOLOGY_SETTINGS -> R.string.subcategory_technology_settings
+        Subcategory.TECHNOLOGY_DEVICE -> R.string.subcategory_technology_device
+        Subcategory.TECHNOLOGY_APP -> R.string.subcategory_technology_app
+        Subcategory.FINANCE_BANK_RECEIPT -> R.string.subcategory_finance_bank_receipt
+        Subcategory.FINANCE_CARD -> R.string.subcategory_finance_card
+        Subcategory.FINANCE_INVESTMENT -> R.string.subcategory_finance_investment
+        Subcategory.FINANCE_CRYPTO -> R.string.subcategory_finance_crypto
+        Subcategory.FINANCE_TAX -> R.string.subcategory_finance_tax
+        Subcategory.HEALTH_PRESCRIPTION_MEDICATION -> R.string.subcategory_health_prescription_medication
+        Subcategory.HEALTH_LAB_RESULT -> R.string.subcategory_health_lab_result
+        Subcategory.HEALTH_APPOINTMENT -> R.string.subcategory_health_appointment
+        Subcategory.HEALTH_FITNESS -> R.string.subcategory_health_fitness
+        Subcategory.PEOPLE_PETS_PEOPLE -> R.string.subcategory_people_pets_people
+        Subcategory.PEOPLE_PETS_SELFIE -> R.string.subcategory_people_pets_selfie
+        Subcategory.PEOPLE_PETS_EVENT -> R.string.subcategory_people_pets_event
+        Subcategory.PEOPLE_PETS_PET -> R.string.subcategory_people_pets_pet
+        Subcategory.NATURE_LANDSCAPE -> R.string.subcategory_nature_landscape
+        Subcategory.NATURE_PLANT -> R.string.subcategory_nature_plant
+        Subcategory.NATURE_ANIMAL -> R.string.subcategory_nature_animal
+        Subcategory.ENTERTAINMENT_MOVIE_SERIES -> R.string.subcategory_entertainment_movie_series
+        Subcategory.ENTERTAINMENT_MUSIC -> R.string.subcategory_entertainment_music
+        Subcategory.ENTERTAINMENT_GAME -> R.string.subcategory_entertainment_game
+        Subcategory.ENTERTAINMENT_SPORT -> R.string.subcategory_entertainment_sport
+        Subcategory.ENTERTAINMENT_BOOK -> R.string.subcategory_entertainment_book
+    }
+
 @Composable
 private fun Header(title: String, onBack: () -> Unit) {
     Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -77,7 +140,7 @@ private fun Header(title: String, onBack: () -> Unit) {
 @Composable
 fun CategoriesRoute(
     onBack: () -> Unit,
-    onOpenCategory: (Category) -> Unit,
+    onOpenCategory: (CatalogCategory) -> Unit,
     viewModel: CategoriesViewModel = hiltViewModel(),
 ) {
     val counts by viewModel.counts.collectAsStateWithLifecycle()
@@ -88,10 +151,10 @@ fun CategoriesRoute(
             Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
         } else {
             LazyColumn(Modifier.fillMaxSize()) {
-                items(Category.entries) { category ->
+                items(CatalogCategory.sorted) { category ->
                     ListItem(
                         headlineContent = { Text(stringResource(category.label)) },
-                        trailingContent = { Text((current[category.catalog] ?: 0).toString()) },
+                        trailingContent = { Text((current[category] ?: 0).toString()) },
                         modifier = Modifier.clickable { onOpenCategory(category) },
                     )
                 }
@@ -109,14 +172,33 @@ fun CategoryRoute(onBack: () -> Unit, onOpen: (Long) -> Unit, viewModel: Categor
     }
 }
 
-/** The category on the detail screen, with the manual choice and the way back to automatic. */
+/** The category and subcategory on the detail screen, with the manual choices and the way back to automatic. */
 @Composable
-fun CategorySection(item: Screenshot, onSelect: (Category) -> Unit, onRecalculate: () -> Unit) {
+fun CategorySection(
+    item: Screenshot,
+    onSelect: (CatalogCategory) -> Unit,
+    onSelectSubcategory: (CatalogCategory, Subcategory?) -> Unit,
+    onRecalculate: () -> Unit,
+    outdated: Boolean,
+    onOutdated: () -> Unit,
+    onOutdatedDismiss: () -> Unit,
+) {
     var choosing by rememberSaveable { mutableStateOf(false) }
+    // The key of the category whose subcategories are being offered.
+    var choosingFor by rememberSaveable { mutableStateOf<String?>(null) }
     HorizontalDivider()
     Text(stringResource(R.string.category_title), style = MaterialTheme.typography.titleMedium)
     val category = item.category
-    Text(if (category == null) stringResource(R.string.category_waiting) else stringResource(category.label))
+    Text(
+        stringResource(
+            when {
+                category != null -> category.label
+                item.ocrStatus == OcrStatus.COMPLETED -> R.string.category_none
+                else -> R.string.category_waiting
+            },
+        ),
+    )
+    item.subcategory?.let { Text(stringResource(it.label)) }
     if (category != null) {
         Text(
             stringResource(if (item.categoryIsManual) R.string.category_manual else R.string.category_automatic),
@@ -125,28 +207,79 @@ fun CategorySection(item: Screenshot, onSelect: (Category) -> Unit, onRecalculat
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         OutlinedButton(onClick = { choosing = true }) { Text(stringResource(R.string.category_change)) }
+        if (category != null && category.subcategories.isNotEmpty()) {
+            OutlinedButton(onClick = { choosingFor = category.key }) {
+                Text(stringResource(R.string.subcategory_change))
+            }
+        }
         TextButton(onClick = onRecalculate) { Text(stringResource(R.string.category_recalculate)) }
     }
     if (choosing) {
+        ChoiceDialog(
+            title = R.string.category_change,
+            options = CatalogCategory.sorted,
+            selected = category,
+            label = { it.label },
+            onSelect = onSelect,
+            onDismiss = { choosing = false },
+        )
+    }
+    // The category can change under an open dialog. Its choices are then void and the user is told.
+    LaunchedEffect(choosingFor, category) {
+        if (choosingFor != null && choosingFor != category?.key) {
+            choosingFor = null
+            onOutdated()
+        }
+    }
+    if (category != null && choosingFor == category.key) {
+        ChoiceDialog(
+            title = R.string.subcategory_change,
+            options = listOf<Subcategory?>(null) + category.subcategories,
+            selected = item.subcategory,
+            label = { it?.label ?: R.string.subcategory_none },
+            onSelect = { onSelectSubcategory(category, it) },
+            onDismiss = { choosingFor = null },
+        )
+    }
+    if (outdated) {
         AlertDialog(
-            onDismissRequest = { choosing = false },
-            title = { Text(stringResource(R.string.category_change)) },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Category.entries.forEach { option ->
-                        Row(
-                            Modifier.fillMaxWidth().clickable { choosing = false; onSelect(option) },
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(selected = option.catalog == category, onClick = { choosing = false; onSelect(option) })
-                            Text(stringResource(option.label))
-                        }
-                    }
-                }
-            },
+            onDismissRequest = onOutdatedDismiss,
+            text = { Text(stringResource(R.string.subcategory_outdated)) },
             confirmButton = {
-                TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.cancel)) }
+                TextButton(onClick = onOutdatedDismiss) { Text(stringResource(android.R.string.ok)) }
             },
         )
     }
+}
+
+@Composable
+private fun <T> ChoiceDialog(
+    @StringRes title: Int,
+    options: List<T>,
+    selected: T?,
+    label: (T) -> Int,
+    onSelect: (T) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                options.forEach { option ->
+                    val choose = {
+                        onDismiss()
+                        onSelect(option)
+                    }
+                    Row(Modifier.fillMaxWidth().clickable { choose() }, verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = option == selected, onClick = { choose() })
+                        Text(stringResource(label(option)))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
 }

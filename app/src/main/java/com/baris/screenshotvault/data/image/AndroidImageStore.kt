@@ -12,6 +12,7 @@ import android.os.Build
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import androidx.exifinterface.media.ExifInterface
+import kotlin.coroutines.cancellation.CancellationException
 import com.baris.screenshotvault.core.database.STORAGE_COPY
 import com.baris.screenshotvault.core.database.STORAGE_REFERENCE
 import com.baris.screenshotvault.data.backup.isDiskFull
@@ -122,6 +123,27 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
         }
     }
 
+    override suspend fun hasCameraExif(uri: String): Boolean = withContext(Dispatchers.IO) {
+        val source = Uri.parse(uri)
+        try {
+            val exif = open(source).use { ExifInterface(it) }
+            fun has(tag: String) = !exif.getAttribute(tag).isNullOrBlank()
+            (has(ExifInterface.TAG_MAKE) || has(ExifInterface.TAG_MODEL)) &&
+                (has(ExifInterface.TAG_F_NUMBER) || has(ExifInterface.TAG_EXPOSURE_TIME) ||
+                    has(ExifInterface.TAG_FOCAL_LENGTH))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: SecurityException) {
+            // The grant is gone. Only picking the file again brings it back, and that queues a new analysis.
+            false
+        } catch (e: FileNotFoundException) {
+            // A missing copy of our own stays missing. Another provider's file may only be away for a while.
+            if (ownedFile(source)?.exists() == false) false else throw ImageStoreException(ImportError.INACCESSIBLE, cause = e)
+        } catch (e: Exception) {
+            throw ImageStoreException(ImportError.INACCESSIBLE, cause = e)
+        }
+    }
+
     override suspend fun forEachTile(uri: String, action: suspend (ImageTile) -> Unit) = withContext(Dispatchers.IO) {
         val source = Uri.parse(uri)
         try {
@@ -197,7 +219,7 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
                     try {
                         val keepFrom = if (top == 0) 0 else TILE_OVERLAP / 2
                         val keepUntil = if (last) Int.MAX_VALUE else bitmap.height - TILE_OVERLAP / 2
-                        action(ImageTile(bitmap, keepFrom, keepUntil))
+                        action(ImageTile(bitmap, keepFrom, keepUntil, last))
                     } finally {
                         bitmap.recycle()
                     }

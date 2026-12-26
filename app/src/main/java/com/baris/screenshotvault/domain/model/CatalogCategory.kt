@@ -4,8 +4,7 @@ package com.baris.screenshotvault.domain.model
  * The built-in catalog of main categories. [id] and [key] are permanent: never renumber, rename or reuse them.
  * Built-in ids stay within [BUILT_IN_IDS]; higher ids are left free for categories made by the user.
  *
- * The database holds a row for every entry and stored values are read with this catalog. Ids 1-9 are the same
- * categories as in [Category], the ones that can be chosen, filtered by and classified.
+ * The database holds a row for every entry and stored values are read with this catalog.
  *
  * [sortOrder] is for display only and may change; it is never stored. [OTHER] is always last. A screenshot that
  * matches nothing has a null category, which is not the same as [OTHER].
