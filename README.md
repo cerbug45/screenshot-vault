@@ -136,17 +136,17 @@ Farklı anahtarla imzalanmış bir sürüm, kurulu olanın üzerine güncellenem
   - [x] CI: debug ve release derlemesi, lint, birim testleri, API 26/29/36 cihaz testleri (commit `f28895e`)
   - [x] Release APK'da OCR duman testi (yalnız API 36 emülatörü)
   - [x] Gerçek cihaz: çevrimdışı OCR (kullanıcı bildirimi, debug sürümü)
-  - [ ] Gerçek cihaz: release sürümü denemesi
+  - [x] Gerçek cihaz: release sürümü denemesi
   - [x] Onay
 - [x] Faz 3c: kategoriler
-- [ ] Faz 4
+- [x] Faz 4
   - [x] 4.0: CI'da test APK'sı ve cihaz testi listesi (`docs/DEVICE_TEST_3C.md`)
   - [x] 4.1: "example", "cookie", "tarife" kaynaklı yanlış kategori
   - [x] 4.2: ayarlar
   - [x] 4.3: tanıtım
   - [x] 7 dil ve dışa/içe aktarma (**derlenmedi, test edilmedi**)
   - [ ] AdMob, UMP
-  - [ ] 4.1–4.3 için gerçek cihaz denemesi
+  - [x] 4.1–4.3 için gerçek cihaz denemesi
 - [ ] Faz 5: test, erişilebilirlik, performans
 - [ ] Faz 6: imzalama, gizlilik politikası, mağaza metni, AAB
 
