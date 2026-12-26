@@ -1,11 +1,11 @@
-name: Export test APK
+name: APK export
 on:
   push:
     branches: [tmp-apk-4]
 permissions:
   contents: write
 jobs:
-  apk:
+  export:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -15,13 +15,9 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v6
-      - run: chmod +x gradlew && ./gradlew :app:assembleRelease
-      - run: .github/scripts/sign-test-apk.sh
+      - run: chmod +x gradlew && ./gradlew :app:assembleRelease && .github/scripts/sign-test-apk.sh
       - run: |
-          cp app/build/test-apk/screenshot-vault-release-TEST.apk /tmp/a.apk
-          git checkout -q --orphan tmp-apk-4-out
-          git rm -rqf .
-          cp /tmp/a.apk screenshot-vault-faz4-TEST.apk
-          git add screenshot-vault-faz4-TEST.apk
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm apk
-          git push -f origin tmp-apk-4-out
+          cp app/build/test-apk/*.apk /tmp/app.apk
+          mkdir /tmp/out && cd /tmp/out && git init -q && cp /tmp/app.apk screenshot-vault-faz4-TEST.apk
+          git add . && git -c user.name=ci -c user.email=ci@localhost commit -qm apk
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/tmp-apk-4-out
