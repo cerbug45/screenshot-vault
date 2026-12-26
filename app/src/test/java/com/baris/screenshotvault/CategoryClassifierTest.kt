@@ -57,5 +57,11 @@ class CategoryClassifierTest {
     }
 
     @Test
+    fun lookalikeWordsDoNotMatch() {
+        assertEquals(Category.OTHER, classify("for example, one example, proje"))
+        assertEquals(Category.OTHER, classify("cookie cookies tarife bake"))
+    }
+
+    @Test
     fun phrasesNeedAdjacentWords() = assertEquals(Category.OTHER, classify("add this item to the cart later"))
 }

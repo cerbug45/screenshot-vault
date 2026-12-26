@@ -45,9 +45,9 @@ object CategoryClassifier {
         Category.FOOD to terms(
             strong = "malzemeler, yapılışı, yemek tarifi, pişirme süresi, ingredients, preheat the oven, recipe, " +
                 "yemeksepeti",
-            medium = "tarif*, yemek kaşığı, çay kaşığı, su bardağı, tablespoon*, teaspoon*, fırın*, restoran*, " +
+            medium = "tarif, tarifi, tarifler, tarifleri, yemek kaşığı, çay kaşığı, su bardağı, tablespoon*, teaspoon*, fırın*, restoran*, " +
                 "restaurant*, menü",
-            weak = "yemek*, pişir*, tavuk, soğan, domates, flour, sugar, butter, bake, cook*, kalori, pizza, burger",
+            weak = "yemek*, pişir*, tavuk, soğan, domates, flour, sugar, butter, bake, cook, cooked, cooking, kalori, pizza, burger",
         ),
         Category.SOCIAL to terms(
             strong = "retweet, takipçi*, followers, following, instagram, tiktok, whatsapp, gönderiyi beğen, " +
@@ -59,7 +59,7 @@ object CategoryClassifier {
         Category.WORK_EDUCATION to terms(
             strong = "toplantı daveti, ders programı, sınav sonucu, meeting invite, join meeting, assignment due, " +
                 "homework, ödev teslim",
-            medium = "toplantı*, meeting*, sınav*, exam*, ödev*, assignment*, ders*, lecture*, üniversite*, " +
+            medium = "toplantı*, meeting*, sınav*, exam, exams, examination*, ödev*, assignment*, ders*, lecture*, üniversite*, " +
                 "university, deadline, proje*, project*, syllabus",
             weak = "okul*, school, öğrenci*, student*, rapor*, report*, ajanda, agenda, ofis, office, course, kurs*",
         ),
