@@ -7,6 +7,7 @@ import com.baris.screenshotvault.core.database.STORAGE_REFERENCE
 import com.baris.screenshotvault.data.HeavyWorkGate
 import com.baris.screenshotvault.data.image.ImageStore
 import com.baris.screenshotvault.data.image.ImageStoreException
+import com.baris.screenshotvault.data.image.Prepared
 import com.baris.screenshotvault.data.repository.DefaultScreenshotRepository
 import com.baris.screenshotvault.data.repository.QueuedImage
 import com.baris.screenshotvault.domain.model.ImportError
@@ -45,10 +46,14 @@ class ImportProcessor @Inject constructor(
 
     /** Secures access to newly queued files while the picker's temporary permission still holds. */
     suspend fun prepare() = preparing.withLock {
+        val outOfSpace = mutableSetOf<Long>()
         for (item in dao.preparingItems()) {
             coroutineContext.ensureActive()
+            if (item.batchId in outOfSpace) continue
             try {
-                val prepared = store.prepare(item.sourceUri)
+                // A retried item may still have its copy, even if the original can no longer be opened.
+                val prepared = item.stagedUri?.takeIf { store.hasStaged(it) }?.let { Prepared(it, item.displayName) }
+                    ?: store.prepare(item.sourceUri)
                 if (dao.markPrepared(item.id, prepared.stagedUri, prepared.displayName) == 0) {
                     // Cancelled meanwhile.
                     prepared.stagedUri?.let { store.deleteStaged(it) }
@@ -58,7 +63,13 @@ class ImportProcessor @Inject constructor(
                 throw e
             } catch (e: ImageStoreException) {
                 val error = if (e.error == ImportError.INACCESSIBLE) ImportError.NEEDS_RESELECT else e.error
-                dao.failPreparation(item.id, error.name)
+                if (error == ImportError.NO_SPACE) {
+                    // Left unprepared, to be picked up again when the person resumes.
+                    dao.pause(item.batchId)
+                    outOfSpace += item.batchId
+                } else {
+                    dao.failPreparation(item.id, error.name)
+                }
             } catch (e: Exception) {
                 dao.failPreparation(item.id, ImportError.UNKNOWN.name)
             }
@@ -105,7 +116,7 @@ class ImportProcessor @Inject constructor(
                 dao.release(item.id)
                 dao.pause(item.batchId)
             } else {
-                dao.markFailed(item.id, result.error.name, MAX_ATTEMPTS)
+                dao.markFailed(item.id, result.error.name, if (result.error.permanent) 1 else MAX_ATTEMPTS)
             }
         }
     }

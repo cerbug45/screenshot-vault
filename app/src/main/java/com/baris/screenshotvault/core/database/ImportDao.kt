@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.Flow
 
 private const val OPEN = "('PREPARING', 'PENDING', 'PROCESSING')"
 private const val NEEDED = "('PREPARING', 'PENDING', 'PROCESSING', 'FAILED')"
+private const val RETRYABLE = "(error IS NULL OR error NOT IN ('UNSUPPORTED_TYPE', 'CORRUPT'))"
 private const val SETTLED = "('IMPORTED', 'DUPLICATE', 'CANCELLED')"
 
 /** The persistent import queue and the folders the user has picked. */
@@ -89,11 +90,24 @@ interface ImportDao {
     @Query("DELETE FROM import_item WHERE id = :id")
     suspend fun deleteItem(id: Long)
 
-    @Query("UPDATE import_batch SET state = 'PAUSED' WHERE id = :id AND state = 'ACTIVE'")
+    @Query("UPDATE import_batch SET state = 'PAUSED' WHERE id = :id AND state IN ('PREPARING', 'ACTIVE')")
     suspend fun pause(id: Long)
 
+    /** Batches that ran out of space before every file was secured go back to preparing. */
+    @Query(
+        "UPDATE import_batch SET state = 'PREPARING' WHERE state = 'PAUSED' AND id IN " +
+            "(SELECT batchId FROM import_item WHERE status = 'PREPARING')",
+    )
+    suspend fun resumePausedPreparation()
+
     @Query("UPDATE import_batch SET state = 'ACTIVE' WHERE state = 'PAUSED'")
-    suspend fun resumePaused()
+    suspend fun resumePausedProcessing()
+
+    @Transaction
+    suspend fun resumePaused() {
+        resumePausedPreparation()
+        resumePausedProcessing()
+    }
 
     @Query(
         "UPDATE import_batch SET state = 'DONE' WHERE state = 'ACTIVE' AND NOT EXISTS " +
@@ -116,10 +130,10 @@ interface ImportDao {
         cancelBatches()
     }
 
-    @Query("UPDATE import_batch SET state = 'PREPARING' WHERE id IN (SELECT batchId FROM import_item WHERE status = 'FAILED')")
+    @Query("UPDATE import_batch SET state = 'PREPARING' WHERE id IN (SELECT batchId FROM import_item WHERE status = 'FAILED' AND $RETRYABLE)")
     suspend fun reopenFailedBatches()
 
-    @Query("UPDATE import_item SET status = 'PREPARING', attempts = 0, error = NULL WHERE status = 'FAILED'")
+    @Query("UPDATE import_item SET status = 'PREPARING', attempts = 0, error = NULL WHERE status = 'FAILED' AND $RETRYABLE")
     suspend fun reopenFailedItems()
 
     @Transaction
@@ -164,6 +178,8 @@ interface ImportDao {
             "COALESCE(SUM(import_item.status = 'IMPORTED'), 0) AS imported, " +
             "COALESCE(SUM(import_item.status = 'DUPLICATE'), 0) AS duplicates, " +
             "COALESCE(SUM(import_item.status = 'FAILED'), 0) AS failed, " +
+            "COALESCE(SUM(import_item.status = 'FAILED' AND (import_item.error IS NULL OR " +
+            "import_item.error NOT IN ('UNSUPPORTED_TYPE', 'CORRUPT'))), 0) AS retryable, " +
             "COALESCE(SUM(import_item.status = 'CANCELLED'), 0) AS cancelled, " +
             "COALESCE(SUM(import_item.status IN $OPEN), 0) AS open, " +
             "COALESCE(SUM(import_item.status = 'PROCESSING'), 0) AS processing, " +
@@ -217,6 +233,7 @@ data class ImportCounts(
     val processing: Int,
     val preparing: Int,
     val paused: Int,
+    val retryable: Int,
 )
 
 data class ImportFailure(val name: String?, val error: String?)

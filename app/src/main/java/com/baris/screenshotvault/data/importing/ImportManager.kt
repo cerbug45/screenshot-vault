@@ -31,6 +31,8 @@ sealed interface ImportState {
         val failed: Int,
         val cancelled: Int,
         val failures: List<ImportResult.Failed>,
+        /** Failures that trying again might fix. */
+        val retryable: Int,
     ) : ImportState
 }
 
@@ -83,7 +85,7 @@ class ImportManager @Inject constructor(
     fun resume() {
         scope.launch {
             processor.resumePaused()
-            scheduler.schedule()
+            start()
         }
     }
 
@@ -121,6 +123,7 @@ class ImportManager @Inject constructor(
                         failure.name,
                     )
                 },
+                counts.retryable,
             )
         }
     }

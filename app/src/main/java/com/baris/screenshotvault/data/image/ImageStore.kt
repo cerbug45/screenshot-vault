@@ -34,6 +34,9 @@ interface ImageStore {
 
     suspend fun deleteStaged(uri: String)
 
+    /** True if the private copy made by [prepare] is still there. */
+    suspend fun hasStaged(uri: String): Boolean
+
     /** Removes private copies no queued item refers to. */
     suspend fun removeStaged(knownUris: Set<String>)
 

@@ -35,6 +35,17 @@ internal val SUPPORTED_TYPES = setOf(
     "image/heic", "image/heif", "image/avif",
 )
 
+/** What the content shows counts for more than what a provider or the file name claims. */
+internal fun imageType(decoded: String?, declared: String?, fromName: String?): String? =
+    (decoded ?: declared ?: fromName)?.lowercase()?.let { if (it == "image/jpg") "image/jpeg" else it }
+
+/** Older Android versions cannot open some formats at all; such a file is not damaged. */
+internal fun canDecode(type: String, sdk: Int): Boolean = when (type) {
+    "image/heic", "image/heif" -> sdk >= 28
+    "image/avif" -> sdk >= 31
+    else -> true
+}
+
 // Android 10 and older keep 128 grants, newer versions 512. Past the limit the system silently drops the oldest
 // one, which would break an earlier import.
 internal val GRANT_LIMIT get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) 512 else 128
@@ -78,8 +89,8 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             open(source).use { BitmapFactory.decodeStream(it, null, bounds) }
 
-            val mime = (resolver.getType(source) ?: bounds.outMimeType ?: mimeFromName(name))?.lowercase()
-            if (mime == null || mime !in SUPPORTED_TYPES) throw ImageStoreException(ImportError.UNSUPPORTED_TYPE, name)
+            val mime = imageType(bounds.outMimeType, resolver.getType(source), mimeFromName(name))
+            if (mime == null || mime !in SUPPORTED_TYPES || (bounds.outWidth <= 0 && !canDecode(mime, Build.VERSION.SDK_INT))) throw ImageStoreException(ImportError.UNSUPPORTED_TYPE, name)
             if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw ImageStoreException(ImportError.CORRUPT, name)
 
             val digest = MessageDigest.getInstance("SHA-256")
@@ -329,6 +340,11 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
     override suspend fun deleteStaged(uri: String): Unit = withContext(Dispatchers.IO) {
         val file = File(Uri.parse(uri).path ?: return@withContext).canonicalFile
         if (file.parentFile == stagingDir.canonicalFile) file.delete()
+    }
+
+    override suspend fun hasStaged(uri: String): Boolean = withContext(Dispatchers.IO) {
+        val file = Uri.parse(uri).path?.let { File(it).canonicalFile } ?: return@withContext false
+        file.parentFile == stagingDir.canonicalFile && file.isFile
     }
 
     override suspend fun removeStaged(knownUris: Set<String>): Unit = withContext(Dispatchers.IO) {

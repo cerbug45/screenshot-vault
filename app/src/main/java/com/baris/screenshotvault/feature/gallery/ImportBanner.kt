@@ -72,7 +72,9 @@ fun ImportBanner(
                         )
                         Row {
                             TextButton(onClick = { showErrors = true }) { Text(stringResource(R.string.import_show_errors)) }
-                            TextButton(onClick = onRetry) { Text(stringResource(R.string.import_retry)) }
+                            if (state.retryable > 0) {
+                                TextButton(onClick = onRetry) { Text(stringResource(R.string.import_retry)) }
+                            }
                         }
                     }
                     TextButton(onClick = onDismiss) { Text(stringResource(R.string.dismiss)) }

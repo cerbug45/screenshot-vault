@@ -199,6 +199,7 @@ class FakeStore : ImageStore {
     }
 
     override suspend fun deleteStaged(uri: String) { staged -= uri }
+    override suspend fun hasStaged(uri: String) = uri in staged
     override suspend fun removeStaged(knownUris: Set<String>) { staged.retainAll(knownUris) }
     override suspend fun isDurable(uri: String, storageType: String) = uri !in broken
     override suspend fun discard(uri: String, storageType: String) { discarded += uri }
@@ -228,6 +229,7 @@ class FakeEngine : OcrEngine {
 
 private val OPEN = setOf("PREPARING", "PENDING", "PROCESSING")
 private val NEEDED = OPEN + "FAILED"
+private fun ImportItemEntity.canRetry() = status == "FAILED" && error !in setOf("UNSUPPORTED_TYPE", "CORRUPT")
 private val SETTLED = setOf("IMPORTED", "DUPLICATE", "CANCELLED")
 
 class FakeImportDao(private val screenshots: FakeDao) : ImportDao {
@@ -310,8 +312,13 @@ class FakeImportDao(private val screenshots: FakeDao) : ImportDao {
         items.value = items.value.filterNot { it.id == id }
     }
 
-    override suspend fun pause(id: Long) = changeBatch({ it.id == id && it.state == "ACTIVE" }, "PAUSED")
-    override suspend fun resumePaused() = changeBatch({ it.state == "PAUSED" }, "ACTIVE")
+    override suspend fun pause(id: Long) =
+        changeBatch({ it.id == id && (it.state == "ACTIVE" || it.state == "PREPARING") }, "PAUSED")
+    override suspend fun resumePausedPreparation() = changeBatch(
+        { batch -> batch.state == "PAUSED" && items.value.any { it.batchId == batch.id && it.status == "PREPARING" } },
+        "PREPARING",
+    )
+    override suspend fun resumePausedProcessing() = changeBatch({ it.state == "PAUSED" }, "ACTIVE")
 
     override suspend fun finishBatches() = changeBatch(
         { batch -> batch.state == "ACTIVE" && items.value.none { it.batchId == batch.id && it.status in OPEN } },
@@ -326,12 +333,12 @@ class FakeImportDao(private val screenshots: FakeDao) : ImportDao {
     override suspend fun cancelBatches() = changeBatch({ it.state in live }, "CANCELLED")
 
     override suspend fun reopenFailedBatches() {
-        val failed = items.value.filter { it.status == "FAILED" }.map { it.batchId }.toSet()
+        val failed = items.value.filter { it.canRetry() }.map { it.batchId }.toSet()
         changeBatch({ it.id in failed }, "PREPARING")
     }
 
     override suspend fun reopenFailedItems() =
-        change({ it.status == "FAILED" }) { it.copy(status = "PREPARING", attempts = 0, error = null) }
+        change({ it.canRetry() }) { it.copy(status = "PREPARING", attempts = 0, error = null) }
 
     override suspend fun settledItems() = items.value.filter { it.status in SETTLED }
     override suspend fun stagedInUse() = items.value.filter { it.status in NEEDED }.mapNotNull { it.stagedUri }
@@ -362,6 +369,7 @@ class FakeImportDao(private val screenshots: FakeDao) : ImportDao {
             duplicates = all.count { it.status == "DUPLICATE" },
             failed = all.count { it.status == "FAILED" },
             cancelled = all.count { it.status == "CANCELLED" },
+            retryable = all.count { it.canRetry() },
             open = all.count { it.status in OPEN },
             processing = all.count { it.status == "PROCESSING" },
             preparing = all.count { it.status == "PREPARING" && states[it.batchId] == "PREPARING" },
