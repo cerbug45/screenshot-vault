@@ -101,7 +101,7 @@ Farklı anahtarla imzalanmış bir sürüm, kurulu olanın üzerine güncellenem
   - [x] Gerçek cihaz: çevrimdışı OCR (kullanıcı bildirimi, debug sürümü)
   - [ ] Gerçek cihaz: release sürümü denemesi
   - [x] Onay
-- [ ] Faz 3c: kategoriler (geliştiriliyor; CI ve onay bekliyor)
+- [ ] Faz 3c: kategoriler (CI yeşil, commit `63d3092`; gerçek cihaz denemesi ve onay bekliyor)
 - [ ] Faz 4: tanıtım, ayarlar, 7 dil (şimdi EN ve TR), dışa/içe aktarma, AdMob, UMP
 - [ ] Faz 5: test, erişilebilirlik, performans
 - [ ] Faz 6: imzalama, gizlilik politikası, mağaza metni, AAB
