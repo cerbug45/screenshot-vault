@@ -9,12 +9,24 @@ keytool -genkeypair -keystore /tmp/smoke.jks -storepass android -keypass android
 "$tools/apksigner" sign --ks /tmp/smoke.jks --ks-pass pass:android --out /tmp/smoke.apk \
   app/build/outputs/apk/release/app-release-unsigned.apk
 app=com.baris.screenshotvault
-adb shell svc wifi disable
-adb shell svc data disable
-# Some emulator images stay connected through another interface, so take those down too (adb does not use them).
+# Offline for real: airplane mode keeps radios from reconnecting. Root is needed on older images.
 adb root
 adb wait-for-device
-for i in eth0 wlan0 radio0; do adb shell ip link set "$i" down 2>/dev/null || true; done
+go_offline() {
+  adb shell settings put global airplane_mode_on 1
+  adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true >/dev/null
+  adb shell svc wifi disable
+  adb shell svc data disable
+  for i in eth0 wlan0 radio0; do adb shell ip link set "$i" down 2>/dev/null || true; done
+}
+quiet=0
+for _ in $(seq 30); do
+  go_offline
+  sleep 5
+  if adb shell dumpsys connectivity | grep -q 'Active default network: none'; then quiet=$((quiet + 1)); else quiet=0; fi
+  [ "$quiet" -ge 3 ] && break
+done
+[ "$quiet" -ge 3 ] || { echo "Emulator is still online"; adb shell dumpsys connectivity | head -40; exit 1; }
 adb uninstall "$app" >/dev/null 2>&1 || true
 adb install /tmp/smoke.apk
 adb logcat -c

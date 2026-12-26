@@ -48,7 +48,9 @@ class OcrEngineTest {
             context.packageManager.checkPermission(Manifest.permission.INTERNET, context.packageName),
         )
         if (InstrumentationRegistry.getArguments().getString("offline") == "true") {
-            assertNull(context.getSystemService(ConnectivityManager::class.java).activeNetwork)
+            val connectivity = context.getSystemService(ConnectivityManager::class.java)
+            val network = connectivity.activeNetwork
+            assertNull("still online: ${network?.let(connectivity::getNetworkCapabilities)}", network)
         }
     }
 
