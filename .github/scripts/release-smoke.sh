@@ -11,6 +11,10 @@ keytool -genkeypair -keystore /tmp/smoke.jks -storepass android -keypass android
 app=com.baris.screenshotvault
 adb shell svc wifi disable
 adb shell svc data disable
+# Some emulator images stay connected through another interface, so take those down too (adb does not use them).
+adb root
+adb wait-for-device
+for i in eth0 wlan0 radio0; do adb shell ip link set "$i" down 2>/dev/null || true; done
 adb uninstall "$app" >/dev/null 2>&1 || true
 adb install /tmp/smoke.apk
 adb logcat -c

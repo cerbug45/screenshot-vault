@@ -7,7 +7,13 @@ runner="$app.test/androidx.test.runner.AndroidJUnitRunner"
 
 adb shell svc wifi disable
 adb shell svc data disable
-sleep 5
+# Some emulator images stay connected through another interface, so take those down too (adb does not use them).
+adb root
+adb wait-for-device
+for i in eth0 wlan0 radio0; do adb shell ip link set "$i" down 2>/dev/null || true; done
+sleep 15
+echo "===== Network state ====="
+adb shell dumpsys connectivity | grep -E "Active default network|NetworkAgentInfo" | head -10
 adb logcat -c
 adb logcat -G 4M || true
 
