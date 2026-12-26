@@ -1,8 +1,30 @@
 # Screenshot Vault
 
-Durum: Faz 3B tamamlandı; Faz 3C (kategoriler) onay öncesi.
+Durum: Faz 1–3C tamamlandı. Faz 4'ün bir bölümü (kategori düzeltmesi, ayarlar, tanıtım) tamamlandı; kalanı aşağıda. Sürüm 0.3.0, henüz yayınlanmadı.
 
-Uygulamada şu an olanlar: çoklu görüntü içe aktarma, galeri ızgarası (tümü/favoriler, yeni/eski sıralama), detay ekranı, favori ve kaldırma, Favoriler sekmesi, açık/koyu tema, İngilizce ve Türkçe arayüz, ekran görüntülerinin içindeki yazıda arama.
+## Mevcut özellikler
+
+- Photo Picker ile çoklu görüntü içe aktarma, galeri (yeni/eski sıralama), detay ekranı.
+- Favoriler ve kayıt kaldırma (özgün dosya silinmez).
+- Cihazda OCR ve görüntülerin içindeki yazıda arama.
+- Dokuz kategori, elle kategori değiştirme, kategori ekranları.
+- Ayarlar: tema (sistem/açık/koyu), gizlilik bilgisi, sürüm, tanıtımı yeniden gösterme.
+- İlk açılışta atlanabilir üç sayfalık tanıtım.
+- Türkçe ve İngilizce arayüz; tamamen çevrimdışı, INTERNET izni yok.
+
+## Mimari
+
+Tek modül (`app`), Kotlin ve Jetpack Compose, ViewModel + repository, Hilt ile bağımlılık yönetimi.
+
+| Paket | İçerik |
+| --- | --- |
+| `core/` | veritabanı, gezinme, tema, ayarlar, metin normalleştirme, sınıflandırıcı |
+| `data/` | görüntü saklama, içe aktarma, OCR kuyruğu, kategorileme, repository uygulamaları |
+| `domain/` | modeller ve repository arayüzleri |
+| `feature/` | home, gallery, detail, search, favorites, category, settings, onboarding |
+| `di/` | Hilt modülleri |
+
+Kullanılan başlıca teknolojiler: Room 3 (FTS5), ML Kit metin tanıma (APK içinde), WorkManager, Coil, Navigation Compose, Material 3.
 
 ## Görüntü saklama stratejisi
 
@@ -63,7 +85,9 @@ Android Studio kullanıyorsanız AGP 9.4'ü destekleyen bir sürüm ve Android S
 
 Elle başlatma: Actions → Android build → Run workflow → dalı seçin. ("Run workflow" düğmesi, iş akışı dosyası varsayılan dalda da varsa görünür.)
 
-Çıktılar (çalışma sayfasının "Artifacts" bölümü): `debug-apk`, `reports-and-schemas`, `test-results-api26/29/36`.
+Derleme işi APK'da INTERNET izni olmadığını da denetler. `release-test-apk` her çalışmada yeni, geçici bir anahtarla imzalanır; mağazaya yüklenmez.
+
+Çıktılar (çalışma sayfasının "Artifacts" bölümü): `release-test-apk`, `debug-apk`, `reports-and-schemas`, `test-results-api26/29/36`.
 
 ## İmzalama
 
@@ -101,7 +125,27 @@ Farklı anahtarla imzalanmış bir sürüm, kurulu olanın üzerine güncellenem
   - [x] Gerçek cihaz: çevrimdışı OCR (kullanıcı bildirimi, debug sürümü)
   - [ ] Gerçek cihaz: release sürümü denemesi
   - [x] Onay
-- [ ] Faz 3c: kategoriler (CI yeşil, commit `63d3092`; gerçek cihaz denemesi ve onay bekliyor)
-- [ ] Faz 4: tanıtım, ayarlar, 7 dil (şimdi EN ve TR), dışa/içe aktarma, AdMob, UMP
+- [x] Faz 3c: kategoriler
+- [ ] Faz 4
+  - [x] 4.0: CI'da test APK'sı ve cihaz testi listesi (`docs/DEVICE_TEST_3C.md`)
+  - [x] 4.1: "example", "cookie", "tarife" kaynaklı yanlış kategori
+  - [x] 4.2: ayarlar
+  - [x] 4.3: tanıtım
+  - [ ] 7 dil (şimdi EN ve TR), dışa/içe aktarma, AdMob, UMP
+  - [ ] 4.1–4.3 için gerçek cihaz denemesi
 - [ ] Faz 5: test, erişilebilirlik, performans
 - [ ] Faz 6: imzalama, gizlilik politikası, mağaza metni, AAB
+
+## Bilinen sınırlamalar
+
+- Arapça ve Kiril yazılar okunmaz.
+- Kategorileme yalnız Türkçe ve İngilizce anahtar sözcüklere dayanır. Kurallar değişince eski kayıtlar kendiliğinden yeniden hesaplanmaz.
+- Yedekleme ve dışa aktarma yok; uygulama kaldırılırsa kayıtlar ve favoriler silinir.
+
+## Gelecek geliştirmeler (henüz yapılmadı)
+
+- Albümden toplu içe aktarma.
+- Biyometrik uygulama kilidi.
+- Görsel tanıma.
+- Çok dilli sınıflandırma, alt kategoriler ve konu etiketleri.
+- Faz 3D: ilk Google Play yayınından sonraya ertelendi.
