@@ -61,13 +61,28 @@ adb shell restorecon -R $data
 
 # Gallery is opened by tapping its tab, so the database, Hilt graph and image library all load under R8.
 adb shell am start -W -n "$app/.MainActivity"
-sleep 5
-adb shell uiautomator dump /sdcard/ui.xml
-bounds=$(adb shell cat /sdcard/ui.xml | grep -o 'text="Gallery"[^>]*bounds="\[[0-9]*,[0-9]*\]' | head -1 | grep -o '\[[0-9]*,[0-9]*' | tr -d '[')
+diagnose() {
+  echo "===== Screen ====="
+  adb shell cat /sdcard/ui.xml | grep -oE '(text|content-desc|package)="[^"]+"' | sort | uniq -c | head -40
+  echo "===== Crash buffer ====="
+  adb logcat -d -b crash | tail -60
+  echo "===== App log ====="
+  adb logcat -d -s VaultOcr:W AndroidRuntime:E DEBUG:F | tail -80
+  adb logcat -d | grep -E "ANR in|Process $app .*died|Force finishing" | tail -10
+}
+
+bounds=""
+for _ in $(seq 10); do
+  sleep 5
+  adb shell uiautomator dump /sdcard/ui.xml || true
+  bounds=$(adb shell cat /sdcard/ui.xml | grep -o 'text="Gallery"[^>]*bounds="\[[0-9]*,[0-9]*\]' | head -1 | grep -o '\[[0-9]*,[0-9]*' | tr -d '[' || true)
+  [ -n "$bounds" ] && break
+done
+[ -n "$bounds" ] || { diagnose; exit 1; }
 adb shell input tap $(( ${bounds%,*} + 5 )) $(( ${bounds#*,} + 5 ))
 sleep 5
 adb shell uiautomator dump /sdcard/ui.xml
-adb shell cat /sdcard/ui.xml | grep -Eq '(text|content-desc)="Import"'
+adb shell cat /sdcard/ui.xml | grep -Eq '(text|content-desc)="Import"' || { diagnose; exit 1; }
 
 result=""
 for _ in $(seq 30); do
@@ -76,7 +91,7 @@ for _ in $(seq 30); do
   sleep 3
 done
 echo "Release OCR result: $result"
-echo "$result" | grep -qi 'COMPLETED|.*release build' || { adb logcat -d -s VaultOcr:W AndroidRuntime:E | head -120; exit 1; }
+echo "$result" | grep -qi 'COMPLETED|.*release build' || { diagnose; exit 1; }
 
 adb shell pidof "$app"
 if adb logcat -d -b crash | grep -q "$app"; then adb logcat -d -b crash; exit 1; fi
