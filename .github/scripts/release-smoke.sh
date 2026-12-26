@@ -2,8 +2,6 @@
 # Installs the minified release build, signed with a throwaway key, and checks that it starts, stays up and reads
 # text offline. The emulator image allows root, which is used to plant a screenshot the way an import would.
 set -euo pipefail
-exec > >(tee /tmp/smoke.log) 2>&1
-set -x
 ./gradlew :app:assembleRelease
 stat -c 'release APK %s bytes' app/build/outputs/apk/release/app-release-unsigned.apk
 tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"

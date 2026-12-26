@@ -21,15 +21,15 @@ screenshot may yield nothing or meaningless Latin letters, and those letters are
 
 ## Known limitations
 - CI images are clean, rendered text. Real screenshots with small, stylised or low-contrast text will do worse.
-- Chinese errors seen in CI: 臺 read as 壹 (API 26), 请 read as 靖 (API 36).
-- Five recognisers run per image tile. On CI emulators this took about 10-26 s for a small image and
-  81-188 s for a very tall one. Speed on a real phone has not been measured.
+- Chinese errors seen in CI: 臺 read as 壹 (API 26), 請 read as 講 (API 29), 请 read as 靖 (API 29 and 36).
+- Five recognisers run per image tile. On CI emulators this took about 8-27 s for a small image and
+  78-193 s for a very tall one. Speed on a real phone has not been measured.
 
 ## APK size (universal APK, four ABIs)
 | Build | Phase 3A | Phase 3B | Increase |
 | --- | --- | --- | --- |
-| Release (unsigned) | 6,273,700 B | 51,849,523 B | +45.6 MB |
-| Debug | 18,077,026 B | 65,279,152 B | +47.2 MB |
+| Release (unsigned) | 6,273,700 B | 51,996,979 B | +45.7 MB |
+| Debug (measured before the R8 keep rules) | 18,077,026 B | 65,279,152 B | +47.2 MB |
 
 Most of the increase is ML Kit's native library, repeated for each ABI (about 8-13 MB per ABI).
 The model files are a few MB in total. An arm64-only package would be much smaller; that was not built or measured.

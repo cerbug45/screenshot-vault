@@ -1,7 +1,6 @@
 name: Android build
 on:
   push:
-    branches-ignore: ['ci-diag-*']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -41,8 +40,6 @@ jobs:
 
   device-test:
     needs: build
-    permissions:
-      contents: write # TEMP diagnostics
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -81,17 +78,6 @@ jobs:
           arch: x86_64
           emulator-boot-timeout: 900
           script: .github/scripts/release-smoke.sh
-      - name: TEMP diagnostics
-        if: always()
-        env:
-          TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p /tmp/diag
-          cp /tmp/device.log /tmp/smoke.log /tmp/diag/ 2>/dev/null || true
-          cp app/build/outputs/androidTest-results/connected/*/*.xml /tmp/diag/ 2>/dev/null || true
-          cd /tmp/diag && git init -q && git add -A
-          git -c user.name=ci -c user.email=ci@invalid commit -qm diag --allow-empty
-          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" HEAD:refs/heads/ci-diag-${{ matrix.api-level }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
