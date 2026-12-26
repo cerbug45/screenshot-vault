@@ -47,6 +47,8 @@ jobs:
   device-test:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -83,7 +85,7 @@ jobs:
           target: google_apis
           arch: x86_64
           emulator-boot-timeout: 900
-          script: .github/scripts/release-smoke.sh
+          script: bash -c 'set -o pipefail; .github/scripts/release-smoke.sh 2>&1 | tee smoke.log'
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -91,3 +93,14 @@ jobs:
           path: |
             app/build/reports/androidTests/
             app/build/outputs/androidTest-results/
+      - name: Publish smoke log
+        if: always() && matrix.api-level == 36
+        run: |
+          [ -f smoke.log ] || exit 0
+          cp smoke.log /tmp/smoke.log
+          git checkout -f --orphan ci-logs
+          git rm -rfq --cached .
+          cp /tmp/smoke.log smoke.log
+          git add -f smoke.log
+          git -c user.name=ci -c user.email=ci@localhost commit -qm "smoke log [skip ci]"
+          git push -f origin ci-logs
