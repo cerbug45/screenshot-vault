@@ -1,5 +1,7 @@
 package com.baris.screenshotvault.di
 
+import com.baris.screenshotvault.data.vision.MlKitVisualAnalyzer
+import com.baris.screenshotvault.data.vision.VisualAnalyzer
 import android.content.Context
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
@@ -81,6 +83,9 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindOcrEngine(impl: MlKitOcrEngine): OcrEngine
+
+    @Binds
+    abstract fun bindVisualAnalyzer(impl: MlKitVisualAnalyzer): VisualAnalyzer
 
     @Binds
     abstract fun bindOcrScheduler(impl: WorkManagerOcrScheduler): OcrScheduler

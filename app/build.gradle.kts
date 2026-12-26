@@ -64,6 +64,8 @@ dependencies {
     implementation(libs.mlkit.text.devanagari)
     implementation(libs.mlkit.text.japanese)
     implementation(libs.mlkit.text.korean)
+    // Prototype of visual analysis; also bundled.
+    implementation(libs.mlkit.image.labeling)
     ksp(libs.hilt.compiler)
     ksp(libs.room.compiler)
 
