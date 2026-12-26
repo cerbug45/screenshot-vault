@@ -1,0 +1,42 @@
+package com.baris.screenshotvault.core.database
+
+import androidx.room3.Entity
+import androidx.room3.ForeignKey
+import androidx.room3.PrimaryKey
+
+/**
+ * Where visual analysis of one image stands. Derived from the image, so it is not part of a backup.
+ * [state] is PENDING, PROCESSING, DONE or FAILED; anything but DONE is tried again while [attempts] allows.
+ */
+@Entity(
+    tableName = "visual_analysis",
+    foreignKeys = [
+        ForeignKey(entity = ScreenshotEntity::class, parentColumns = ["id"], childColumns = ["screenshotId"], onDelete = ForeignKey.CASCADE),
+    ],
+)
+data class VisualAnalysisEntity(
+    @PrimaryKey val screenshotId: Long,
+    val version: Int,
+    val attempts: Int,
+    val state: String,
+    val subcategoryId: Long?,
+    val confidence: Float?,
+)
+
+data class VisualResult(val subcategoryId: Long?, val confidence: Float?)
+
+data class VisualCounts(val total: Int, val done: Int, val failed: Int)
+
+/** What search needs to know about one image besides its text. */
+data class SearchMeta(
+    val id: Long,
+    val categoryId: Long?,
+    val subcategoryId: Long?,
+    val categoryIsManual: Boolean,
+    val contentFormat: com.baris.screenshotvault.domain.model.ContentFormat,
+    val dateAdded: Long,
+    /** Built-in tag keys on the image, separated by spaces. */
+    val tagKeys: String?,
+    /** Names of the user's own tags, one per line. */
+    val tagNames: String?,
+)

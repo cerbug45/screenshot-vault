@@ -40,6 +40,8 @@ class OcrWorker(context: Context, parameters: WorkerParameters) : CoroutineWorke
         val dependencies = EntryPointAccessors.fromApplication(applicationContext, OcrEntryPoint::class.java)
         return try {
             if (dependencies.ocrProcessor().run(BATCH_SIZE)) dependencies.ocrScheduler().schedule()
+            // Images that have just been read (or could not be) are ready to be looked at.
+            dependencies.visualScheduler().schedule()
             Result.success()
         } catch (e: CancellationException) {
             throw e

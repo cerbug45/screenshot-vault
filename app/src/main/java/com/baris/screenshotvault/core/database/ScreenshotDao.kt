@@ -1,7 +1,9 @@
 package com.baris.screenshotvault.core.database
 
 import com.baris.screenshotvault.domain.model.ImageTag
+import com.baris.screenshotvault.core.category.AnalysisFusion
 import com.baris.screenshotvault.core.category.CategoryClassifier
+import com.baris.screenshotvault.core.category.FusedCategory
 import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.ContentFormat
 import com.baris.screenshotvault.domain.model.TagKind
@@ -83,7 +85,12 @@ interface ScreenshotDao {
     suspend fun applyAnalysis(id: Long, text: String, result: AnalysisResult): Boolean {
         val row = findById(id) ?: return false
         if (row.ocrStatus != "COMPLETED" || row.extractedText != text) return false
-        writeAutomaticResult(id, result.categoryId, result.subcategoryId, result.confidence)
+        val visual = visualResult(id)
+        val fused = AnalysisFusion.fuse(
+            FusedCategory(result.categoryId, result.subcategoryId, result.confidence),
+            visual?.subcategoryId, visual?.confidence, result.format,
+        )
+        writeAutomaticResult(id, fused.categoryId, fused.subcategoryId, fused.confidence)
         fillContentFormat(id, result.format)
         deleteAutomaticTags(id)
         mergeTags(id, result.tags)
@@ -96,7 +103,14 @@ interface ScreenshotDao {
     suspend fun resetToAutomatic(id: Long, text: String, result: AnalysisResult?) {
         writeCategory(id, null, manual = false)
         setClassifierVersion(id, 0)
-        if (result != null) applyAnalysis(id, text, result)
+        if (result != null) {
+            applyAnalysis(id, text, result)
+        } else {
+            val seen = visualResult(id) ?: return
+            val row = findById(id) ?: return
+            val fused = AnalysisFusion.fuse(FusedCategory(null, null, null), seen.subcategoryId, seen.confidence, row.contentFormat)
+            writeAutomaticResult(id, fused.categoryId, fused.subcategoryId, fused.confidence)
+        }
     }
 
     @Query(
@@ -108,7 +122,8 @@ interface ScreenshotDao {
     @Query("UPDATE screenshot SET classifierVersion = :version WHERE id = :id")
     suspend fun setClassifierVersion(id: Long, version: Int)
 
-    @Query("DELETE FROM screenshot_tag WHERE screenshotId = :screenshotId AND source = 'AUTO' AND isRemoved = 0")
+    @Query("DELETE FROM screenshot_tag WHERE screenshotId = :screenshotId AND source = 'AUTO' AND isRemoved = 0 " +
+        "AND tagId NOT IN (SELECT id FROM tag WHERE `key` LIKE 'visual#_%' ESCAPE '#')")
     suspend fun deleteAutomaticTags(screenshotId: Long)
 
     /**
@@ -172,7 +187,13 @@ interface ScreenshotDao {
 
     // A file that is reachable again is analysed again, since its format may not have been readable before.
     @Query("UPDATE screenshot SET uri = :uri, storageType = :storageType, classifierVersion = 0 WHERE id = :id")
-    suspend fun relink(id: Long, uri: String, storageType: String)
+    suspend fun relinkRow(id: Long, uri: String, storageType: String)
+
+    @Transaction
+    suspend fun relink(id: Long, uri: String, storageType: String) {
+        relinkRow(id, uri, storageType)
+        forgetVisual(id)
+    }
 
     @Query("UPDATE screenshot SET isFavorite = :favorite WHERE id = :id")
     suspend fun setFavorite(id: Long, favorite: Boolean)
@@ -255,6 +276,112 @@ interface ScreenshotDao {
             "COALESCE(SUM(ocrStatus = 'FAILED'), 0) AS failed FROM screenshot",
     )
     fun observeOcrCounts(): Flow<OcrCounts>
+
+    // Visual analysis. Its queue is every read (or unreadable) screenshot without a current result.
+
+    @Query(
+        "SELECT s.id FROM screenshot s LEFT JOIN visual_analysis v ON v.screenshotId = s.id " +
+            "WHERE s.ocrStatus IN ('COMPLETED', 'FAILED') AND (v.screenshotId IS NULL OR v.version < :version " +
+            "OR (v.state != 'DONE' AND v.attempts < :maxAttempts)) " +
+            "ORDER BY CASE WHEN v.screenshotId IS NULL OR v.version < :version THEN 0 ELSE v.attempts END, s.id DESC " +
+            "LIMIT :limit",
+    )
+    suspend fun visualQueue(version: Int, maxAttempts: Int, limit: Int): List<Long>
+
+    /** Images not tried yet. Failed ones wait for the next time analysis is asked for. */
+    @Query(
+        "SELECT COUNT(*) FROM screenshot s LEFT JOIN visual_analysis v ON v.screenshotId = s.id " +
+            "WHERE s.ocrStatus IN ('COMPLETED', 'FAILED') AND (v.screenshotId IS NULL OR v.version < :version OR v.attempts = 0)",
+    )
+    suspend fun untriedVisualCount(version: Int): Int
+
+    /** Counted before the work starts, so an image that kills the process is not retried forever. */
+    @Query(
+        "INSERT OR REPLACE INTO visual_analysis (screenshotId, version, attempts, state, subcategoryId, confidence) " +
+            "SELECT :id, :version, COALESCE((SELECT CASE WHEN version = :version THEN attempts ELSE 0 END " +
+            "FROM visual_analysis WHERE screenshotId = :id), 0) + 1, 'PROCESSING', " +
+            "(SELECT subcategoryId FROM visual_analysis WHERE screenshotId = :id), " +
+            "(SELECT confidence FROM visual_analysis WHERE screenshotId = :id) FROM screenshot WHERE id = :id",
+    )
+    suspend fun claimVisual(id: Long, version: Int)
+
+    /** Stopped by the system, which is not a failed attempt. */
+    @Query("UPDATE visual_analysis SET state = 'PENDING', attempts = attempts - 1 WHERE screenshotId = :id AND state = 'PROCESSING'")
+    suspend fun releaseVisual(id: Long)
+
+    @Query("UPDATE visual_analysis SET state = 'FAILED' WHERE screenshotId = :id")
+    suspend fun failVisual(id: Long)
+
+    @Query("DELETE FROM visual_analysis WHERE screenshotId = :id")
+    suspend fun forgetVisual(id: Long)
+
+    @Query("SELECT subcategoryId, confidence FROM visual_analysis WHERE screenshotId = :id")
+    suspend fun visualResult(id: Long): VisualResult?
+
+    @Query(
+        "UPDATE visual_analysis SET state = 'DONE', version = :version, subcategoryId = :subcategoryId, " +
+            "confidence = :confidence WHERE screenshotId = :id",
+    )
+    suspend fun finishVisual(id: Long, version: Int, subcategoryId: Long?, confidence: Float?)
+
+    @Query(
+        "DELETE FROM screenshot_tag WHERE screenshotId = :screenshotId AND source = 'AUTO' AND isRemoved = 0 " +
+            "AND tagId IN (SELECT id FROM tag WHERE `key` LIKE 'visual#_%' ESCAPE '#')",
+    )
+    suspend fun deleteVisualTags(screenshotId: Long)
+
+    /**
+     * Writes one visual result, all of it or nothing. Tags and categories the user decided on stay. If the text has
+     * not been classified yet, the category is left to that step, which reads this result.
+     */
+    @Transaction
+    suspend fun saveVisual(id: Long, version: Int, subcategoryId: Long?, confidence: Float?, tags: List<TagOnImage>) {
+        val row = findById(id) ?: return
+        val before = visualResult(id)
+        finishVisual(id, version, subcategoryId, confidence)
+        deleteVisualTags(id)
+        mergeTags(id, tags)
+        val read = row.ocrStatus == "COMPLETED"
+        if (read && row.classifierVersion < CategoryClassifier.VERSION) return
+        val found = if (read) CategoryClassifier.classify(row.extractedText) else null
+        val fused = AnalysisFusion.fuse(
+            FusedCategory(found?.category?.id, found?.subcategory?.id, found?.confidence),
+            subcategoryId, confidence, row.contentFormat,
+        )
+        // Without a category to give, only one that came from an earlier look at the image is taken back.
+        val wasVisual = before?.subcategoryId != null && before.subcategoryId == row.subcategoryId
+        if (fused.categoryId != null || wasVisual) writeAutomaticResult(id, fused.categoryId, fused.subcategoryId, fused.confidence)
+    }
+
+    @Query(
+        "SELECT COUNT(*) AS total, " +
+            "COALESCE(SUM(v.state = 'DONE' AND v.version >= :version), 0) AS done, " +
+            "COALESCE(SUM(v.state = 'FAILED'), 0) AS failed " +
+            "FROM screenshot s LEFT JOIN visual_analysis v ON v.screenshotId = s.id",
+    )
+    fun observeVisualCounts(version: Int): Flow<VisualCounts>
+
+    // Search.
+
+    @Query(
+        "SELECT screenshot.id FROM screenshot_fts JOIN screenshot ON screenshot.id = screenshot_fts.rowid " +
+            "WHERE screenshot_fts MATCH :match AND screenshot.ocrStatus = 'COMPLETED' " +
+            "ORDER BY screenshot_fts.rank, screenshot.dateAdded DESC, screenshot.id DESC",
+    )
+    fun searchIds(match: String): Flow<List<Long>>
+
+    @Query(
+        "SELECT s.id, s.categoryId, s.subcategoryId, s.categoryIsManual, s.contentFormat, s.dateAdded, " +
+            "(SELECT group_concat(t.`key`, ' ') FROM screenshot_tag l JOIN tag t ON t.id = l.tagId " +
+            "WHERE l.screenshotId = s.id AND l.isRemoved = 0) AS tagKeys, " +
+            "(SELECT group_concat(t.customName, char(10)) FROM screenshot_tag l JOIN tag t ON t.id = l.tagId " +
+            "WHERE l.screenshotId = s.id AND l.isRemoved = 0) AS tagNames " +
+            "FROM screenshot s",
+    )
+    fun observeSearchMeta(): Flow<List<SearchMeta>>
+
+    @Query("SELECT * FROM screenshot WHERE id IN (:ids)")
+    suspend fun findByIds(ids: List<Long>): List<ScreenshotEntity>
 
     // Backup and restore. Restoring only fills gaps: nothing the user chose here is replaced.
 

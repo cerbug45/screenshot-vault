@@ -16,6 +16,8 @@ class ScreenshotVaultApp : Application() {
 
     @Inject lateinit var categorizer: Categorizer
 
+    @Inject lateinit var visualScheduler: com.baris.screenshotvault.data.vision.VisualScheduler
+
     /** Created at start so that an unfinished import is picked up again. */
     @Inject lateinit var importManager: com.baris.screenshotvault.data.importing.ImportManager
 
@@ -25,5 +27,7 @@ class ScreenshotVaultApp : Application() {
         scope.launch { runCatching { repository.resumeOcr() } }
         // A database error must not take the app down; the next start picks the work up again.
         scope.launch { runCatching { categorizer.run() } }
+        // Picks up images analysis has not finished, for example after an update or a restart.
+        scope.launch { runCatching { visualScheduler.schedule() } }
     }
 }

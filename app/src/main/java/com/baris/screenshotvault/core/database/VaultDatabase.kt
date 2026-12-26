@@ -10,8 +10,8 @@ import com.baris.screenshotvault.domain.model.CatalogCategory
 
 @Database(
     entities = [SourceEntity::class, CategoryEntity::class, ScreenshotEntity::class, SearchHistoryEntity::class, ScreenshotFtsEntity::class,
-        ImportBatchEntity::class, ImportItemEntity::class, TagEntity::class, ScreenshotTagEntity::class],
-    version = 5,
+        ImportBatchEntity::class, ImportItemEntity::class, TagEntity::class, ScreenshotTagEntity::class, VisualAnalysisEntity::class],
+    version = 6,
     exportSchema = true,
 )
 @ColumnTypeConverters(ContentFormatConverter::class)
@@ -84,6 +84,18 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
                 "FOREIGN KEY(`tagId`) REFERENCES `tag`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         )
         connection.execSQL("CREATE INDEX IF NOT EXISTS `index_screenshot_tag_tagId` ON `screenshot_tag` (`tagId`)")
+    }
+}
+
+/** v5 -> v6: the state of visual analysis. Only creates one empty table; no existing data is touched. */
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `visual_analysis` (`screenshotId` INTEGER NOT NULL, `version` INTEGER NOT NULL, " +
+                "`attempts` INTEGER NOT NULL, `state` TEXT NOT NULL, `subcategoryId` INTEGER, `confidence` REAL, " +
+                "PRIMARY KEY(`screenshotId`), " +
+                "FOREIGN KEY(`screenshotId`) REFERENCES `screenshot`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        )
     }
 }
 
