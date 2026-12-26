@@ -10,7 +10,8 @@ Durum: Faz 1–3C tamamlandı. Faz 4'ün bir bölümü (kategori düzeltmesi, ay
 - Dokuz kategori, elle kategori değiştirme, kategori ekranları.
 - Ayarlar: tema (sistem/açık/koyu), gizlilik bilgisi, sürüm, tanıtımı yeniden gösterme.
 - İlk açılışta atlanabilir üç sayfalık tanıtım.
-- Türkçe ve İngilizce arayüz; tamamen çevrimdışı, INTERNET izni yok.
+- ZIP ile yedekleme ve geri yükleme (görüntüler, favoriler, elle seçilen kategoriler, okunan yazı; şifresiz).
+- Yedi dilde arayüz (EN, TR, ES, PT, DE, FR, ID; sistem dilini izler); tamamen çevrimdışı, INTERNET izni yok.
 
 ## Mimari
 
@@ -131,7 +132,8 @@ Farklı anahtarla imzalanmış bir sürüm, kurulu olanın üzerine güncellenem
   - [x] 4.1: "example", "cookie", "tarife" kaynaklı yanlış kategori
   - [x] 4.2: ayarlar
   - [x] 4.3: tanıtım
-  - [ ] 7 dil (şimdi EN ve TR), dışa/içe aktarma, AdMob, UMP
+  - [x] 7 dil ve dışa/içe aktarma (**CI henüz çalıştırılmadı**)
+  - [ ] AdMob, UMP
   - [ ] 4.1–4.3 için gerçek cihaz denemesi
 - [ ] Faz 5: test, erişilebilirlik, performans
 - [ ] Faz 6: imzalama, gizlilik politikası, mağaza metni, AAB
@@ -140,7 +142,7 @@ Farklı anahtarla imzalanmış bir sürüm, kurulu olanın üzerine güncellenem
 
 - Arapça ve Kiril yazılar okunmaz.
 - Kategorileme yalnız Türkçe ve İngilizce anahtar sözcüklere dayanır. Kurallar değişince eski kayıtlar kendiliğinden yeniden hesaplanmaz.
-- Yedekleme ve dışa aktarma yok; uygulama kaldırılırsa kayıtlar ve favoriler silinir.
+- Uygulama kaldırılırsa kayıtlar silinir; önceden yedek dışa aktarılmalıdır. Yedek şifrelenmez.
 
 ## Gelecek geliştirmeler (henüz yapılmadı)
 

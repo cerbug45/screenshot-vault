@@ -90,6 +90,7 @@ object ScopeModule {
 @InstallIn(SingletonComponent::class)
 interface RepositoryEntryPoint {
     fun screenshotRepository(): ScreenshotRepository
+    fun backupManager(): com.baris.screenshotvault.data.backup.BackupManager
 }
 
 /** WorkManager creates the worker itself, so the worker asks for its dependencies here. */

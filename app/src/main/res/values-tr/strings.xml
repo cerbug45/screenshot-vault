@@ -108,4 +108,11 @@
     <string name="intro_skip">Atla</string>
     <string name="intro_next">İleri</string>
     <string name="intro_start">Başla</string>
+    <string name="backup_title">Yedekleme</string>
+    <string name="backup_text">Görüntülerinizi, favorilerinizi ve kategorilerinizi bir ZIP dosyasına kaydedin. Dosya şifreli değildir; güvenli bir yerde saklayın.</string>
+    <string name="backup_export">Yedeği dışa aktar</string>
+    <string name="backup_import">Yedeği içe aktar</string>
+    <string name="backup_exported">Kaydedilen: %1$d · Atlanan: %2$d</string>
+    <string name="backup_imported">Geri yüklenen: %1$d · Zaten vardı: %2$d · Başarısız: %3$d</string>
+    <string name="backup_error">Yedekleme tamamlanamadı.</string>
 </resources>

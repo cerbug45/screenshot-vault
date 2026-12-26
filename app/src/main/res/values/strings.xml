@@ -108,4 +108,11 @@
     <string name="intro_skip">Skip</string>
     <string name="intro_next">Next</string>
     <string name="intro_start">Get started</string>
+    <string name="backup_title">Backup</string>
+    <string name="backup_text">Save your images, favorites and categories to a ZIP file. The file is not encrypted, so keep it somewhere safe.</string>
+    <string name="backup_export">Export backup</string>
+    <string name="backup_import">Import backup</string>
+    <string name="backup_exported">Saved: %1$d · Skipped: %2$d</string>
+    <string name="backup_imported">Restored: %1$d · Already there: %2$d · Failed: %3$d</string>
+    <string name="backup_error">The backup couldn’t be completed.</string>
 </resources>

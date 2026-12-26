@@ -18,6 +18,7 @@ import com.baris.screenshotvault.domain.model.Screenshot
 import com.baris.screenshotvault.domain.model.SortOrder
 import com.baris.screenshotvault.domain.repository.ScreenshotRepository
 import javax.inject.Inject
+import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
@@ -28,6 +29,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
+@Singleton
 class DefaultScreenshotRepository @Inject constructor(
     private val dao: ScreenshotDao,
     private val store: ImageStore,
@@ -110,6 +112,41 @@ class DefaultScreenshotRepository @Inject constructor(
         ImportResult.Failed(e.error, e.displayName)
     } catch (e: Exception) {
         ImportResult.Failed(ImportError.UNKNOWN, null)
+    }
+
+    /**
+     * Adds an image from a backup with what was known about it. [source] is a temporary file, which is copied.
+     * Returns false if the library already has this image; the existing record is left as it is.
+     */
+    suspend fun restore(source: String, saved: RestoredDetails): Boolean {
+        val info = store.inspect(source)
+        return writes.withLock {
+            withContext(NonCancellable) {
+                if (dao.findDuplicate(source, info.contentHash) != null) return@withContext false
+                dao.ensureCategories()
+                val stored = store.keep(source, info)
+                val id = try {
+                    dao.insert(
+                        ScreenshotEntity(
+                            uri = stored.uri, sourceId = null, displayName = saved.displayName,
+                            mimeType = info.mimeType, fileSize = info.fileSize, width = info.width,
+                            height = info.height, dateAdded = saved.dateAdded,
+                            dateModified = saved.dateModified, indexedAt = null, extractedText = "",
+                            categoryId = saved.manualCategory?.id, categoryIsManual = saved.manualCategory != null,
+                            isFavorite = saved.favorite, ocrStatus = "PENDING", ocrError = null,
+                            contentHash = info.contentHash, storageType = stored.storageType,
+                        ),
+                    )
+                } catch (e: Exception) {
+                    store.discard(stored.uri, stored.storageType)
+                    throw e
+                }
+                val text = saved.text
+                if (text != null) dao.saveText(id, text, SearchText.indexBody(text), System.currentTimeMillis())
+                else ocr.schedule()
+                true
+            }
+        }
     }
 
     override fun observeCategoryCounts(): Flow<Map<Category, Int>> = dao.observeCategoryCounts()

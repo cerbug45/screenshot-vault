@@ -57,6 +57,7 @@ fun SettingsScreen(prefs: AppPrefs, onBack: () -> Unit) {
         }
         Text(stringResource(R.string.settings_privacy), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.settings_privacy_text))
+        BackupSection()
         TextButton(onClick = { prefs.onboardingDone = false }) { Text(stringResource(R.string.settings_intro)) }
         Text(stringResource(R.string.settings_version, version), style = MaterialTheme.typography.labelLarge)
     }

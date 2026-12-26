@@ -1,0 +1,50 @@
+package com.baris.screenshotvault.feature.settings
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.stringResource
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.baris.screenshotvault.R
+import com.baris.screenshotvault.data.backup.BackupManager
+import com.baris.screenshotvault.data.backup.BackupState
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+
+@HiltViewModel
+class BackupViewModel @Inject constructor(val manager: BackupManager) : ViewModel()
+
+@Composable
+fun BackupSection(viewModel: BackupViewModel = hiltViewModel()) {
+    val state by viewModel.manager.state.collectAsStateWithLifecycle()
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) {
+        if (it != null) viewModel.manager.startExport(it)
+    }
+    val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
+        if (it != null) viewModel.manager.startImport(it)
+    }
+    val idle = state != BackupState.Working
+    Text(stringResource(R.string.backup_title), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.backup_text))
+    TextButton(onClick = { export.launch("screenshot-vault-backup.zip") }, enabled = idle) {
+        Text(stringResource(R.string.backup_export))
+    }
+    TextButton(onClick = { import.launch(arrayOf("application/zip", "application/octet-stream")) }, enabled = idle) {
+        Text(stringResource(R.string.backup_import))
+    }
+    when (val current = state) {
+        BackupState.Idle -> Unit
+        BackupState.Working -> LinearProgressIndicator()
+        is BackupState.Exported -> Text(stringResource(R.string.backup_exported, current.saved, current.skipped))
+        is BackupState.Imported ->
+            Text(stringResource(R.string.backup_imported, current.restored, current.existing, current.failed))
+        BackupState.Error -> Text(stringResource(R.string.backup_error), color = MaterialTheme.colorScheme.error)
+    }
+}
