@@ -116,4 +116,7 @@
     <string name="backup_exported">Gespeichert: %1$d · Übersprungen: %2$d</string>
     <string name="backup_imported">Wiederhergestellt: %1$d · Schon vorhanden: %2$d · Fehlgeschlagen: %3$d</string>
     <string name="backup_error">Die Sicherung konnte nicht abgeschlossen werden.</string>
+    <string name="backup_invalid">Die Datei ist keine gültige Sicherung oder beschädigt. Nichts wurde geändert.</string>
+    <string name="backup_unsupported">Die Sicherung ist zu groß oder stammt aus einer nicht unterstützten Version.</string>
+    <string name="backup_no_space">Nicht genug freier Speicher für diese Sicherung.</string>
 </resources>

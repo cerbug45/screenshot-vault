@@ -6,6 +6,7 @@ import com.baris.screenshotvault.domain.model.Category
 import com.baris.screenshotvault.core.database.ScreenshotDao
 import com.baris.screenshotvault.core.database.ScreenshotEntity
 import com.baris.screenshotvault.core.text.SearchText
+import com.baris.screenshotvault.data.image.ImageInfo
 import com.baris.screenshotvault.data.image.ImageStore
 import com.baris.screenshotvault.data.image.ImageStoreException
 import com.baris.screenshotvault.data.ocr.OcrScheduler
@@ -116,14 +117,19 @@ class DefaultScreenshotRepository @Inject constructor(
 
     /**
      * Adds an image from a backup with what was known about it. [source] is a temporary file, which is copied.
-     * Returns false if the library already has this image; the existing record is left as it is.
+     * Returns false if the library already has this image. That record keeps its favorite mark and any category the
+     * user chose; only what it lacks is filled in: a manual category, recognised text and access to the file.
      */
     suspend fun restore(source: String, saved: RestoredDetails): Boolean {
         val info = store.inspect(source)
         return writes.withLock {
             withContext(NonCancellable) {
-                if (dao.findDuplicate(source, info.contentHash) != null) return@withContext false
                 dao.ensureCategories()
+                val existing = dao.findDuplicate(source, info.contentHash)
+                if (existing != null) {
+                    fillMissing(existing, source, info, saved)
+                    return@withContext false
+                }
                 val stored = store.keep(source, info)
                 val id = try {
                     dao.insert(
@@ -146,6 +152,22 @@ class DefaultScreenshotRepository @Inject constructor(
                 else ocr.schedule()
                 true
             }
+        }
+    }
+
+    private suspend fun fillMissing(row: ScreenshotEntity, source: String, info: ImageInfo, saved: RestoredDetails) {
+        if (!store.isDurable(row.uri, row.storageType)) {
+            val stored = store.keep(source, info)
+            dao.relink(row.id, stored.uri, stored.storageType)
+            if (row.uri != stored.uri) store.discard(row.uri, row.storageType)
+            dao.retry(row.id)
+            ocr.schedule()
+        }
+        val category = saved.manualCategory
+        if (!row.categoryIsManual && category != null) dao.writeCategory(row.id, category.id, manual = true)
+        val text = saved.text
+        if (row.ocrStatus != "COMPLETED" && text != null) {
+            dao.saveText(row.id, text, SearchText.indexBody(text), System.currentTimeMillis())
         }
     }
 

@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.baris.screenshotvault.data.backup.BackupState
 import com.baris.screenshotvault.di.RepositoryEntryPoint
+import com.baris.screenshotvault.domain.model.Category
 import com.baris.screenshotvault.domain.model.SortOrder
 import dagger.hilt.android.EntryPointAccessors
 import java.io.File
@@ -26,6 +27,33 @@ class BackupTest {
 
     @After
     fun clean() = runBlocking { all().forEach { repository.delete(it.id) } }
+
+    @Test
+    fun aTruncatedBackupIsRejectedAndChangesNothing() = runBlocking {
+        clean()
+        val file = File(context.cacheDir, "backup-cut.zip")
+        repository.importImage(textImage(context, "cut.png", listOf("Cut me")))
+        entry.backupManager().export(Uri.fromFile(file))
+        file.writeBytes(file.readBytes().let { it.copyOf(it.size / 2) })
+        val result = runCatching { entry.backupManager().import(Uri.fromFile(file)) }
+        assertTrue(result.isFailure)
+        assertEquals(1, all().size)
+    }
+
+    @Test
+    fun anExistingRecordKeepsItsFavoriteAndChosenCategory() = runBlocking {
+        clean()
+        val backup = Uri.fromFile(File(context.cacheDir, "backup-keep.zip"))
+        repository.importImage(textImage(context, "keep.png", listOf("Keep me")))
+        val id = all().single().id
+        repository.setCategory(id, Category.TRAVEL)
+        entry.backupManager().export(backup)
+        repository.setCategory(id, Category.FOOD)
+        repository.setFavorite(id, true)
+        entry.backupManager().import(backup)
+        assertEquals(Category.FOOD, all().single().category)
+        assertTrue(all().single().isFavorite)
+    }
 
     @Test
     fun aDeletedFavoriteComesBackFromTheBackup() = runBlocking {

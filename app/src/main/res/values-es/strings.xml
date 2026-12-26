@@ -120,4 +120,7 @@
     <string name="backup_exported">Guardadas: %1$d · Omitidas: %2$d</string>
     <string name="backup_imported">Restauradas: %1$d · Ya existían: %2$d · Con error: %3$d</string>
     <string name="backup_error">No se pudo completar la copia de seguridad.</string>
+    <string name="backup_invalid">El archivo no es una copia válida o está dañado. No se cambió nada.</string>
+    <string name="backup_unsupported">La copia es demasiado grande o de una versión no compatible.</string>
+    <string name="backup_no_space">No hay espacio libre suficiente para esta copia.</string>
 </resources>

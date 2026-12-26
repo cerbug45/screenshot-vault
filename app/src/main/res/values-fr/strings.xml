@@ -120,4 +120,7 @@
     <string name="backup_exported">Enregistrées : %1$d · Ignorées : %2$d</string>
     <string name="backup_imported">Restaurées : %1$d · Déjà présentes : %2$d · Échecs : %3$d</string>
     <string name="backup_error">La sauvegarde n’a pas pu être terminée.</string>
+    <string name="backup_invalid">Ce fichier n’est pas une sauvegarde valide ou il est endommagé. Rien n’a été modifié.</string>
+    <string name="backup_unsupported">Cette sauvegarde est trop volumineuse ou d’une version non prise en charge.</string>
+    <string name="backup_no_space">Espace libre insuffisant pour cette sauvegarde.</string>
 </resources>

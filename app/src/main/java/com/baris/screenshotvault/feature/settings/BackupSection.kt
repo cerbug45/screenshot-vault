@@ -13,6 +13,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.baris.screenshotvault.R
+import com.baris.screenshotvault.data.backup.BackupError
 import com.baris.screenshotvault.data.backup.BackupManager
 import com.baris.screenshotvault.data.backup.BackupState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -45,6 +46,16 @@ fun BackupSection(viewModel: BackupViewModel = hiltViewModel()) {
         is BackupState.Exported -> Text(stringResource(R.string.backup_exported, current.saved, current.skipped))
         is BackupState.Imported ->
             Text(stringResource(R.string.backup_imported, current.restored, current.existing, current.failed))
-        BackupState.Error -> Text(stringResource(R.string.backup_error), color = MaterialTheme.colorScheme.error)
+        is BackupState.Error -> Text(
+            stringResource(
+                when (current.error) {
+                    BackupError.INVALID -> R.string.backup_invalid
+                    BackupError.UNSUPPORTED -> R.string.backup_unsupported
+                    BackupError.NO_SPACE -> R.string.backup_no_space
+                    BackupError.UNKNOWN -> R.string.backup_error
+                },
+            ),
+            color = MaterialTheme.colorScheme.error,
+        )
     }
 }

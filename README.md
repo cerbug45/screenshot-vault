@@ -10,8 +10,16 @@ Durum: Faz 1–3C tamamlandı. Faz 4'ün bir bölümü (kategori düzeltmesi, ay
 - Dokuz kategori, elle kategori değiştirme, kategori ekranları.
 - Ayarlar: tema (sistem/açık/koyu), gizlilik bilgisi, sürüm, tanıtımı yeniden gösterme.
 - İlk açılışta atlanabilir üç sayfalık tanıtım.
-- ZIP ile yedekleme ve geri yükleme (görüntüler, favoriler, elle seçilen kategoriler, okunan yazı; şifresiz).
-- Yedi dilde arayüz (EN, TR, ES, PT, DE, FR, ID; sistem dilini izler); tamamen çevrimdışı, INTERNET izni yok.
+- ZIP ile yedekleme ve geri yükleme (aşağıda ayrıntılı).
+- Yedi dilde arayüz (EN, TR, ES, PT, DE, FR, ID; sistem dilini izler). ES, PT, DE, FR ve ID çevirileri ana dili konuşan biri tarafından kontrol edilmedi.
+
+## Yedekleme davranışı
+
+- Yedek; görüntüleri, favorileri, elle seçilen kategorileri ve okunan yazıyı içeren şifresiz bir ZIP'tir.
+- Önce uygulama önbelleğinde oluşturulup doğrulanır, sonra seçilen dosyaya kopyalanır. Hata olursa yarım dosya silinmeye çalışılır. Kopyalama sırasında uygulama kapanırsa yarım dosya kalabilir; içe aktarma onu reddeder.
+- İçe aktarmadan önce tüm ZIP doğrulanır; bozuk yedek hiçbir kaydı değiştirmez.
+- Zaten var olan görüntü ikinci kez eklenmez. Favori durumu ve elle seçilmiş kategori korunur; yalnız eksikler (elle kategori, okunan yazı, erişilemeyen dosya) tamamlanır.
+- Okunamayan görüntüler yedeğe alınmaz ve sayısı bildirilir.
 
 ## Mimari
 
@@ -132,7 +140,7 @@ Farklı anahtarla imzalanmış bir sürüm, kurulu olanın üzerine güncellenem
   - [x] 4.1: "example", "cookie", "tarife" kaynaklı yanlış kategori
   - [x] 4.2: ayarlar
   - [x] 4.3: tanıtım
-  - [x] 7 dil ve dışa/içe aktarma (**CI henüz çalıştırılmadı**)
+  - [x] 7 dil ve dışa/içe aktarma (**derlenmedi, test edilmedi**)
   - [ ] AdMob, UMP
   - [ ] 4.1–4.3 için gerçek cihaz denemesi
 - [ ] Faz 5: test, erişilebilirlik, performans
@@ -142,6 +150,8 @@ Farklı anahtarla imzalanmış bir sürüm, kurulu olanın üzerine güncellenem
 
 - Arapça ve Kiril yazılar okunmaz.
 - Kategorileme yalnız Türkçe ve İngilizce anahtar sözcüklere dayanır. Kurallar değişince eski kayıtlar kendiliğinden yeniden hesaplanmaz.
+- Yedekleme için geçici olarak yedek boyutu kadar boş alan gerekir; ilerleme yüzdesi ve iptal yoktur.
+- Geri yüklenen görüntüler uygulama içine kopyalanır.
 - Uygulama kaldırılırsa kayıtlar silinir; önceden yedek dışa aktarılmalıdır. Yedek şifrelenmez.
 
 ## Gelecek geliştirmeler (henüz yapılmadı)
