@@ -19,7 +19,9 @@
 - Büyük arşiv: yalnızca küçük partilerle ilerleme testi var; bellek testi yok.
 
 ## D. Hatalar
-Önceki oturumda bulunan hatalar bu incelemede bilinmiyor. Uygulama kodu değiştirilmedi; yalnızca VisualSchedulerTest ve bu rapor eklendi (sonucu bu commit'in CI çalışmasında).
+Önceki oturumda bulunan hatalar bu incelemede bilinmiyor. VisualSchedulerTest eklendi.
+
+Düzeltilen hata: parti sırasında aşırı ısınma olursa VisualWorker başarılı dönüyor ve kalan görseller yeniden planlanmıyordu; artık `Result.retry()` dönüyor. Bu yol için otomatik test yok.
 
 Not: `schedule()` APPEND_OR_REPLACE kullanıyor; sık çağrılırsa kuyrukta fazladan, çoğu boş dönen işler birikebilir.
 

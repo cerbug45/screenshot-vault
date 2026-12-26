@@ -63,7 +63,10 @@ class VisualWorker(context: Context, parameters: WorkerParameters) : CoroutineWo
         val dependencies = EntryPointAccessors.fromApplication(applicationContext, VisualEntryPoint::class.java)
         if (tooHot()) return Result.retry()
         return try {
-            if (dependencies.visualProcessor().run(BATCH_SIZE, ::tooHot)) dependencies.visualScheduler().schedule()
+            val more = dependencies.visualProcessor().run(BATCH_SIZE, ::tooHot)
+            // A batch cut short by heat has to come back, or the rest waits until something else asks for it.
+            if (tooHot()) return Result.retry()
+            if (more) dependencies.visualScheduler().schedule()
             Result.success()
         } catch (e: CancellationException) {
             throw e
