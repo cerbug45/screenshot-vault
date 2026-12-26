@@ -12,7 +12,10 @@ import org.junit.runner.RunWith
 /** Launches the real app, so it also exercises the Hilt graph and database opening. */
 @RunWith(AndroidJUnit4::class)
 class NavigationTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val onboarded = OnboardingDoneRule()
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
     private fun text(id: Int) = compose.activity.getString(id)

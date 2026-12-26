@@ -15,6 +15,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -30,18 +31,21 @@ import com.baris.screenshotvault.domain.model.LibraryStats
 import java.text.NumberFormat
 
 @Composable
-fun HomeRoute(onSearch: () -> Unit, viewModel: HomeViewModel = hiltViewModel()) {
+fun HomeRoute(onSearch: () -> Unit, onSettings: () -> Unit, viewModel: HomeViewModel = hiltViewModel()) {
     val stats by viewModel.stats.collectAsStateWithLifecycle()
-    HomeScreen(stats, onSearch)
+    HomeScreen(stats, onSearch, onSettings)
 }
 
 @Composable
-private fun HomeScreen(stats: LibraryStats?, onSearch: () -> Unit) {
+private fun HomeScreen(stats: LibraryStats?, onSearch: () -> Unit, onSettings: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium)
+            TextButton(onClick = onSettings) { Text(stringResource(R.string.settings)) }
+        }
         Text(
             stringResource(R.string.home_tagline),
             style = MaterialTheme.typography.headlineLarge,

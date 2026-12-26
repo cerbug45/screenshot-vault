@@ -52,9 +52,13 @@ data=/data/data/$app
 db=$data/databases/vault.db
 owner=$(adb shell stat -c %u:%g $data | tr -d '\r')
 adb shell mkdir -p $data/files/imports
+# Skip the introduction, as a returning user would.
+echo '<map><boolean name="onboardingDone" value="true" /></map>' > /tmp/settings.xml
+adb shell mkdir -p $data/shared_prefs
+adb push /tmp/settings.xml $data/shared_prefs/settings.xml
 adb push /tmp/smoke.png $data/files/imports/smoke.png
 adb shell "sqlite3 $db \"INSERT INTO screenshot (uri, displayName, mimeType, fileSize, width, height, dateAdded, dateModified, extractedText, categoryIsManual, isFavorite, ocrStatus, storageType) VALUES ('file://$data/files/imports/smoke.png', 'smoke.png', 'image/png', 1, 1080, 400, 1, 1, '', 0, 0, 'PENDING', 'COPY')\""
-adb shell chown -R $owner $data/files $data/databases
+adb shell chown -R $owner $data/files $data/databases $data/shared_prefs
 adb shell restorecon -R $data
 
 # Gallery is opened by tapping its tab, so the database, Hilt graph and image library all load under R8.

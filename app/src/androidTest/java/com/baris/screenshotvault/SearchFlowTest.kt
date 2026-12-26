@@ -28,7 +28,10 @@ import org.junit.runner.RunWith
 /** Import, wait for the real background job, search, open the result, delete. */
 @RunWith(AndroidJUnit4::class)
 class SearchFlowTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val onboarded = OnboardingDoneRule()
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext

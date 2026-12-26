@@ -23,7 +23,10 @@ import org.junit.runner.RunWith
 /** Import, real OCR, automatic category, then browse to it through the screens. */
 @RunWith(AndroidJUnit4::class)
 class CategoryFlowTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val onboarded = OnboardingDoneRule()
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext

@@ -24,6 +24,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.baris.screenshotvault.R
+import com.baris.screenshotvault.core.settings.AppPrefs
+import com.baris.screenshotvault.feature.settings.SettingsScreen
 import com.baris.screenshotvault.feature.detail.DetailRoute
 import com.baris.screenshotvault.feature.favorites.FavoritesRoute
 import com.baris.screenshotvault.feature.gallery.GalleryRoute
@@ -50,7 +52,7 @@ private const val CATEGORIES_ROUTE = "categories"
 private const val CATEGORY_ROUTE = "category/{key}"
 
 @Composable
-fun VaultNavHost() {
+fun VaultNavHost(prefs: AppPrefs) {
     val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
 
@@ -70,7 +72,10 @@ fun VaultNavHost() {
     ) { padding ->
         NavHost(navController, startDestination = TopDestination.Home.route, modifier = Modifier.padding(padding)) {
             composable(TopDestination.Home.route) {
-                HomeRoute(onSearch = { navController.openTopLevel(TopDestination.Search) })
+                HomeRoute(
+                    onSearch = { navController.openTopLevel(TopDestination.Search) },
+                    onSettings = { navController.navigate("settings") { launchSingleTop = true } },
+                )
             }
             composable(TopDestination.Gallery.route) {
                 GalleryRoute(
@@ -83,6 +88,9 @@ fun VaultNavHost() {
             }
             composable(TopDestination.Favorites.route) {
                 FavoritesRoute(onOpen = { navController.navigate("detail/$it") { launchSingleTop = true } })
+            }
+            composable("settings") {
+                SettingsScreen(prefs, onBack = { navController.popBackStack() })
             }
             composable(CATEGORIES_ROUTE) {
                 CategoriesRoute(

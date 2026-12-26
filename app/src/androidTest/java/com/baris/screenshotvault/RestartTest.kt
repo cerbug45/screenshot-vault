@@ -62,6 +62,8 @@ class RestartTest {
     @Test
     fun resumesPending(): Unit = runBlocking {
         phase("resume")
+        InstrumentationRegistry.getInstrumentation().targetContext
+            .getSharedPreferences("settings", 0).edit().putBoolean("onboardingDone", true).commit()
         ActivityScenario.launch(MainActivity::class.java).use {
             withTimeout(90_000) { repository.observeOcrProgress().first { it.total == 1 && it.completed == 1 } }
         }

@@ -27,7 +27,10 @@ import org.junit.runner.RunWith
 /** Import, browse, rotate, favorite and delete in the real app. */
 @RunWith(AndroidJUnit4::class)
 class GalleryFlowTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val onboarded = OnboardingDoneRule()
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
