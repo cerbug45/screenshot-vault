@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.domain.repository
 
+import com.baris.screenshotvault.domain.model.ImageTag
 import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.ImportResult
 import com.baris.screenshotvault.domain.model.OcrProgress
@@ -24,6 +25,16 @@ interface ScreenshotRepository {
     /** Drops any manual choice and analyses the stored text again; without text the screenshot stays uncategorised. */
     suspend fun recalculateCategory(id: Long)
     fun observeById(id: Long): Flow<Screenshot?>
+
+    /** Every tag of the image, removed ones included. */
+    fun observeTags(id: Long): Flow<List<ImageTag>>
+
+    /** Ignores a blank name. */
+    suspend fun addTag(id: Long, name: String)
+
+    suspend fun removeTag(id: Long, tagId: Long)
+
+    suspend fun restoreTag(id: Long, tagId: Long)
     /** Screenshots whose text matches [query], best first. Empty for a query with nothing to search for. */
     fun search(query: String, limit: Int): Flow<List<Screenshot>>
     fun observeOcrProgress(): Flow<OcrProgress>

@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.feature.detail
 
+import com.baris.screenshotvault.domain.model.ImageTag
 import com.baris.screenshotvault.domain.model.CatalogCategory
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -36,6 +37,16 @@ class DetailViewModel @Inject constructor(
         .map { if (it == null) DetailState.Missing else DetailState.Content(it) }
         .catch { emit(DetailState.Missing) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DetailState.Loading)
+
+    val tags: StateFlow<List<ImageTag>> = repository.observeTags(id)
+        .catch { emit(emptyList()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun addTag(name: String) = run { repository.addTag(id, name) }
+
+    fun removeTag(tagId: Long) = run { repository.removeTag(id, tagId) }
+
+    fun restoreTag(tagId: Long) = run { repository.restoreTag(id, tagId) }
 
     private val mutableDeleted = MutableStateFlow(false)
     val deleted = mutableDeleted.asStateFlow()

@@ -1,0 +1,111 @@
+package com.baris.screenshotvault.feature.detail
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.baris.screenshotvault.R
+import com.baris.screenshotvault.domain.model.CatalogCategory
+import com.baris.screenshotvault.domain.model.ImageTag
+import com.baris.screenshotvault.domain.model.MAX_TAG_NAME
+import com.baris.screenshotvault.feature.category.label
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun TagSection(
+    tags: List<ImageTag>,
+    onAdd: (String) -> Unit,
+    onRemove: (Long) -> Unit,
+    onRestore: (Long) -> Unit,
+) {
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var name by rememberSaveable { mutableStateOf("") }
+    val (removed, active) = tags.partition { it.isRemoved }
+
+    HorizontalDivider()
+    Text(stringResource(R.string.tags_title), style = MaterialTheme.typography.titleMedium)
+    if (active.isEmpty()) Text(stringResource(R.string.tags_empty))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        active.forEach { tag ->
+            val label = tagLabel(tag)
+            InputChip(
+                selected = false,
+                onClick = { onRemove(tag.tagId) },
+                label = { Text(label) },
+                trailingIcon = {
+                    Icon(painterResource(R.drawable.ic_close), stringResource(R.string.tag_remove, label))
+                },
+            )
+        }
+    }
+    TextButton(onClick = { name = ""; adding = true }) { Text(stringResource(R.string.tag_add)) }
+
+    if (adding) {
+        AlertDialog(
+            onDismissRequest = { adding = false },
+            title = { Text(stringResource(R.string.tag_add)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it.take(MAX_TAG_NAME) },
+                        label = { Text(stringResource(R.string.tag_name)) },
+                        singleLine = true,
+                    )
+                    if (removed.isNotEmpty()) {
+                        Text(stringResource(R.string.tag_removed_title))
+                        FlowRow(Modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            removed.forEach { tag ->
+                                AssistChip(
+                                    onClick = { onRestore(tag.tagId); adding = false },
+                                    label = { Text(tagLabel(tag)) },
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { onAdd(name); adding = false }, enabled = name.isNotBlank()) {
+                    Text(stringResource(R.string.tag_add))
+                }
+            },
+            dismissButton = { TextButton(onClick = { adding = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+/** A key this version does not know, for example from a newer backup, is shown as such. */
+@Composable
+private fun tagLabel(tag: ImageTag): String {
+    tag.customName?.let { return it }
+    val key = tag.key.orEmpty()
+    val resource = when (key) {
+        "has_link" -> R.string.tag_has_link
+        "has_email" -> R.string.tag_has_email
+        "has_iban" -> R.string.tag_has_iban
+        "has_phone" -> R.string.tag_has_phone
+        "has_amount" -> R.string.tag_has_amount
+        "has_date" -> R.string.tag_has_date
+        else -> if (key.startsWith("topic_")) CatalogCategory.fromKey(key.removePrefix("topic_"))?.label else null
+    }
+    return if (resource != null) stringResource(resource) else stringResource(R.string.tag_unknown, key)
+}

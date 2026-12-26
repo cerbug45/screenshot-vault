@@ -242,4 +242,17 @@
     <string name="subcategory_entertainment_sport">Spor</string>
     <string name="subcategory_entertainment_book">Kitap</string>
     <string name="subcategory_outdated">Seçim yaparken kategori değişti. Alt kategori seçiminiz kaydedilmedi.</string>
+    <string name="tags_title">Etiketler</string>
+    <string name="tags_empty">Etiket yok</string>
+    <string name="tag_add">Etiket ekle</string>
+    <string name="tag_name">Etiket adı</string>
+    <string name="tag_remove">%1$s etiketini kaldır</string>
+    <string name="tag_removed_title">Kaldırılan etiketler (geri almak için dokunun)</string>
+    <string name="tag_unknown">Bilinmeyen etiket (%1$s)</string>
+    <string name="tag_has_link">Bağlantı</string>
+    <string name="tag_has_email">E-posta adresi</string>
+    <string name="tag_has_iban">IBAN</string>
+    <string name="tag_has_phone">Telefon numarası</string>
+    <string name="tag_has_amount">Tutar</string>
+    <string name="tag_has_date">Tarih</string>
 </resources>

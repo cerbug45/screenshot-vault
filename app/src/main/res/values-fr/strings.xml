@@ -250,4 +250,17 @@
     <string name="subcategory_entertainment_sport">Sport</string>
     <string name="subcategory_entertainment_book">Livres</string>
     <string name="subcategory_outdated">La catégorie a changé pendant votre choix. La sous-catégorie n’a pas été enregistrée.</string>
+    <string name="tags_title">Étiquettes</string>
+    <string name="tags_empty">Aucune étiquette</string>
+    <string name="tag_add">Ajouter une étiquette</string>
+    <string name="tag_name">Nom de l’étiquette</string>
+    <string name="tag_remove">Retirer l’étiquette %1$s</string>
+    <string name="tag_removed_title">Étiquettes retirées (toucher pour rétablir)</string>
+    <string name="tag_unknown">Étiquette inconnue (%1$s)</string>
+    <string name="tag_has_link">Lien</string>
+    <string name="tag_has_email">Adresse e-mail</string>
+    <string name="tag_has_iban">IBAN</string>
+    <string name="tag_has_phone">Numéro de téléphone</string>
+    <string name="tag_has_amount">Montant</string>
+    <string name="tag_has_date">Date</string>
 </resources>

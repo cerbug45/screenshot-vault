@@ -1,5 +1,7 @@
 package com.baris.screenshotvault.core.database
 
+import com.baris.screenshotvault.domain.model.ImageTag
+import com.baris.screenshotvault.core.category.CategoryClassifier
 import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.ContentFormat
 import com.baris.screenshotvault.domain.model.TagKind
@@ -308,6 +310,43 @@ interface ScreenshotDao {
         }
     }
 
+    // Tags on the detail screen. Removed ones are listed too, so that they can be brought back.
+
+    @Query(
+        "SELECT tag.id AS tagId, tag.`key` AS `key`, tag.customName AS customName, screenshot_tag.source AS source, " +
+            "screenshot_tag.isRemoved AS isRemoved FROM screenshot_tag JOIN tag ON tag.id = screenshot_tag.tagId " +
+            "WHERE screenshot_tag.screenshotId = :screenshotId ORDER BY tag.id",
+    )
+    fun observeTags(screenshotId: Long): Flow<List<ImageTag>>
+
+    @Query(
+        "SELECT tag.id AS tagId, tag.`key` AS `key`, tag.customName AS customName, screenshot_tag.source AS source, " +
+            "screenshot_tag.isRemoved AS isRemoved FROM screenshot_tag JOIN tag ON tag.id = screenshot_tag.tagId " +
+            "WHERE screenshot_tag.screenshotId = :screenshotId ORDER BY tag.id",
+    )
+    suspend fun imageTags(screenshotId: Long): List<ImageTag>
+
+    /** What the user decides about a tag already on the image, whoever put it there. */
+    @Query(
+        "UPDATE screenshot_tag SET source = 'USER', confidence = NULL, isRemoved = :isRemoved " +
+            "WHERE screenshotId = :screenshotId AND tagId = :tagId",
+    )
+    suspend fun setTagState(screenshotId: Long, tagId: Long, isRemoved: Boolean)
+
+    /** A name the image already has, in any letter case, brings that tag back instead of adding a second one. */
+    @Transaction
+    suspend fun addUserTag(screenshotId: Long, name: String) {
+        if (findById(screenshotId) == null) return
+        val existing = imageTags(screenshotId).firstOrNull { it.customName.equals(name, ignoreCase = true) }
+        if (existing != null) {
+            if (existing.isRemoved) setTagState(screenshotId, existing.tagId, false)
+            return
+        }
+        val tagId = customTagId(name, TagKind.TOPIC)
+            ?: insertTag(TagEntity(key = null, customName = name, kind = TagKind.TOPIC))
+        insertTagLink(ScreenshotTagEntity(screenshotId, tagId, TagSource.USER, null, false))
+    }
+
     /** Fills an existing record from a backup, all of it or nothing. */
     @Transaction
     suspend fun mergeRestored(
@@ -324,7 +363,9 @@ interface ScreenshotDao {
         }
         fillContentFormat(id, format)
         if (row.sourceId == null && albumId != null) setSource(id, albumId)
-        mergeTags(id, tags)
+        // A current analysis of this image stands: the backup's automatic tags would bring back outdated ones.
+        val analysed = row.ocrStatus == "COMPLETED" && row.classifierVersion >= CategoryClassifier.VERSION
+        mergeTags(id, if (analysed) tags.filterNot { it.source == TagSource.AUTO && !it.isRemoved } else tags)
         if (row.ocrStatus != "COMPLETED" && text != null && indexBody != null) {
             saveText(id, text, indexBody, System.currentTimeMillis())
         }

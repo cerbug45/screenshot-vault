@@ -1,5 +1,7 @@
 package com.baris.screenshotvault.data.repository
 
+import com.baris.screenshotvault.domain.model.MAX_TAG_NAME
+import com.baris.screenshotvault.domain.model.ImageTag
 import kotlinx.coroutines.Dispatchers
 import com.baris.screenshotvault.data.image.StoredImage
 import com.baris.screenshotvault.data.category.analyse
@@ -53,6 +55,17 @@ class DefaultScreenshotRepository @Inject constructor(
     override fun observe(favoritesOnly: Boolean, sort: SortOrder, category: CatalogCategory?): Flow<List<Screenshot>> =
         dao.observeAll(favoritesOnly, sort == SortOrder.NEWEST, category?.id ?: 0).map { rows -> rows.map { it.toModel() } }
             .distinctUntilChanged()
+
+    override fun observeTags(id: Long): Flow<List<ImageTag>> = dao.observeTags(id).distinctUntilChanged()
+
+    override suspend fun addTag(id: Long, name: String) {
+        val clean = name.trim().replace(Regex("\\s+"), " ").take(MAX_TAG_NAME).trim()
+        if (clean.isNotEmpty()) dao.addUserTag(id, clean)
+    }
+
+    override suspend fun removeTag(id: Long, tagId: Long) = dao.setTagState(id, tagId, true)
+
+    override suspend fun restoreTag(id: Long, tagId: Long) = dao.setTagState(id, tagId, false)
 
     override fun observeById(id: Long): Flow<Screenshot?> = dao.observeById(id).map { it?.toModel() }
 

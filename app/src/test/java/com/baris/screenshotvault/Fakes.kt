@@ -1,5 +1,6 @@
 package com.baris.screenshotvault
 
+import com.baris.screenshotvault.domain.model.ImageTag
 import com.baris.screenshotvault.core.database.CategoryCount
 import com.baris.screenshotvault.core.database.OcrCounts
 import com.baris.screenshotvault.core.database.STORAGE_REFERENCE
@@ -215,6 +216,24 @@ class FakeDao : ScreenshotDao {
             val tag = tags.first { it.id == link.tagId }
             TagOnImage(tag.key, tag.customName, tag.kind, link.source, link.confidence, link.isRemoved)
         }
+    override fun observeTags(screenshotId: Long): Flow<List<ImageTag>> = rows.map { imageTags(screenshotId) }
+
+    override suspend fun imageTags(screenshotId: Long): List<ImageTag> =
+        links.filter { it.screenshotId == screenshotId }.sortedBy { it.tagId }.map { link ->
+            val tag = tags.first { it.id == link.tagId }
+            ImageTag(tag.id, tag.key, tag.customName, link.source, link.isRemoved)
+        }
+
+    override suspend fun setTagState(screenshotId: Long, tagId: Long, isRemoved: Boolean) {
+        links.replaceAll {
+            if (it.screenshotId == screenshotId && it.tagId == tagId) {
+                it.copy(source = TagSource.USER, confidence = null, isRemoved = isRemoved)
+            } else {
+                it
+            }
+        }
+    }
+
     override suspend fun albumUri(id: Long): String? = null
     override suspend fun albumId(treeUri: String): Long? = null
     override suspend fun builtInTagId(key: String): Long? = tags.firstOrNull { it.key == key }?.id

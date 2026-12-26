@@ -1,5 +1,6 @@
 package com.baris.screenshotvault
 
+import com.baris.screenshotvault.core.category.CategoryClassifier
 import android.net.Uri
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
@@ -185,6 +186,41 @@ class BackupV3Test {
         dao.mergeTags(again, listOf(auto))
         manager.import(uri)
         assertEquals(listOf(auto.copy(isRemoved = true)), dao.tagsOf(again))
+    }
+
+    @Test
+    fun aRemovedTagIsBroughtBackWithoutASecondRow() = runBlocking {
+        val id = add()
+        repository.addTag(id, "  Tatil ")
+        val tagId = dao.imageTags(id).single().tagId
+        repository.removeTag(id, tagId)
+        assertEquals(listOf(own.copy(isRemoved = true)), dao.tagsOf(id))
+        repository.addTag(id, "tatil")
+        assertEquals(listOf(own), dao.tagsOf(id))
+    }
+
+    @Test
+    fun removingAnAutomaticTagMakesItTheUsersChoice() = runBlocking {
+        val id = add()
+        dao.mergeTags(id, listOf(auto))
+        repository.removeTag(id, dao.imageTags(id).single().tagId)
+        dao.deleteAutomaticTags(id)
+        dao.mergeTags(id, listOf(auto))
+        assertEquals(listOf(auto.copy(source = TagSource.USER, confidence = null, isRemoved = true)), dao.tagsOf(id))
+    }
+
+    @Test
+    fun aCurrentAnalysisDoesNotTakeAutomaticTagsFromTheBackup() = runBlocking {
+        val id = add()
+        dao.mergeTags(id, listOf(auto, own))
+        manager.export(uri)
+        repository.delete(id)
+        val again = add()
+        dao.claim(again)
+        dao.saveText(again, "Vergi", "vergi", 1)
+        dao.setClassifierVersion(again, CategoryClassifier.VERSION)
+        manager.import(uri)
+        assertEquals(listOf(own), dao.tagsOf(again))
     }
 
     @Test

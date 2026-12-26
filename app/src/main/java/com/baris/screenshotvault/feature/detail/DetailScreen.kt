@@ -62,6 +62,7 @@ fun DetailRoute(onBack: () -> Unit, viewModel: DetailViewModel = hiltViewModel()
     val deleted by viewModel.deleted.collectAsStateWithLifecycle()
     val failed by viewModel.actionFailed.collectAsStateWithLifecycle()
     val outdated by viewModel.subcategoryOutdated.collectAsStateWithLifecycle()
+    val tags by viewModel.tags.collectAsStateWithLifecycle()
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(deleted) { if (deleted) onBack() }
@@ -85,6 +86,7 @@ fun DetailRoute(onBack: () -> Unit, viewModel: DetailViewModel = hiltViewModel()
                 onSubcategory = viewModel::setSubcategory,
                 onRecalculate = viewModel::recalculateCategory,
                 outdated = outdated,
+                tags = { TagSection(tags, viewModel::addTag, viewModel::removeTag, viewModel::restoreTag) },
                 onOutdated = viewModel::reportOutdatedSubcategory,
                 onOutdatedDismiss = viewModel::dismissOutdatedSubcategory,
             )
@@ -121,6 +123,7 @@ private fun Detail(
     outdated: Boolean,
     onOutdated: () -> Unit,
     onOutdatedDismiss: () -> Unit,
+    tags: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     var unavailable by remember(item.uri) { mutableStateOf(false) }
@@ -165,6 +168,7 @@ private fun Detail(
         }
         if (failed) Text(stringResource(R.string.error_unknown), color = MaterialTheme.colorScheme.error)
         CategorySection(item, onCategory, onSubcategory, onRecalculate, outdated, onOutdated, onOutdatedDismiss)
+        tags()
         RecognizedText(item, onRetryOcr)
     }
 }

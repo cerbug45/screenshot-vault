@@ -243,4 +243,17 @@
     <string name="subcategory_entertainment_sport">Sport</string>
     <string name="subcategory_entertainment_book">Bücher</string>
     <string name="subcategory_outdated">Die Kategorie hat sich während der Auswahl geändert. Die Unterkategorie wurde nicht gespeichert.</string>
+    <string name="tags_title">Tags</string>
+    <string name="tags_empty">Keine Tags</string>
+    <string name="tag_add">Tag hinzufügen</string>
+    <string name="tag_name">Tag-Name</string>
+    <string name="tag_remove">Tag %1$s entfernen</string>
+    <string name="tag_removed_title">Entfernte Tags (zum Wiederherstellen antippen)</string>
+    <string name="tag_unknown">Unbekannter Tag (%1$s)</string>
+    <string name="tag_has_link">Link</string>
+    <string name="tag_has_email">E-Mail-Adresse</string>
+    <string name="tag_has_iban">IBAN</string>
+    <string name="tag_has_phone">Telefonnummer</string>
+    <string name="tag_has_amount">Betrag</string>
+    <string name="tag_has_date">Datum</string>
 </resources>

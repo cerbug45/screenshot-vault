@@ -236,4 +236,17 @@
     <string name="subcategory_entertainment_sport">Olahraga</string>
     <string name="subcategory_entertainment_book">Buku</string>
     <string name="subcategory_outdated">Kategori berubah saat Anda memilih. Pilihan subkategori tidak disimpan.</string>
+    <string name="tags_title">Tag</string>
+    <string name="tags_empty">Tidak ada tag</string>
+    <string name="tag_add">Tambah tag</string>
+    <string name="tag_name">Nama tag</string>
+    <string name="tag_remove">Hapus tag %1$s</string>
+    <string name="tag_removed_title">Tag yang dihapus (ketuk untuk memulihkan)</string>
+    <string name="tag_unknown">Tag tidak dikenal (%1$s)</string>
+    <string name="tag_has_link">Tautan</string>
+    <string name="tag_has_email">Alamat email</string>
+    <string name="tag_has_iban">IBAN</string>
+    <string name="tag_has_phone">Nomor telepon</string>
+    <string name="tag_has_amount">Jumlah</string>
+    <string name="tag_has_date">Tanggal</string>
 </resources>
