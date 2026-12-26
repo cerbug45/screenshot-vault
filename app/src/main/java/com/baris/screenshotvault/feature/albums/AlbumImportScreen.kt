@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.baris.screenshotvault.R
+import com.baris.screenshotvault.feature.lock.LocalLockController
 
 /** Folders as albums. [onImportStarted] returns to the gallery, where progress is shown. */
 @Composable
@@ -56,10 +57,11 @@ fun AlbumImportRoute(onBack: () -> Unit, onImportStarted: () -> Unit, viewModel:
     val context = LocalContext.current
     // Kept across recreation, as the system may destroy the screen while its folder picker is open.
     var reconnecting by rememberSaveable { mutableStateOf<Long?>(null) }
+    val lock = LocalLockController.current.appLock
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
         val old = folders.firstOrNull { it.id == reconnecting }
         reconnecting = null
-        if (tree != null) {
+        if (tree != null) lock.whenUnlocked {
             if (old != null) viewModel.reconnect(old, tree.toString()) else viewModel.pick(tree.toString())
         }
     }

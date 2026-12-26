@@ -34,6 +34,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.baris.screenshotvault.R
 import com.baris.screenshotvault.domain.model.SortOrder
+import com.baris.screenshotvault.feature.lock.LocalLockController
 
 @Composable
 fun GalleryRoute(
@@ -46,9 +47,10 @@ fun GalleryRoute(
     val options by viewModel.options.collectAsStateWithLifecycle()
     val importState by viewModel.importState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val lock = LocalLockController.current.appLock
     // The system Photo Picker; on devices without it, the contract falls back to the file picker.
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
-        viewModel.import(uris.map { it.toString() })
+        lock.whenUnlocked { viewModel.import(uris.map { it.toString() }) }
     }
 
     Box(Modifier.fillMaxSize()) {

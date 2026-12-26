@@ -53,6 +53,11 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.work.runtime)
     implementation(libs.exifinterface)
+    implementation(libs.biometric)
+    // BiometricPrompt needs a FragmentActivity; old fragment versions break activity results.
+    implementation(libs.fragment)
+    // On API 26 and 27 the fingerprint dialog is drawn by the library and needs an AppCompat theme.
+    implementation(libs.appcompat)
     // Bundled models: they ship inside the APK, so nothing is downloaded at run time.
     implementation(libs.mlkit.text.latin)
     implementation(libs.mlkit.text.chinese)

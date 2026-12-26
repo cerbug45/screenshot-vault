@@ -12,6 +12,7 @@ Durum: Faz 1–3C tamamlandı. Faz 4'ün bir bölümü (kategori düzeltmesi, ay
 - Ayarlar: tema (sistem/açık/koyu), gizlilik bilgisi, sürüm, tanıtımı yeniden gösterme.
 - İlk açılışta atlanabilir üç sayfalık tanıtım.
 - ZIP ile yedekleme ve geri yükleme (aşağıda ayrıntılı).
+- İsteğe bağlı uygulama kilidi (biyometri veya cihazın ekran kilidi; varsayılan kapalı). Açıkken ekran görüntüsü ve son uygulamalar önizlemesi engellenir. Bu bir arayüz kilididir, veriyi şifrelemez (**derlenmedi, test edilmedi**).
 - Yedi dilde arayüz (EN, TR, ES, PT, DE, FR, ID; sistem dilini izler). ES, PT, DE, FR ve ID çevirileri ana dili konuşan biri tarafından kontrol edilmedi.
 
 ## Yedekleme davranışı

@@ -18,6 +18,7 @@ import com.baris.screenshotvault.data.backup.BackupManager
 import com.baris.screenshotvault.data.backup.BackupState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import com.baris.screenshotvault.feature.lock.LocalLockController
 
 @HiltViewModel
 class BackupViewModel @Inject constructor(val manager: BackupManager) : ViewModel()
@@ -25,11 +26,13 @@ class BackupViewModel @Inject constructor(val manager: BackupManager) : ViewMode
 @Composable
 fun BackupSection(viewModel: BackupViewModel = hiltViewModel()) {
     val state by viewModel.manager.state.collectAsStateWithLifecycle()
+    // A picker can return after the app has locked.
+    val lock = LocalLockController.current.appLock
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) {
-        if (it != null) viewModel.manager.startExport(it)
+        if (it != null) lock.whenUnlocked { viewModel.manager.startExport(it) }
     }
     val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
-        if (it != null) viewModel.manager.startImport(it)
+        if (it != null) lock.whenUnlocked { viewModel.manager.startImport(it) }
     }
     val idle = state != BackupState.Working
     Text(stringResource(R.string.backup_title), style = MaterialTheme.typography.titleMedium)

@@ -162,4 +162,21 @@
         <item quantity="many">%1$d imagens canceladas</item>
         <item quantity="other">%1$d imagens canceladas</item>
     </plurals>
+    <string name="lock_title">Bloqueio do app</string>
+    <string name="lock_setting">Pedir desbloqueio para abrir o app</string>
+    <string name="lock_setting_text">Usa sua digital, seu rosto ou o bloqueio de tela deste dispositivo. Enquanto está ativado, capturas de tela do app são bloqueadas.</string>
+    <string name="lock_timeout_title">Pedir novamente depois de sair do app</string>
+    <string name="lock_timeout_immediately">Imediatamente</string>
+    <string name="lock_timeout_30s">Após 30 segundos</string>
+    <string name="lock_timeout_1m">Após 1 minuto</string>
+    <string name="lock_timeout_5m">Após 5 minutos</string>
+    <string name="lock_screen_title">O Screenshot Vault está bloqueado</string>
+    <string name="lock_unlock">Desbloquear</string>
+    <string name="lock_use_screen_lock">Usar bloqueio de tela</string>
+    <string name="lock_prompt_title">Confirme que é você</string>
+    <string name="lock_too_many">Muitas tentativas. Aguarde um momento ou use o bloqueio de tela.</string>
+    <string name="lock_failed">Não foi possível confirmar sua identidade.</string>
+    <string name="lock_no_device_lock">Configure um bloqueio de tela (PIN, padrão ou senha) neste dispositivo para usar o bloqueio do app.</string>
+    <string name="lock_removed">Este dispositivo não tem mais bloqueio de tela. Configure um para abrir o Screenshot Vault.</string>
+    <string name="lock_open_settings">Abrir configurações de segurança</string>
 </resources>

@@ -155,4 +155,21 @@
         <item quantity="one">%1$d Bild abgebrochen</item>
         <item quantity="other">%1$d Bilder abgebrochen</item>
     </plurals>
+    <string name="lock_title">App-Sperre</string>
+    <string name="lock_setting">Zum Öffnen der App entsperren</string>
+    <string name="lock_setting_text">Verwendet Fingerabdruck, Gesicht oder die Displaysperre dieses Geräts. Solange sie aktiv ist, sind Screenshots der App blockiert.</string>
+    <string name="lock_timeout_title">Nach Verlassen der App erneut fragen</string>
+    <string name="lock_timeout_immediately">Sofort</string>
+    <string name="lock_timeout_30s">Nach 30 Sekunden</string>
+    <string name="lock_timeout_1m">Nach 1 Minute</string>
+    <string name="lock_timeout_5m">Nach 5 Minuten</string>
+    <string name="lock_screen_title">Screenshot Vault ist gesperrt</string>
+    <string name="lock_unlock">Entsperren</string>
+    <string name="lock_use_screen_lock">Displaysperre verwenden</string>
+    <string name="lock_prompt_title">Bestätige, dass du es bist</string>
+    <string name="lock_too_many">Zu viele Versuche. Warte kurz oder verwende die Displaysperre.</string>
+    <string name="lock_failed">Deine Identität konnte nicht bestätigt werden.</string>
+    <string name="lock_no_device_lock">Richte auf diesem Gerät eine Displaysperre (PIN, Muster oder Passwort) ein, um die App-Sperre zu nutzen.</string>
+    <string name="lock_removed">Dieses Gerät hat keine Displaysperre mehr. Richte eine ein, um Screenshot Vault zu öffnen.</string>
+    <string name="lock_open_settings">Sicherheitseinstellungen öffnen</string>
 </resources>

@@ -55,6 +55,7 @@ fun SettingsScreen(prefs: AppPrefs, onBack: () -> Unit) {
                 )
             }
         }
+        AppLockSection()
         Text(stringResource(R.string.settings_privacy), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.settings_privacy_text))
         BackupSection()

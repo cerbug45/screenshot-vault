@@ -154,4 +154,21 @@
         <item quantity="one">%1$d görüntü iptal edildi</item>
         <item quantity="other">%1$d görüntü iptal edildi</item>
     </plurals>
+    <string name="lock_title">Uygulama kilidi</string>
+    <string name="lock_setting">Uygulamayı açmak için kilit iste</string>
+    <string name="lock_setting_text">Parmak izinizi, yüzünüzü veya bu cihazın ekran kilidini kullanır. Açıkken uygulamanın ekran görüntüsü alınamaz.</string>
+    <string name="lock_timeout_title">Uygulamadan çıkınca yeniden sor</string>
+    <string name="lock_timeout_immediately">Hemen</string>
+    <string name="lock_timeout_30s">30 saniye sonra</string>
+    <string name="lock_timeout_1m">1 dakika sonra</string>
+    <string name="lock_timeout_5m">5 dakika sonra</string>
+    <string name="lock_screen_title">Screenshot Vault kilitli</string>
+    <string name="lock_unlock">Kilidi aç</string>
+    <string name="lock_use_screen_lock">Ekran kilidini kullan</string>
+    <string name="lock_prompt_title">Siz olduğunuzu doğrulayın</string>
+    <string name="lock_too_many">Çok fazla deneme yapıldı. Biraz bekleyin veya ekran kilidinizi kullanın.</string>
+    <string name="lock_failed">Kimliğiniz doğrulanamadı.</string>
+    <string name="lock_no_device_lock">Uygulama kilidini kullanmak için bu cihazda bir ekran kilidi (PIN, desen veya şifre) oluşturun.</string>
+    <string name="lock_removed">Bu cihazda artık ekran kilidi yok. Screenshot Vault’u açmak için bir ekran kilidi oluşturun.</string>
+    <string name="lock_open_settings">Güvenlik ayarlarını aç</string>
 </resources>

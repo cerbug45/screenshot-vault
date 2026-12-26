@@ -18,6 +18,9 @@ junit = "4.13.2"
 mlkitText = "16.0.1"
 work = "2.12.0"
 exifinterface = "1.4.2"
+biometric = "1.4.0"
+fragment = "1.9.1"
+appcompat = "1.7.1"
 
 [libraries]
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
@@ -48,6 +51,9 @@ mlkit-text-korean = { module = "com.google.mlkit:text-recognition-korean", versi
 work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
 work-testing = { module = "androidx.work:work-testing", version.ref = "work" }
 exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "exifinterface" }
+biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
+fragment = { module = "androidx.fragment:fragment", version.ref = "fragment" }
+appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

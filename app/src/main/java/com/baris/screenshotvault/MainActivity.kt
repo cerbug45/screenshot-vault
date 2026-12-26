@@ -2,24 +2,49 @@ package com.baris.screenshotvault
 
 import android.graphics.Color
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import android.view.View
+import android.view.WindowManager
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.fragment.app.FragmentActivity
 import com.baris.screenshotvault.core.designsystem.VaultTheme
 import com.baris.screenshotvault.core.navigation.VaultNavHost
+import com.baris.screenshotvault.core.security.AppLock
+import com.baris.screenshotvault.core.security.DeviceAuthenticator
 import com.baris.screenshotvault.core.settings.AppPrefs
 import com.baris.screenshotvault.core.settings.ThemeMode
+import com.baris.screenshotvault.feature.lock.LocalLockController
+import com.baris.screenshotvault.feature.lock.LockController
+import com.baris.screenshotvault.feature.lock.LockScreen
 import com.baris.screenshotvault.feature.onboarding.OnboardingScreen
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
+/** A FragmentActivity because BiometricPrompt needs one. */
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
+    @Inject lateinit var appLock: AppLock
+    private lateinit var authenticator: DeviceAuthenticator
+
+    private val confirmCredential = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (it.resultCode == RESULT_OK) appLock.authSucceeded() else appLock.authFailed(null)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) appLock.onLaunch()
+        secureWindow(appLock.enabled)
         enableEdgeToEdge()
+        authenticator = DeviceAuthenticator(this, appLock, confirmCredential)
+        authenticator.refreshDeviceSecurity()
+        val controller = LockController(appLock, authenticator)
         val prefs = AppPrefs(this)
         setContent {
             val dark = when (prefs.theme) {
@@ -33,9 +58,59 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
                 onDispose {}
             }
-            VaultTheme(darkTheme = dark) {
-                if (prefs.onboardingDone) VaultNavHost(prefs) else OnboardingScreen { prefs.onboardingDone = true }
+            // Keeps navigation and saveable screen state while the app is locked.
+            val appState = rememberSaveableStateHolder()
+            val locked = appLock.locked
+            val enabled = appLock.enabled
+            SideEffect {
+                secureWindow(enabled)
+                // Undoes onStop's hiding: after a recomposition, what is composed matches the lock.
+                contentView().visibility = View.VISIBLE
             }
+            VaultTheme(darkTheme = dark) {
+                CompositionLocalProvider(LocalLockController provides controller) {
+                    if (locked) {
+                        LockScreen(controller)
+                    } else {
+                        appState.SaveableStateProvider("app") {
+                            if (prefs.onboardingDone) VaultNavHost(prefs) else OnboardingScreen { prefs.onboardingDone = true }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onStart() {
+        // Before super, so the decision is made before any activity result is delivered.
+        appLock.onStart()
+        authenticator.refreshDeviceSecurity()
+        super.onStart()
+        if (!appLock.locked) contentView().visibility = View.VISIBLE
+    }
+
+    override fun onResume() {
+        super.onResume()
+        authenticator.refreshDeviceSecurity()
+        if (!appLock.locked) contentView().visibility = View.VISIBLE
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (isChangingConfigurations) return
+        appLock.onStop()
+        // Composition pauses while stopped. Hiding stops an old frame from showing on return.
+        if (appLock.enabled && !appLock.locked) contentView().visibility = View.INVISIBLE
+    }
+
+    private fun contentView(): View = findViewById(android.R.id.content)
+
+    /** Blocks screenshots and hides the app's picture among recent apps. */
+    private fun secureWindow(secure: Boolean) {
+        if (secure) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
     }
 }

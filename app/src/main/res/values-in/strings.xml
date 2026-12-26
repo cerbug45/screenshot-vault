@@ -148,4 +148,21 @@
     <plurals name="import_cancelled">
         <item quantity="other">%1$d gambar dibatalkan</item>
     </plurals>
+    <string name="lock_title">Kunci aplikasi</string>
+    <string name="lock_setting">Minta buka kunci saat membuka aplikasi</string>
+    <string name="lock_setting_text">Memakai sidik jari, wajah, atau kunci layar perangkat ini. Selama aktif, aplikasi tidak bisa di-screenshot.</string>
+    <string name="lock_timeout_title">Minta lagi setelah keluar dari aplikasi</string>
+    <string name="lock_timeout_immediately">Langsung</string>
+    <string name="lock_timeout_30s">Setelah 30 detik</string>
+    <string name="lock_timeout_1m">Setelah 1 menit</string>
+    <string name="lock_timeout_5m">Setelah 5 menit</string>
+    <string name="lock_screen_title">Screenshot Vault terkunci</string>
+    <string name="lock_unlock">Buka kunci</string>
+    <string name="lock_use_screen_lock">Gunakan kunci layar</string>
+    <string name="lock_prompt_title">Konfirmasi bahwa ini Anda</string>
+    <string name="lock_too_many">Terlalu banyak percobaan. Tunggu sebentar atau gunakan kunci layar.</string>
+    <string name="lock_failed">Identitas Anda tidak dapat dikonfirmasi.</string>
+    <string name="lock_no_device_lock">Buat kunci layar (PIN, pola, atau sandi) di perangkat ini untuk memakai kunci aplikasi.</string>
+    <string name="lock_removed">Perangkat ini tidak lagi memiliki kunci layar. Buat kunci layar untuk membuka Screenshot Vault.</string>
+    <string name="lock_open_settings">Buka setelan keamanan</string>
 </resources>
