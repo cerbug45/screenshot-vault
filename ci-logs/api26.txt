@@ -1,4 +1,4 @@
-commit 7972af19f3649a243aa6e953aeeab57ecb7af70b
+commit 319c1a108bb46296388e88d07c5dd31b5f8f1dc1
 tests=61 failed=4 skipped=0
 FAIL com.baris.screenshotvault.ImageStoreTest.readsAContentUri: org.junit.AssumptionViolatedException: got: <false>, expected: is <true>
 	at org.junit.Assume.assumeThat(Assume.java:106)
