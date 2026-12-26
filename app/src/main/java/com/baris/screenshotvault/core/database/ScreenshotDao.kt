@@ -1,8 +1,13 @@
 package com.baris.screenshotvault.core.database
 
-import com.baris.screenshotvault.domain.model.Category
+import com.baris.screenshotvault.domain.model.CatalogCategory
+import com.baris.screenshotvault.domain.model.ContentFormat
+import com.baris.screenshotvault.domain.model.TagKind
+import com.baris.screenshotvault.domain.model.TagSource
+import com.baris.screenshotvault.domain.model.Subcategory
 import androidx.room3.Dao
 import androidx.room3.Insert
+import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import androidx.room3.Transaction
 import kotlinx.coroutines.flow.Flow
@@ -57,7 +62,7 @@ interface ScreenshotDao {
 
     @Transaction
     suspend fun ensureCategories() {
-        Category.entries.forEach { insertCategory(it.id, it.key) }
+        CatalogCategory.entries.forEach { insertCategory(it.id, it.key) }
     }
 
     @Query(
@@ -66,12 +71,49 @@ interface ScreenshotDao {
     )
     fun observeUncategorized(limit: Int): Flow<List<TextToCategorize>>
 
-    /** Never replaces a choice made by the user, even one made while the text was being classified. */
-    @Query("UPDATE screenshot SET categoryId = :categoryId WHERE id = :id AND categoryIsManual = 0 AND ocrStatus = 'COMPLETED'")
+    /**
+     * Never replaces a choice made by the user, even one made while the text was being classified.
+     * A new category drops the subcategory and confidence that belonged to the old one.
+     */
+    @Query(
+        "UPDATE screenshot SET " +
+            "subcategoryId = CASE WHEN categoryId IS :categoryId THEN subcategoryId ELSE NULL END, " +
+            "categoryConfidence = CASE WHEN categoryId IS :categoryId THEN categoryConfidence ELSE NULL END, " +
+            "categoryId = :categoryId " +
+            "WHERE id = :id AND categoryIsManual = 0 AND ocrStatus = 'COMPLETED'",
+    )
     suspend fun setAutomaticCategory(id: Long, categoryId: Long)
 
-    @Query("UPDATE screenshot SET categoryId = :categoryId, categoryIsManual = :manual WHERE id = :id")
+    /** A changed category drops the subcategory. A manual choice has no confidence score. */
+    @Query(
+        "UPDATE screenshot SET " +
+            "subcategoryId = CASE WHEN categoryId IS :categoryId THEN subcategoryId ELSE NULL END, " +
+            "categoryConfidence = CASE WHEN :manual = 0 AND categoryId IS :categoryId THEN categoryConfidence ELSE NULL END, " +
+            "categoryId = :categoryId, categoryIsManual = :manual WHERE id = :id",
+    )
     suspend fun writeCategory(id: Long, categoryId: Long?, manual: Boolean)
+
+    // Subcategories. Callers use the two set functions: they take the category from the subcategory itself.
+
+    /** Writes nothing unless the image already has the subcategory's category. The user's choice locks both. */
+    suspend fun setManualSubcategory(id: Long, subcategory: Subcategory): Boolean =
+        writeManualSubcategory(id, subcategory.category.id, subcategory.id) > 0
+
+    /** As above, and never on an image whose category the user chose. */
+    suspend fun setAutomaticSubcategory(id: Long, subcategory: Subcategory): Boolean =
+        writeAutomaticSubcategory(id, subcategory.category.id, subcategory.id) > 0
+
+    @Query(
+        "UPDATE screenshot SET subcategoryId = :subcategoryId, categoryIsManual = 1, categoryConfidence = NULL " +
+            "WHERE id = :id AND categoryId = :categoryId",
+    )
+    suspend fun writeManualSubcategory(id: Long, categoryId: Long, subcategoryId: Long): Int
+
+    @Query(
+        "UPDATE screenshot SET subcategoryId = :subcategoryId " +
+            "WHERE id = :id AND categoryId = :categoryId AND categoryIsManual = 0 AND ocrStatus = 'COMPLETED'",
+    )
+    suspend fun writeAutomaticSubcategory(id: Long, categoryId: Long, subcategoryId: Long): Int
 
     @Query("SELECT categoryId, COUNT(*) AS count FROM screenshot WHERE categoryId IS NOT NULL GROUP BY categoryId")
     fun observeCategoryCounts(): Flow<List<CategoryCount>>
@@ -172,6 +214,114 @@ interface ScreenshotDao {
             "COALESCE(SUM(ocrStatus = 'FAILED'), 0) AS failed FROM screenshot",
     )
     fun observeOcrCounts(): Flow<OcrCounts>
+
+    // Backup and restore. Restoring only fills gaps: nothing the user chose here is replaced.
+
+    /** One transaction around [body]: all of its writes are kept, or none. */
+    @Transaction
+    suspend fun inTransaction(body: TransactionBody) = body.run()
+
+    @Query(
+        "SELECT tag.`key` AS `key`, tag.customName AS customName, tag.kind AS kind, screenshot_tag.source AS source, " +
+            "screenshot_tag.confidence AS confidence, screenshot_tag.isRemoved AS isRemoved " +
+            "FROM screenshot_tag JOIN tag ON tag.id = screenshot_tag.tagId " +
+            "WHERE screenshot_tag.screenshotId = :screenshotId ORDER BY tag.id",
+    )
+    suspend fun tagsOf(screenshotId: Long): List<TagOnImage>
+
+    @Query("SELECT treeUri FROM source WHERE id = :id")
+    suspend fun albumUri(id: Long): String?
+
+    @Query("SELECT id FROM source WHERE treeUri = :treeUri AND accessState != 'HIDDEN'")
+    suspend fun albumId(treeUri: String): Long?
+
+    @Query("SELECT id FROM tag WHERE `key` = :key")
+    suspend fun builtInTagId(key: String): Long?
+
+    @Query("SELECT id FROM tag WHERE `key` IS NULL AND customName = :name AND kind = :kind ORDER BY id LIMIT 1")
+    suspend fun customTagId(name: String, kind: TagKind): Long?
+
+    @Insert
+    suspend fun insertTag(tag: TagEntity): Long
+
+    /** -1 if the image already has this tag, removed or not. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertTagLink(link: ScreenshotTagEntity): Long
+
+    /** Only an automatic tag that is still on the image gives way to what the user decided. */
+    @Query(
+        "UPDATE screenshot_tag SET source = :source, confidence = :confidence, isRemoved = :isRemoved " +
+            "WHERE screenshotId = :screenshotId AND tagId = :tagId AND source = 'AUTO' AND isRemoved = 0",
+    )
+    suspend fun applyUserDecision(screenshotId: Long, tagId: Long, source: TagSource, confidence: Float?, isRemoved: Boolean)
+
+    @Transaction
+    suspend fun mergeTags(screenshotId: Long, tags: List<TagOnImage>) {
+        // Removals first, then the user's own tags, so that they win if the list names a tag twice.
+        tags.sortedBy { if (it.isRemoved) 0 else if (it.source == TagSource.USER) 1 else 2 }.forEach {
+            val key = it.key
+            val tagId = (if (key != null) builtInTagId(key) else customTagId(it.customName!!, it.kind))
+                ?: insertTag(TagEntity(key = key, customName = it.customName, kind = it.kind))
+            val added = insertTagLink(ScreenshotTagEntity(screenshotId, tagId, it.source, it.confidence, it.isRemoved))
+            if (added == -1L && (it.isRemoved || it.source == TagSource.USER)) {
+                applyUserDecision(screenshotId, tagId, it.source, it.confidence, it.isRemoved)
+            }
+        }
+    }
+
+    /** Fills an existing record from a backup, all of it or nothing. */
+    @Transaction
+    suspend fun mergeRestored(
+        id: Long, categoryId: Long?, manual: Boolean, subcategoryId: Long?, confidence: Float?, version: Int,
+        format: ContentFormat, albumId: Long?, text: String?, indexBody: String?, tags: List<TagOnImage>,
+    ) {
+        val row = findById(id) ?: return
+        if (categoryId != null) {
+            if (manual) {
+                restoreManualCategory(id, categoryId, subcategoryId, version)
+            } else {
+                restoreAutomaticCategory(id, categoryId, subcategoryId, confidence, version)
+            }
+        }
+        fillContentFormat(id, format)
+        if (row.sourceId == null && albumId != null) setSource(id, albumId)
+        mergeTags(id, tags)
+        if (row.ocrStatus != "COMPLETED" && text != null && indexBody != null) {
+            saveText(id, text, indexBody, System.currentTimeMillis())
+        }
+    }
+
+    /** A record from a backup is written whole or not at all. */
+    @Transaction
+    suspend fun insertRestored(row: ScreenshotEntity, text: String?, indexBody: String?, tags: List<TagOnImage>) {
+        val id = insert(row)
+        if (text != null && indexBody != null) saveText(id, text, indexBody, System.currentTimeMillis())
+        mergeTags(id, tags)
+    }
+
+    @Query(
+        "UPDATE screenshot SET " +
+            "subcategoryId = CASE WHEN :subcategoryId IS NULL AND categoryId IS :categoryId THEN subcategoryId ELSE :subcategoryId END, " +
+            "categoryId = :categoryId, categoryIsManual = 1, categoryConfidence = NULL, classifierVersion = :version " +
+            "WHERE id = :id AND categoryIsManual = 0",
+    )
+    suspend fun restoreManualCategory(id: Long, categoryId: Long, subcategoryId: Long?, version: Int)
+
+    @Query(
+        "UPDATE screenshot SET categoryId = :categoryId, subcategoryId = :subcategoryId, " +
+            "categoryConfidence = :confidence, classifierVersion = :version " +
+            "WHERE id = :id AND categoryId IS NULL AND categoryIsManual = 0",
+    )
+    suspend fun restoreAutomaticCategory(id: Long, categoryId: Long, subcategoryId: Long?, confidence: Float?, version: Int)
+
+    @Query("UPDATE screenshot SET contentFormat = :format WHERE id = :id AND contentFormat = 'UNKNOWN'")
+    suspend fun fillContentFormat(id: Long, format: ContentFormat)
+}
+
+
+/** An interface, not a lambda type, so that Room can generate the override. */
+fun interface TransactionBody {
+    suspend fun run()
 }
 
 data class OcrCounts(val total: Int, val completed: Int, val failed: Int)
@@ -179,3 +329,13 @@ data class OcrCounts(val total: Int, val completed: Int, val failed: Int)
 data class TextToCategorize(val id: Long, val extractedText: String)
 
 data class CategoryCount(val categoryId: Long, val count: Int)
+
+/** A tag as it is on one image. Exactly one of [key] and [customName] is set. */
+data class TagOnImage(
+    val key: String?,
+    val customName: String?,
+    val kind: TagKind,
+    val source: TagSource,
+    val confidence: Float?,
+    val isRemoved: Boolean,
+)

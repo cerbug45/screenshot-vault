@@ -8,7 +8,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.baris.screenshotvault.di.RepositoryEntryPoint
-import com.baris.screenshotvault.domain.model.Category
+import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.SortOrder
 import com.baris.screenshotvault.feature.gallery.TAG_CELL
 import dagger.hilt.android.EntryPointAccessors
@@ -48,7 +48,7 @@ class CategoryFlowTest {
             repository.importImage(image)
             // The emulator needs tens of seconds per image.
             withTimeout(180_000) {
-                repository.observeCategoryCounts().first { it[Category.RECEIPTS] == 1 }
+                repository.observeCategoryCounts().first { it[CatalogCategory.RECEIPTS] == 1 }
             }
         }
         click(R.string.nav_gallery)

@@ -6,6 +6,7 @@ import androidx.room3.RoomDatabase
 import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
+import com.baris.screenshotvault.domain.model.CatalogCategory
 
 @Database(
     entities = [SourceEntity::class, CategoryEntity::class, ScreenshotEntity::class, SearchHistoryEntity::class, ScreenshotFtsEntity::class,
@@ -83,5 +84,23 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
                 "FOREIGN KEY(`tagId`) REFERENCES `tag`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         )
         connection.execSQL("CREATE INDEX IF NOT EXISTS `index_screenshot_tag_tagId` ON `screenshot_tag` (`tagId`)")
+    }
+}
+
+/**
+ * Puts the built-in category rows in place each time the database is opened, whether it is new or upgraded. IGNORE
+ * leaves every existing row as it is.
+ */
+object BuiltInCategories : RoomDatabase.Callback() {
+    override suspend fun onOpen(connection: SQLiteConnection) {
+        connection.prepare("INSERT OR IGNORE INTO category (id, `key`, customName, color, isCustom) VALUES (?, ?, NULL, 0, 0)")
+            .use { statement ->
+                CatalogCategory.entries.forEach {
+                    statement.bindLong(1, it.id)
+                    statement.bindText(2, it.key)
+                    statement.step()
+                    statement.reset()
+                }
+            }
     }
 }

@@ -37,22 +37,31 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.baris.screenshotvault.R
+import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.Category
 import com.baris.screenshotvault.domain.model.Screenshot
 import com.baris.screenshotvault.feature.gallery.GridStateContent
 
 @get:StringRes
-val Category.label: Int
+val Category.label: Int get() = catalog.label
+
+@get:StringRes
+val CatalogCategory.label: Int
     get() = when (this) {
-        Category.SHOPPING -> R.string.category_shopping
-        Category.RECEIPTS -> R.string.category_receipts
-        Category.TRAVEL -> R.string.category_travel
-        Category.FOOD -> R.string.category_food
-        Category.SOCIAL -> R.string.category_social
-        Category.WORK_EDUCATION -> R.string.category_work_education
-        Category.DOCUMENTS -> R.string.category_documents
-        Category.TECHNOLOGY -> R.string.category_technology
-        Category.OTHER -> R.string.category_other
+        CatalogCategory.SHOPPING -> R.string.category_shopping
+        CatalogCategory.RECEIPTS -> R.string.category_receipts
+        CatalogCategory.TRAVEL -> R.string.category_travel
+        CatalogCategory.FOOD -> R.string.category_food
+        CatalogCategory.SOCIAL -> R.string.category_social
+        CatalogCategory.WORK_EDUCATION -> R.string.category_work_education
+        CatalogCategory.DOCUMENTS -> R.string.category_documents
+        CatalogCategory.TECHNOLOGY -> R.string.category_technology
+        CatalogCategory.OTHER -> R.string.category_other
+        CatalogCategory.FINANCE -> R.string.category_finance
+        CatalogCategory.HEALTH -> R.string.category_health
+        CatalogCategory.PEOPLE_PETS -> R.string.category_people_pets
+        CatalogCategory.NATURE -> R.string.category_nature
+        CatalogCategory.ENTERTAINMENT -> R.string.category_entertainment
     }
 
 @Composable
@@ -82,7 +91,7 @@ fun CategoriesRoute(
                 items(Category.entries) { category ->
                     ListItem(
                         headlineContent = { Text(stringResource(category.label)) },
-                        trailingContent = { Text((current[category] ?: 0).toString()) },
+                        trailingContent = { Text((current[category.catalog] ?: 0).toString()) },
                         modifier = Modifier.clickable { onOpenCategory(category) },
                     )
                 }
@@ -129,7 +138,7 @@ fun CategorySection(item: Screenshot, onSelect: (Category) -> Unit, onRecalculat
                             Modifier.fillMaxWidth().clickable { choosing = false; onSelect(option) },
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            RadioButton(selected = option == category, onClick = { choosing = false; onSelect(option) })
+                            RadioButton(selected = option.catalog == category, onClick = { choosing = false; onSelect(option) })
                             Text(stringResource(option.label))
                         }
                     }

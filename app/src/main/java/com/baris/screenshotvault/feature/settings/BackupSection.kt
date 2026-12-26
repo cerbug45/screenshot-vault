@@ -46,19 +46,32 @@ fun BackupSection(viewModel: BackupViewModel = hiltViewModel()) {
     when (val current = state) {
         BackupState.Idle -> Unit
         BackupState.Working -> LinearProgressIndicator()
-        is BackupState.Exported -> Text(stringResource(R.string.backup_exported, current.saved, current.skipped))
-        is BackupState.Imported ->
-            Text(stringResource(R.string.backup_imported, current.restored, current.existing, current.failed))
-        is BackupState.Error -> Text(
-            stringResource(
-                when (current.error) {
-                    BackupError.INVALID -> R.string.backup_invalid
-                    BackupError.UNSUPPORTED -> R.string.backup_unsupported
-                    BackupError.NO_SPACE -> R.string.backup_no_space
-                    BackupError.UNKNOWN -> R.string.backup_error
-                },
-            ),
-            color = MaterialTheme.colorScheme.error,
-        )
+        is BackupState.Exported -> {
+            Text(stringResource(R.string.backup_exported, current.saved, current.skipped))
+            if (current.textOmitted > 0) Text(stringResource(R.string.backup_text_omitted, current.textOmitted))
+        }
+        is BackupState.Imported -> {
+            Text(stringResource(R.string.backup_imported, current.restored, current.existing, current.skipped))
+            if (current.albumsUnmatched > 0) {
+                Text(stringResource(R.string.backup_album_unmatched, current.albumsUnmatched))
+            }
+        }
+        is BackupState.Error -> {
+            Text(
+                stringResource(
+                    when (current.error) {
+                        BackupError.INVALID -> R.string.backup_invalid
+                        BackupError.UNSUPPORTED -> R.string.backup_unsupported
+                        BackupError.NO_SPACE -> R.string.backup_no_space
+                        BackupError.UNKNOWN -> R.string.backup_error
+                    },
+                ),
+                color = MaterialTheme.colorScheme.error,
+            )
+            // The invalid-file message already says that nothing changed.
+            if (current.restoring && current.error != BackupError.INVALID) {
+                Text(stringResource(R.string.backup_nothing_restored))
+            }
+        }
     }
 }

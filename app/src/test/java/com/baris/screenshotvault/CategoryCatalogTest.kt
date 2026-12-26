@@ -18,6 +18,12 @@ class CategoryCatalogTest {
         assertEquals(it.id, CatalogCategory.fromKey(it.key)?.id)
     }
 
+    /** Fails on purpose if a new category becomes selectable before that is approved. */
+    @Test
+    fun onlyTheFirstNineCanBeChosen() {
+        assertEquals((1L..9L).toList(), Category.entries.map { it.id })
+    }
+
     @Test
     fun categoriesAreUniqueAndOtherIsLast() {
         val all = CatalogCategory.entries

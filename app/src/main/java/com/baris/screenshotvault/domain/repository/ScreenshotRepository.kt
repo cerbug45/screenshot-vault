@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.domain.repository
 
+import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.Category
 import com.baris.screenshotvault.domain.model.ImportResult
 import com.baris.screenshotvault.domain.model.OcrProgress
@@ -9,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
 
 interface ScreenshotRepository {
     fun observe(favoritesOnly: Boolean, sort: SortOrder, category: Category? = null): Flow<List<Screenshot>>
-    fun observeCategoryCounts(): Flow<Map<Category, Int>>
+    fun observeCategoryCounts(): Flow<Map<CatalogCategory, Int>>
 
     /** A choice by the user, which automatic classification never replaces. */
     suspend fun setCategory(id: Long, category: Category)

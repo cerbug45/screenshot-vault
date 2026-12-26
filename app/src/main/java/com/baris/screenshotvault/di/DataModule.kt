@@ -3,6 +3,7 @@ package com.baris.screenshotvault.di
 import android.content.Context
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.baris.screenshotvault.core.database.BuiltInCategories
 import com.baris.screenshotvault.core.database.MIGRATION_1_2
 import com.baris.screenshotvault.core.database.MIGRATION_2_3
 import com.baris.screenshotvault.core.database.MIGRATION_3_4
@@ -48,6 +49,7 @@ object DatabaseModule {
         Room.databaseBuilder<VaultDatabase>(context, "vault.db")
             .setDriver(BundledSQLiteDriver())
             .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            .addCallback(BuiltInCategories)
             .setQueryCoroutineContext(Dispatchers.IO)
             .build()
 

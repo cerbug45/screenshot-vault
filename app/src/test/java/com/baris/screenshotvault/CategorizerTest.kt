@@ -4,6 +4,7 @@ import com.baris.screenshotvault.data.HeavyWorkGate
 import com.baris.screenshotvault.data.category.Categorizer
 import com.baris.screenshotvault.data.ocr.OcrProcessor
 import com.baris.screenshotvault.data.repository.DefaultScreenshotRepository
+import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.Category
 import com.baris.screenshotvault.domain.model.SortOrder
 import kotlinx.coroutines.flow.first
@@ -90,7 +91,7 @@ class CategorizerTest {
         processor.run(10)
         startCategorizer()
 
-        assertEquals(mapOf(Category.RECEIPTS to 1, Category.OTHER to 1), repository.observeCategoryCounts().first())
+        assertEquals(mapOf(CatalogCategory.RECEIPTS to 1, CatalogCategory.OTHER to 1), repository.observeCategoryCounts().first())
         val receipts = repository.observe(false, SortOrder.NEWEST, Category.RECEIPTS).first()
         assertEquals(listOf(RECEIPT), receipts.map { it.uri })
         assertTrue(repository.observe(false, SortOrder.NEWEST, Category.TRAVEL).first().isEmpty())

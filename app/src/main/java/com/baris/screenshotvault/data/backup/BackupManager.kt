@@ -6,9 +6,9 @@ import android.provider.DocumentsContract
 import android.webkit.MimeTypeMap
 import com.baris.screenshotvault.core.database.ScreenshotDao
 import com.baris.screenshotvault.data.repository.DefaultScreenshotRepository
+import com.baris.screenshotvault.data.repository.RestoreEntry
 import com.baris.screenshotvault.data.repository.RestoredDetails
 import com.baris.screenshotvault.di.ApplicationScope
-import com.baris.screenshotvault.domain.model.Category
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.IOException
@@ -36,14 +36,15 @@ import org.json.JSONObject
 
 enum class BackupError { INVALID, UNSUPPORTED, NO_SPACE, UNKNOWN }
 
-private class BackupException(val error: BackupError) : IOException(error.name)
+internal class BackupException(val error: BackupError) : IOException(error.name)
 
 sealed interface BackupState {
     data object Idle : BackupState
     data object Working : BackupState
-    data class Exported(val saved: Int, val skipped: Int) : BackupState
-    data class Imported(val restored: Int, val existing: Int, val failed: Int) : BackupState
-    data class Error(val error: BackupError) : BackupState
+    data class Exported(val saved: Int, val skipped: Int, val textOmitted: Int = 0) : BackupState
+    data class Imported(val restored: Int, val existing: Int, val skipped: Int, val albumsUnmatched: Int = 0) : BackupState
+    /** [restoring]: an import failed, so nothing was restored. */
+    data class Error(val error: BackupError, val restoring: Boolean = false) : BackupState
 }
 
 /**
@@ -63,10 +64,10 @@ class BackupManager @Inject constructor(
 
     fun startExport(target: Uri) = launchWork { export(target) }
 
-    fun startImport(source: Uri) = launchWork { import(source) }
+    fun startImport(source: Uri) = launchWork(restoring = true) { import(source) }
 
     /** Runs outside the screen, so leaving Settings does not cut a backup short. */
-    private fun launchWork(work: suspend () -> BackupState) {
+    private fun launchWork(restoring: Boolean = false, work: suspend () -> BackupState) {
         if (mutableState.value == BackupState.Working) return
         mutableState.value = BackupState.Working
         scope.launch {
@@ -75,9 +76,9 @@ class BackupManager @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: BackupException) {
-                BackupState.Error(e.error)
+                BackupState.Error(e.error, restoring)
             } catch (e: Exception) {
-                BackupState.Error(BackupError.UNKNOWN)
+                BackupState.Error(BackupError.UNKNOWN, restoring)
             }
         }
     }
@@ -104,6 +105,7 @@ class BackupManager @Inject constructor(
         val uris = dao.allUris()
         val items = JSONArray()
         var index = 0
+        var textOmitted = 0
         ZipOutputStream(work.outputStream().buffered()).use { zip ->
             for (uri in uris) {
                 // One row at a time, so recognised text is never all in memory.
@@ -119,32 +121,24 @@ class BackupManager @Inject constructor(
                 val complete = input.use { copyIfReadable(it, zip) }
                 zip.closeEntry()
                 if (!complete) continue
-                val text = row.extractedText.takeIf { row.ocrStatus == "COMPLETED" }?.toByteArray()
-                    ?.takeIf { it.size <= MAX_TEXT }
+                val read = row.extractedText.takeIf { row.ocrStatus == "COMPLETED" }?.toByteArray()
+                val text = read?.takeIf { it.size <= MAX_TEXT }
+                if (read != null && text == null) textOmitted++
                 if (text != null) {
                     zip.putNextEntry(ZipEntry("texts/$name"))
                     zip.write(text)
                     zip.closeEntry()
                 }
-                items.put(
-                    JSONObject()
-                        .put("id", name)
-                        .put("name", row.displayName)
-                        .put("mime", row.mimeType)
-                        .put("added", row.dateAdded)
-                        .put("modified", row.dateModified)
-                        .put("favorite", row.isFavorite)
-                        .put("category", if (row.categoryIsManual) row.categoryId ?: 0L else 0L)
-                        .put("hasText", text != null),
-                )
+                val album = row.sourceId?.let { dao.albumUri(it) }
+                items.put(manifestItem(name, row, text != null, dao.tagsOf(row.id), album))
             }
-            val manifest = JSONObject().put("version", VERSION).put("items", items).toString().toByteArray()
+            val manifest = JSONObject().put("version", BACKUP_V3).put("items", items).toString().toByteArray()
             if (manifest.size > MAX_MANIFEST) throw BackupException(BackupError.UNSUPPORTED)
             zip.putNextEntry(ZipEntry(MANIFEST))
             zip.write(manifest)
             zip.closeEntry()
         }
-        return BackupState.Exported(items.length(), uris.size - items.length())
+        return BackupState.Exported(items.length(), uris.size - items.length(), textOmitted)
     }
 
     /** False if the source failed part way. Failures to write are not caught: they end the export. */
@@ -192,7 +186,8 @@ class BackupManager @Inject constructor(
         // The whole file is checked first, so a damaged backup changes nothing.
         verify(zip)
         val manifest = JSONObject(zip.readText(MANIFEST, MAX_MANIFEST))
-        if (manifest.getInt("version") != VERSION) throw BackupException(BackupError.UNSUPPORTED)
+        val version = manifest.getInt("version")
+        if (version != BACKUP_V2 && version != BACKUP_V3) throw BackupException(BackupError.UNSUPPORTED)
         val array = manifest.getJSONArray("items")
         val items = (0 until array.length()).map { array.getJSONObject(it) }
         // Every item is read before the first is restored, so a faulty manifest changes nothing either.
@@ -206,42 +201,35 @@ class BackupManager @Inject constructor(
             }
             if (textEntry != null && textEntry.size > MAX_TEXT) throw BackupException(BackupError.UNSUPPORTED)
             val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(item.getString("mime")) ?: "img"
-            val details = RestoredDetails(
-                displayName = item.getString("name"),
-                dateAdded = item.getLong("added"),
-                dateModified = item.getLong("modified"),
-                favorite = item.getBoolean("favorite"),
-                manualCategory = Category.fromId(item.getLong("category")),
-                text = null,
-            )
+            val details = readItem(item, version)
             Parsed(id, image, extension, textEntry != null, details)
         }
-        var restored = 0
-        var existing = 0
-        var failed = 0
-        try {
-            for ((id, image, extension, hasText, saved) in parsed) {
-                val temp = File(context.cacheDir, "$WORK_DIR/restore.$extension")
-                // Text is read one item at a time.
-                val details = if (hasText) saved.copy(text = zip.readText("texts/$id", MAX_TEXT)) else saved
-                // The extracted image and the library's copy of it both need room.
-                if (image.size > context.cacheDir.usableSpace / 2) throw BackupException(BackupError.NO_SPACE)
-                try {
+        val entries = parsed.map { (id, image, extension, hasText, saved) ->
+            val temp = File(context.cacheDir, "$WORK_DIR/restore.$extension")
+            RestoreEntry(
+                details = saved,
+                extract = {
+                    // The extracted image and the library's copy of it both need room.
+                    if (image.size > context.cacheDir.usableSpace / 2) throw BackupException(BackupError.NO_SPACE)
                     zip.getInputStream(image).use { from -> temp.outputStream().use { from.copyTo(it) } }
-                    if (repository.restore(Uri.fromFile(temp).toString(), details)) restored++ else existing++
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    failed++
-                } finally {
-                    temp.delete()
-                }
-            }
-        } finally {
-            // One request for everything restored, also if the restore stopped part way.
-            withContext(NonCancellable) { repository.resumeOcr() }
+                    Uri.fromFile(temp).toString()
+                },
+                release = { temp.delete() },
+                text = { if (hasText) zip.readText("texts/$id", MAX_TEXT) else null },
+            )
         }
-        return BackupState.Imported(restored, existing, failed)
+        val report = try {
+            repository.restoreAll(entries)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: BackupException) {
+            throw e
+        } catch (e: Exception) {
+            throw BackupException(if (e.isDiskFull()) BackupError.NO_SPACE else BackupError.UNKNOWN)
+        }
+        // The restore is committed: a scheduling problem must not report it as failed. The next start resumes.
+        withContext(NonCancellable) { runCatching { repository.resumeOcr() } }
+        return BackupState.Imported(report.restored, report.existing, report.skipped, report.albumsUnmatched)
     }
 
     private data class Parsed(
@@ -285,8 +273,8 @@ class BackupManager @Inject constructor(
         if (!directory.mkdirs()) throw IOException()
         try {
             return block(File(directory, "backup.zip"))
-        } catch (e: IOException) {
-            if (e !is BackupException && directory.usableSpace < LOW_SPACE) throw BackupException(BackupError.NO_SPACE)
+        } catch (e: Exception) {
+            if (e !is BackupException && e.isDiskFull()) throw BackupException(BackupError.NO_SPACE)
             throw e
         } finally {
             directory.deleteRecursively()
@@ -296,9 +284,7 @@ class BackupManager @Inject constructor(
     private companion object {
         const val MANIFEST = "manifest.json"
         const val WORK_DIR = "backup-work"
-        const val VERSION = 2
         const val MAX_MANIFEST = 32 * 1024 * 1024
         const val MAX_TEXT = 4 * 1024 * 1024
-        const val LOW_SPACE = 16L * 1024 * 1024
     }
 }

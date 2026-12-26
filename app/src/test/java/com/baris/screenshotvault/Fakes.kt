@@ -6,6 +6,12 @@ import com.baris.screenshotvault.core.database.OcrCounts
 import com.baris.screenshotvault.core.database.STORAGE_REFERENCE
 import com.baris.screenshotvault.core.database.ScreenshotDao
 import com.baris.screenshotvault.core.database.ScreenshotEntity
+import com.baris.screenshotvault.core.database.TagOnImage
+import com.baris.screenshotvault.core.database.TagEntity
+import com.baris.screenshotvault.core.database.ScreenshotTagEntity
+import com.baris.screenshotvault.domain.model.ContentFormat
+import com.baris.screenshotvault.domain.model.TagKind
+import com.baris.screenshotvault.domain.model.TagSource
 import com.baris.screenshotvault.data.image.ImageInfo
 import com.baris.screenshotvault.data.image.ImageStore
 import com.baris.screenshotvault.data.image.ImageStoreException
@@ -158,12 +164,48 @@ class FakeDao : ScreenshotDao {
     override suspend fun setAutomaticCategory(id: Long, categoryId: Long) {
         automaticWrites++
         update(id) {
-            if (it.categoryIsManual || it.ocrStatus != "COMPLETED") it else it.copy(categoryId = categoryId)
+            if (it.categoryIsManual || it.ocrStatus != "COMPLETED") it else it.withCategory(categoryId)
         }
     }
 
-    override suspend fun writeCategory(id: Long, categoryId: Long?, manual: Boolean) =
-        update(id) { it.copy(categoryId = categoryId, categoryIsManual = manual) }
+    override suspend fun writeCategory(id: Long, categoryId: Long?, manual: Boolean) = update(id) {
+        val changed = it.withCategory(categoryId).copy(categoryIsManual = manual)
+        if (manual) changed.copy(categoryConfidence = null) else changed
+    }
+
+    override suspend fun writeManualSubcategory(id: Long, categoryId: Long, subcategoryId: Long): Int {
+        if (rows.value.none { it.id == id && it.categoryId == categoryId }) return 0
+        update(id) { it.copy(subcategoryId = subcategoryId, categoryIsManual = true, categoryConfidence = null) }
+        return 1
+    }
+
+    override suspend fun writeAutomaticSubcategory(id: Long, categoryId: Long, subcategoryId: Long): Int {
+        val row = rows.value.firstOrNull { it.id == id && it.categoryId == categoryId } ?: return 0
+        if (row.categoryIsManual || row.ocrStatus != "COMPLETED") return 0
+        update(id) { it.copy(subcategoryId = subcategoryId) }
+        return 1
+    }
+
+    private fun ScreenshotEntity.withCategory(id: Long?) =
+        if (categoryId == id) this else copy(categoryId = id, subcategoryId = null, categoryConfidence = null)
+
+    // No JVM test restores a backup; BackupV3Test does that against the real database.
+    override suspend fun tagsOf(screenshotId: Long): List<TagOnImage> = emptyList()
+    override suspend fun albumUri(id: Long): String? = null
+    override suspend fun albumId(treeUri: String): Long? = null
+    override suspend fun builtInTagId(key: String): Long? = null
+    override suspend fun customTagId(name: String, kind: TagKind): Long? = null
+    override suspend fun insertTag(tag: TagEntity): Long = error("not used")
+    override suspend fun insertTagLink(link: ScreenshotTagEntity): Long = error("not used")
+    override suspend fun applyUserDecision(
+        screenshotId: Long, tagId: Long, source: TagSource, confidence: Float?, isRemoved: Boolean,
+    ): Unit = error("not used")
+    override suspend fun restoreManualCategory(id: Long, categoryId: Long, subcategoryId: Long?, version: Int): Unit =
+        error("not used")
+    override suspend fun restoreAutomaticCategory(
+        id: Long, categoryId: Long, subcategoryId: Long?, confidence: Float?, version: Int,
+    ): Unit = error("not used")
+    override suspend fun fillContentFormat(id: Long, format: ContentFormat): Unit = error("not used")
 
     override fun observeCategoryCounts(): Flow<List<CategoryCount>> = rows.map { list ->
         list.mapNotNull { it.categoryId }.groupingBy { it }.eachCount().map { CategoryCount(it.key, it.value) }

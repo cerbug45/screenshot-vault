@@ -10,12 +10,11 @@ import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
 import android.provider.OpenableColumns
-import android.system.ErrnoException
-import android.system.OsConstants
 import android.webkit.MimeTypeMap
 import androidx.exifinterface.media.ExifInterface
 import com.baris.screenshotvault.core.database.STORAGE_COPY
 import com.baris.screenshotvault.core.database.STORAGE_REFERENCE
+import com.baris.screenshotvault.data.backup.isDiskFull
 import com.baris.screenshotvault.domain.model.ImportError
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -273,7 +272,7 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
             if (digest.digest().joinToString("") { "%02x".format(it) } != info.contentHash) throw IOException("incomplete copy")
             if (!temporary.renameTo(target)) throw IOException("rename failed")
         } catch (e: IOException) {
-            val full = (e.cause as? ErrnoException)?.errno == OsConstants.ENOSPC || directory.usableSpace < info.fileSize
+            val full = e.isDiskFull()
             throw ImageStoreException(if (full) ImportError.NO_SPACE else ImportError.INACCESSIBLE, info.displayName, e)
         } catch (e: SecurityException) {
             throw ImageStoreException(ImportError.INACCESSIBLE, info.displayName, e)
@@ -303,7 +302,7 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
         } catch (e: SecurityException) {
             throw ImageStoreException(ImportError.INACCESSIBLE, name, e)
         } catch (e: IOException) {
-            val full = (e.cause as? ErrnoException)?.errno == OsConstants.ENOSPC || context.filesDir.usableSpace < size
+            val full = e.isDiskFull()
             throw ImageStoreException(if (full) ImportError.NO_SPACE else ImportError.INACCESSIBLE, name, e)
         } catch (e: IllegalArgumentException) {
             throw ImageStoreException(ImportError.INACCESSIBLE, name, e)

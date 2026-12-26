@@ -3,6 +3,7 @@ package com.baris.screenshotvault.feature.category
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.Category
 import com.baris.screenshotvault.domain.model.SortOrder
 import com.baris.screenshotvault.domain.repository.ScreenshotRepository
@@ -21,7 +22,7 @@ import kotlinx.coroutines.flow.stateIn
 @HiltViewModel
 class CategoriesViewModel @Inject constructor(repository: ScreenshotRepository) : ViewModel() {
     /** Null until the database has answered. */
-    val counts: StateFlow<Map<Category, Int>?> = repository.observeCategoryCounts()
+    val counts: StateFlow<Map<CatalogCategory, Int>?> = repository.observeCategoryCounts()
         .catch { emit(emptyMap()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }

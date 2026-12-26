@@ -1,7 +1,9 @@
 package com.baris.screenshotvault.data.repository
 
 import kotlinx.coroutines.Dispatchers
+import com.baris.screenshotvault.data.image.StoredImage
 import com.baris.screenshotvault.core.category.CategoryClassifier
+import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.Category
 import com.baris.screenshotvault.core.database.STORAGE_COPY
 import com.baris.screenshotvault.core.database.ScreenshotDao
@@ -135,62 +137,114 @@ class DefaultScreenshotRepository @Inject constructor(
     }
 
     /**
-     * Adds an image from a backup with what was known about it. [source] is a temporary file, which is copied.
-     * Returns false if the library already has this image. That record keeps its favorite mark and any category the
-     * user chose; only what it lacks is filled in: a manual category, recognised text and access to the file.
+     * Adds the images of a backup, all of them or none. A record the library already has keeps its favorite mark, any
+     * category the user chose and the user's tags; only what it lacks is filled in.
+     *
+     * Files are prepared first, outside any transaction. The database is then written in one transaction that does
+     * no image work. After a failure the new files are removed; [removeOrphans] takes those a killed process left.
+     * An image this device cannot read is counted and left out; any other failure ends the restore.
      */
-    suspend fun restore(source: String, saved: RestoredDetails): Boolean {
-        val info = store.inspect(source)
-        return writes.withLock {
-            withContext(NonCancellable) {
+    suspend fun restoreAll(entries: List<RestoreEntry>): RestoreReport = writes.withLock {
+        withContext(NonCancellable) {
+            val staged = ArrayList<Staged>()
+            val added = ArrayList<StoredImage>()
+            val replaced = ArrayList<StoredImage>()
+            val hashes = HashSet<String>()
+            var restored = 0
+            var existing = 0
+            var skipped = 0
+            var albumsUnmatched = 0
+            // By content, so that an image listed twice is one record.
+            val wantAlbum = HashMap<String, String>()
+            var committed = false
+            try {
                 dao.ensureCategories()
-                val existing = dao.findDuplicate(source, info.contentHash)
-                if (existing != null) {
-                    fillMissing(existing, source, info, saved)
-                    return@withContext false
+                for (entry in entries) {
+                    val source = entry.extract()
+                    try {
+                        val info = store.inspect(source)
+                        var stored: StoredImage? = null
+                        // A backup can hold the same image twice: one file is enough.
+                        if (hashes.add(info.contentHash)) {
+                            val row = dao.findDuplicate(source, info.contentHash)
+                            if (row == null || !store.isDurable(row.uri, row.storageType)) {
+                                stored = store.keep(source, info).also { added += it }
+                            }
+                        }
+                        staged += Staged(entry, source, info, stored)
+                    } catch (e: ImageStoreException) {
+                        if (e.error != ImportError.CORRUPT && e.error != ImportError.UNSUPPORTED_TYPE) throw e
+                        skipped++
+                    } finally {
+                        entry.release()
+                    }
                 }
-                val stored = store.keep(source, info)
-                val id = try {
-                    dao.insert(
-                        ScreenshotEntity(
-                            uri = stored.uri, sourceId = null, displayName = saved.displayName,
-                            mimeType = info.mimeType, fileSize = info.fileSize, width = info.width,
-                            height = info.height, dateAdded = saved.dateAdded,
-                            dateModified = saved.dateModified, indexedAt = null, extractedText = "",
-                            categoryId = saved.manualCategory?.id, categoryIsManual = saved.manualCategory != null,
-                            isFavorite = saved.favorite, ocrStatus = "PENDING", ocrError = null,
-                            contentHash = info.contentHash, storageType = stored.storageType,
-                        ),
-                    )
-                } catch (e: Exception) {
-                    store.discard(stored.uri, stored.storageType)
-                    throw e
+                dao.inTransaction {
+                    for (item in staged) {
+                        val saved = item.entry.details.copy(text = item.entry.text())
+                        val albumId = saved.albumUri?.let { dao.albumId(it) }
+                        val row = dao.findDuplicate(item.source, item.info.contentHash)
+                        if (row == null) {
+                            insertRestored(checkNotNull(item.stored), item.info, saved, albumId)
+                            restored++
+                        } else {
+                            val stored = item.stored
+                            if (stored != null) {
+                                dao.relink(row.id, stored.uri, stored.storageType)
+                                dao.retry(row.id)
+                                if (row.uri != stored.uri) replaced += StoredImage(row.uri, row.storageType)
+                            }
+                            mergeRestored(row.id, saved, albumId)
+                            existing++
+                        }
+                        if (saved.albumUri != null) wantAlbum[item.info.contentHash] = item.source
+                    }
+                    // Counted at the end: a later entry of the same image may have linked it.
+                    albumsUnmatched = wantAlbum.count { (hash, source) ->
+                        dao.findDuplicate(source, hash)?.sourceId == null
+                    }
                 }
-                val text = saved.text
-                // The caller queues recognition once, after the whole backup.
-                if (text != null) dao.saveText(id, text, SearchText.indexBody(text), System.currentTimeMillis())
-                true
+                committed = true
+            } finally {
+                // An old file goes only after the commit, a new one only if there was none.
+                (if (committed) replaced else added).forEach {
+                    runCatching { store.discard(it.uri, it.storageType) }
+                }
             }
+            RestoreReport(restored, existing, skipped, albumsUnmatched)
         }
     }
 
-    private suspend fun fillMissing(row: ScreenshotEntity, source: String, info: ImageInfo, saved: RestoredDetails) {
-        if (!store.isDurable(row.uri, row.storageType)) {
-            val stored = store.keep(source, info)
-            dao.relink(row.id, stored.uri, stored.storageType)
-            if (row.uri != stored.uri) store.discard(row.uri, row.storageType)
-            dao.retry(row.id)
-        }
-        val category = saved.manualCategory
-        if (!row.categoryIsManual && category != null) dao.writeCategory(row.id, category.id, manual = true)
+    private class Staged(val entry: RestoreEntry, val source: String, val info: ImageInfo, val stored: StoredImage?)
+
+    private suspend fun insertRestored(stored: StoredImage, info: ImageInfo, saved: RestoredDetails, albumId: Long?) {
         val text = saved.text
-        if (row.ocrStatus != "COMPLETED" && text != null) {
-            dao.saveText(row.id, text, SearchText.indexBody(text), System.currentTimeMillis())
-        }
+        dao.insertRestored(
+            ScreenshotEntity(
+                uri = stored.uri, sourceId = albumId, displayName = saved.displayName, mimeType = info.mimeType,
+                fileSize = info.fileSize, width = info.width, height = info.height, dateAdded = saved.dateAdded,
+                dateModified = saved.dateModified, indexedAt = null, extractedText = "",
+                categoryId = saved.category?.id, categoryIsManual = saved.categoryIsManual,
+                isFavorite = saved.favorite, ocrStatus = "PENDING", ocrError = null,
+                contentHash = info.contentHash, storageType = stored.storageType,
+                subcategoryId = saved.subcategory?.id, categoryConfidence = saved.confidence,
+                classifierVersion = saved.classifierVersion, contentFormat = saved.format,
+            ),
+            // The caller queues recognition once, after the whole backup.
+            text, text?.let { SearchText.indexBody(it) }, saved.tags,
+        )
     }
 
-    override fun observeCategoryCounts(): Flow<Map<Category, Int>> = dao.observeCategoryCounts()
-        .map { rows -> rows.mapNotNull { row -> Category.fromId(row.categoryId)?.let { it to row.count } }.toMap() }
+    private suspend fun mergeRestored(id: Long, saved: RestoredDetails, albumId: Long?) {
+        val text = saved.text
+        dao.mergeRestored(
+            id, saved.category?.id, saved.categoryIsManual, saved.subcategory?.id, saved.confidence,
+            saved.classifierVersion, saved.format, albumId, text, text?.let { SearchText.indexBody(it) }, saved.tags,
+        )
+    }
+
+    override fun observeCategoryCounts(): Flow<Map<CatalogCategory, Int>> = dao.observeCategoryCounts()
+        .map { rows -> rows.mapNotNull { row -> CatalogCategory.fromId(row.categoryId)?.let { it to row.count } }.toMap() }
         .distinctUntilChanged()
 
     override suspend fun setCategory(id: Long, category: Category) {
@@ -229,7 +283,7 @@ class DefaultScreenshotRepository @Inject constructor(
         ocrStatus = OcrStatus.entries.firstOrNull { it.name == ocrStatus } ?: OcrStatus.PENDING,
         ocrError = ocrError?.let { code -> OcrError.entries.firstOrNull { it.name == code } ?: OcrError.UNKNOWN },
         text = extractedText,
-        category = Category.fromId(categoryId),
+        category = CatalogCategory.fromId(categoryId),
         categoryIsManual = categoryIsManual,
     )
 }
