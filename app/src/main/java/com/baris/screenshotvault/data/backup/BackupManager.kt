@@ -194,21 +194,34 @@ class BackupManager @Inject constructor(
         if (manifest.getInt("version") != VERSION) throw BackupException(BackupError.UNSUPPORTED)
         val array = manifest.getJSONArray("items")
         val items = (0 until array.length()).map { array.getJSONObject(it) }
-        var restored = 0
-        var existing = 0
-        var failed = 0
-        for (item in items) {
-            val image = zip.getEntry("images/${item.getString("id")}") ?: throw BackupException(BackupError.INVALID)
+        // Every item is read before the first is restored, so a faulty manifest changes nothing either.
+        val parsed = items.map { item ->
+            val id = item.getString("id")
+            val image = zip.getEntry("images/$id") ?: throw BackupException(BackupError.INVALID)
+            val textEntry = if (item.getBoolean("hasText")) {
+                zip.getEntry("texts/$id") ?: throw BackupException(BackupError.INVALID)
+            } else {
+                null
+            }
+            if (textEntry != null && textEntry.size > MAX_TEXT) throw BackupException(BackupError.UNSUPPORTED)
             val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(item.getString("mime")) ?: "img"
-            val temp = File(context.cacheDir, "$WORK_DIR/restore.$extension")
             val details = RestoredDetails(
                 displayName = item.getString("name"),
                 dateAdded = item.getLong("added"),
                 dateModified = item.getLong("modified"),
                 favorite = item.getBoolean("favorite"),
                 manualCategory = Category.fromId(item.getLong("category")),
-                text = if (item.getBoolean("hasText")) zip.readText("texts/${item.getString("id")}", MAX_TEXT) else null,
+                text = null,
             )
+            Parsed(id, image, extension, textEntry != null, details)
+        }
+        var restored = 0
+        var existing = 0
+        var failed = 0
+        for ((id, image, extension, hasText, saved) in parsed) {
+            val temp = File(context.cacheDir, "$WORK_DIR/restore.$extension")
+            // Text is read one item at a time.
+            val details = if (hasText) saved.copy(text = zip.readText("texts/$id", MAX_TEXT)) else saved
             // The extracted image and the library's copy of it both need room.
             if (image.size > context.cacheDir.usableSpace / 2) throw BackupException(BackupError.NO_SPACE)
             try {
@@ -224,6 +237,14 @@ class BackupManager @Inject constructor(
         }
         return BackupState.Imported(restored, existing, failed)
     }
+
+    private data class Parsed(
+        val id: String,
+        val image: ZipEntry,
+        val extension: String,
+        val hasText: Boolean,
+        val details: RestoredDetails,
+    )
 
     /** Reads every entry to the end and compares its size and checksum with the ZIP directory. */
     private fun verify(zip: ZipFile) {
