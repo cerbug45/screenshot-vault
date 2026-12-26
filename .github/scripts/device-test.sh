@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Instrumented tests with Wi-Fi and mobile data off, then a real process-restart check.
 set -uo pipefail
+exec > >(tee /tmp/device.log) 2>&1
 app=com.baris.screenshotvault
 runner="$app.test/androidx.test.runner.AndroidJUnitRunner"
 
