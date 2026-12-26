@@ -23,6 +23,12 @@ jobs:
       - run: ./gradlew :app:assembleDebug :app:assembleRelease :app:lintDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest --stacktrace
       - name: APK report
         run: .github/scripts/apk-report.sh
+      - name: Sign release APK for device testing
+        run: .github/scripts/sign-test-apk.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-test-apk
+          path: app/build/test-apk/*.apk
       - name: Unit test counts
         run: grep -ho '<testsuite [^>]*' app/build/test-results/testDebugUnitTest/*.xml | grep -o '\(name\|tests\|failures\|errors\)="[^"]*"' | tr '\n' ' '
       - uses: actions/upload-artifact@v7
