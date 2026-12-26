@@ -7,12 +7,14 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
 
 @Database(
-    entities = [SourceEntity::class, CategoryEntity::class, ScreenshotEntity::class, SearchHistoryEntity::class, ScreenshotFtsEntity::class],
-    version = 3,
+    entities = [SourceEntity::class, CategoryEntity::class, ScreenshotEntity::class, SearchHistoryEntity::class, ScreenshotFtsEntity::class,
+        ImportBatchEntity::class, ImportItemEntity::class],
+    version = 4,
     exportSchema = true,
 )
 abstract class VaultDatabase : RoomDatabase() {
     abstract fun screenshotDao(): ScreenshotDao
+    abstract fun importDao(): ImportDao
 }
 
 /** v1 -> v2: records who owns each file and indexes the gallery's sort column. Only adds; no data is touched. */
@@ -31,5 +33,27 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
     override suspend fun migrate(connection: SQLiteConnection) {
         connection.execSQL("ALTER TABLE `screenshot` ADD COLUMN `ocrAttempts` INTEGER NOT NULL DEFAULT 0")
         connection.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS `screenshot_fts` USING FTS5(`body`, tokenize=`ascii`)")
+    }
+}
+
+/** v3 -> v4: the import queue. Only creates two tables; no existing table, row or index is touched. */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `import_batch` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`sourceId` INTEGER, `createdAt` INTEGER NOT NULL, `state` TEXT NOT NULL, `repairOnly` INTEGER NOT NULL, " +
+                "FOREIGN KEY(`sourceId`) REFERENCES `source`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        )
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_import_batch_sourceId` ON `import_batch` (`sourceId`)")
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_import_batch_state` ON `import_batch` (`state`)")
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `import_item` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`batchId` INTEGER NOT NULL, `sourceUri` TEXT NOT NULL, `displayName` TEXT, `stagedUri` TEXT, " +
+                "`status` TEXT NOT NULL, `error` TEXT, `attempts` INTEGER NOT NULL, " +
+                "FOREIGN KEY(`batchId`) REFERENCES `import_batch`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        )
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_import_item_batchId` ON `import_item` (`batchId`)")
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_import_item_status` ON `import_item` (`status`)")
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_import_item_sourceUri` ON `import_item` (`sourceUri`)")
     }
 }

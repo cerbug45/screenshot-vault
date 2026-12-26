@@ -1,5 +1,6 @@
 package com.baris.screenshotvault
 
+import com.baris.screenshotvault.data.HeavyWorkGate
 import com.baris.screenshotvault.data.image.ImageStoreException
 import com.baris.screenshotvault.data.ocr.OcrProcessor
 import com.baris.screenshotvault.data.repository.DefaultScreenshotRepository
@@ -23,7 +24,7 @@ class OcrProcessorTest {
     private val scheduler = FakeScheduler()
     private val engine = FakeEngine()
     private val repository = DefaultScreenshotRepository(dao, FakeStore(), scheduler)
-    private val processor = OcrProcessor(dao, engine)
+    private val processor = OcrProcessor(dao, engine, HeavyWorkGate(FakeImportDao(dao)))
 
     private fun row() = dao.rows.value.single()
 

@@ -12,6 +12,25 @@ interface ScreenshotDao {
     @Insert
     suspend fun insert(screenshot: ScreenshotEntity): Long
 
+    /** The new record and its queue item's completion are one write, so a finished item is never imported again. */
+    @Transaction
+    suspend fun insertImported(screenshot: ScreenshotEntity, itemId: Long) {
+        insert(screenshot)
+        completeImportItem(itemId)
+    }
+
+    @Query("UPDATE import_item SET status = 'IMPORTED', error = NULL WHERE id = :itemId")
+    suspend fun completeImportItem(itemId: Long)
+
+    @Query("SELECT status FROM import_item WHERE id = :itemId")
+    suspend fun importItemStatus(itemId: Long): String?
+
+    @Query("SELECT COUNT(*) FROM import_item WHERE sourceUri = :uri AND status IN ('PREPARING', 'PENDING', 'PROCESSING', 'FAILED')")
+    suspend fun queuedUses(uri: String): Int
+
+    @Query("UPDATE screenshot SET sourceId = :sourceId WHERE id = :id")
+    suspend fun setSource(id: Long, sourceId: Long?)
+
     @Query("SELECT COUNT(*) FROM screenshot")
     fun observeCount(): Flow<Int>
 

@@ -11,7 +11,20 @@ import com.baris.screenshotvault.data.image.ImageStore
 import com.baris.screenshotvault.data.image.ImageStoreException
 import com.baris.screenshotvault.data.image.ImageTile
 import com.baris.screenshotvault.data.image.StoredImage
-import com.baris.screenshotvault.data.importing.ImportJournal
+import com.baris.screenshotvault.core.database.ImportBatchEntity
+import com.baris.screenshotvault.core.database.ImportCounts
+import com.baris.screenshotvault.core.database.ImportDao
+import com.baris.screenshotvault.core.database.ImportFailure
+import com.baris.screenshotvault.core.database.ImportItemEntity
+import com.baris.screenshotvault.core.database.SourceEntity
+import com.baris.screenshotvault.data.image.Prepared
+import com.baris.screenshotvault.data.importing.FolderAccess
+import com.baris.screenshotvault.data.importing.FolderImage
+import com.baris.screenshotvault.data.importing.ImportProcessor
+import com.baris.screenshotvault.data.importing.ImportScheduler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 import com.baris.screenshotvault.data.ocr.OcrEngine
 import com.baris.screenshotvault.data.ocr.OcrScheduler
 import com.baris.screenshotvault.domain.model.ImportError
@@ -30,6 +43,19 @@ class FakeDao : ScreenshotDao {
         rows.value += screenshot.copy(id = id)
         return id
     }
+
+    /** Set by [FakeImportDao]; both stand for tables of one database. */
+    var queue: FakeImportDao? = null
+
+    override suspend fun completeImportItem(itemId: Long) {
+        queue?.complete(itemId)
+    }
+
+    override suspend fun importItemStatus(itemId: Long) = queue?.items?.value?.find { it.id == itemId }?.status
+    override suspend fun queuedUses(uri: String) =
+        queue?.items?.value?.count { it.sourceUri == uri && it.status in NEEDED } ?: 0
+
+    override suspend fun setSource(id: Long, sourceId: Long?) = update(id) { it.copy(sourceId = sourceId) }
 
     override fun observeCount() = rows.map { it.size }
     override fun observeFavoriteCount() = rows.map { list -> list.count { it.isFavorite } }
@@ -160,6 +186,20 @@ class FakeStore : ImageStore {
     }
 
     override suspend fun keep(uri: String, info: ImageInfo) = StoredImage(uri, STORAGE_REFERENCE)
+
+    /** URIs for which no lasting grant is given, so a copy is staged. */
+    val ungrantable = mutableSetOf<String>()
+    val unpreparable = mutableMapOf<String, ImportError>()
+    val staged = mutableSetOf<String>()
+
+    override suspend fun prepare(uri: String): Prepared {
+        unpreparable[uri]?.let { throw ImageStoreException(it, uri) }
+        val copy = if (uri in ungrantable) "file:///staging/${uri.substringAfterLast('/')}".also { staged += it } else null
+        return Prepared(copy, uri.substringAfterLast('/'))
+    }
+
+    override suspend fun deleteStaged(uri: String) { staged -= uri }
+    override suspend fun removeStaged(knownUris: Set<String>) { staged.retainAll(knownUris) }
     override suspend fun isDurable(uri: String, storageType: String) = uri !in broken
     override suspend fun discard(uri: String, storageType: String) { discarded += uri }
     override suspend fun removeOrphans(knownUris: Set<String>) = Unit
@@ -186,4 +226,197 @@ class FakeEngine : OcrEngine {
     }
 }
 
-class FakeJournal(override var running: Boolean = false) : ImportJournal
+private val OPEN = setOf("PREPARING", "PENDING", "PROCESSING")
+private val NEEDED = OPEN + "FAILED"
+private val SETTLED = setOf("IMPORTED", "DUPLICATE", "CANCELLED")
+
+class FakeImportDao(private val screenshots: FakeDao) : ImportDao {
+    val batches = MutableStateFlow<List<ImportBatchEntity>>(emptyList())
+    val items = MutableStateFlow<List<ImportItemEntity>>(emptyList())
+    val sources = MutableStateFlow<List<SourceEntity>>(emptyList())
+    private var nextBatch = 1L
+    private var nextItem = 1L
+    private var nextSource = 1L
+
+    init {
+        screenshots.queue = this
+    }
+
+    private fun change(predicate: (ImportItemEntity) -> Boolean, to: (ImportItemEntity) -> ImportItemEntity) {
+        items.value = items.value.map { if (predicate(it)) to(it) else it }
+    }
+
+    private fun changeBatch(predicate: (ImportBatchEntity) -> Boolean, state: String) {
+        batches.value = batches.value.map { if (predicate(it)) it.copy(state = state) else it }
+    }
+
+    private fun stateOf(item: ImportItemEntity) = batches.value.first { it.id == item.batchId }.state
+
+    fun complete(id: Long) = change({ it.id == id }) { it.copy(status = "IMPORTED", error = null) }
+
+    override suspend fun insertBatch(batch: ImportBatchEntity): Long {
+        val id = nextBatch++
+        batches.value += batch.copy(id = id)
+        return id
+    }
+
+    override suspend fun insertItems(items: List<ImportItemEntity>) {
+        this.items.value += items.map { it.copy(id = nextItem++) }
+    }
+
+    override suspend fun batch(id: Long) = batches.value.find { it.id == id }
+    override suspend fun item(id: Long) = items.value.find { it.id == id }
+    override suspend fun preparingItems() = items.value.filter { it.status == "PREPARING" && stateOf(it) == "PREPARING" }
+
+    override suspend fun markPrepared(id: Long, stagedUri: String?, name: String?): Int {
+        if (item(id)?.status != "PREPARING") return 0
+        change({ it.id == id }) { it.copy(status = "PENDING", stagedUri = stagedUri, displayName = name, error = null) }
+        return 1
+    }
+
+    override suspend fun failPreparation(id: Long, error: String) =
+        change({ it.id == id && it.status == "PREPARING" }) { it.copy(status = "FAILED", error = error) }
+
+    override suspend fun activatePrepared() = changeBatch(
+        { batch -> batch.state == "PREPARING" && items.value.none { it.batchId == batch.id && it.status == "PREPARING" } },
+        "ACTIVE",
+    )
+
+    override suspend fun nextItem() = items.value.filter { it.status == "PENDING" && stateOf(it) == "ACTIVE" }
+        .minWithOrNull(compareBy({ it.attempts }, { it.id }))
+
+    override suspend fun claim(id: Long): Int {
+        if (item(id)?.status != "PENDING") return 0
+        change({ it.id == id }) { it.copy(status = "PROCESSING", attempts = it.attempts + 1) }
+        return 1
+    }
+
+    override suspend fun release(id: Long) =
+        change({ it.id == id && it.status == "PROCESSING" }) { it.copy(status = "PENDING", attempts = it.attempts - 1) }
+
+    override suspend fun recoverInterrupted(maxAttempts: Int) = change({ it.status == "PROCESSING" }) {
+        if (it.attempts >= maxAttempts) it.copy(status = "FAILED", error = "UNKNOWN") else it.copy(status = "PENDING")
+    }
+
+    override suspend fun markDuplicate(id: Long) =
+        change({ it.id == id && it.status == "PROCESSING" }) { it.copy(status = "DUPLICATE", error = null) }
+
+    override suspend fun markFailed(id: Long, error: String, maxAttempts: Int) =
+        change({ it.id == id && it.status == "PROCESSING" }) {
+            it.copy(status = if (it.attempts >= maxAttempts) "FAILED" else "PENDING", error = error)
+        }
+
+    override suspend fun deleteItem(id: Long) {
+        items.value = items.value.filterNot { it.id == id }
+    }
+
+    override suspend fun pause(id: Long) = changeBatch({ it.id == id && it.state == "ACTIVE" }, "PAUSED")
+    override suspend fun resumePaused() = changeBatch({ it.state == "PAUSED" }, "ACTIVE")
+
+    override suspend fun finishBatches() = changeBatch(
+        { batch -> batch.state == "ACTIVE" && items.value.none { it.batchId == batch.id && it.status in OPEN } },
+        "DONE",
+    )
+
+    private val live = setOf("PREPARING", "ACTIVE", "PAUSED")
+
+    override suspend fun cancelItems() =
+        change({ it.status in OPEN && stateOf(it) in live }) { it.copy(status = "CANCELLED") }
+
+    override suspend fun cancelBatches() = changeBatch({ it.state in live }, "CANCELLED")
+
+    override suspend fun reopenFailedBatches() {
+        val failed = items.value.filter { it.status == "FAILED" }.map { it.batchId }.toSet()
+        changeBatch({ it.id in failed }, "PREPARING")
+    }
+
+    override suspend fun reopenFailedItems() =
+        change({ it.status == "FAILED" }) { it.copy(status = "PREPARING", attempts = 0, error = null) }
+
+    override suspend fun settledItems() = items.value.filter { it.status in SETTLED }
+    override suspend fun stagedInUse() = items.value.filter { it.status in NEEDED }.mapNotNull { it.stagedUri }
+
+    override suspend fun finishedItems() = items.value.filter { stateOf(it) in setOf("DONE", "CANCELLED") }
+
+    override suspend fun deleteFinishedBatches() {
+        val gone = batches.value.filter { it.state == "DONE" || it.state == "CANCELLED" }.map { it.id }.toSet()
+        items.value = items.value.filterNot { it.batchId in gone }
+        batches.value = batches.value.filterNot { it.id in gone }
+    }
+
+    override suspend fun screenshotsWithUri(uri: String) = screenshots.rows.value.count { it.uri == uri }
+
+    override suspend fun itemsNeeding(uri: String, exceptId: Long) =
+        items.value.count { it.sourceUri == uri && it.id != exceptId && it.status in NEEDED }
+
+    override suspend fun openCount() = items.value.count { it.status in OPEN }
+
+    override suspend fun runningCount() =
+        items.value.count { it.status in OPEN && stateOf(it) in setOf("PREPARING", "ACTIVE") }
+
+    override fun observeCounts(): Flow<ImportCounts> = combine(batches, items) { allBatches, all ->
+        val states = allBatches.associate { it.id to it.state }
+        ImportCounts(
+            total = all.size,
+            imported = all.count { it.status == "IMPORTED" },
+            duplicates = all.count { it.status == "DUPLICATE" },
+            failed = all.count { it.status == "FAILED" },
+            cancelled = all.count { it.status == "CANCELLED" },
+            open = all.count { it.status in OPEN },
+            processing = all.count { it.status == "PROCESSING" },
+            preparing = all.count { it.status == "PREPARING" && states[it.batchId] == "PREPARING" },
+            paused = all.count { it.status in OPEN && states[it.batchId] == "PAUSED" },
+        )
+    }
+
+    override fun observeFailures(limit: Int) = items.map { all ->
+        all.filter { it.status == "FAILED" }.take(limit).map { ImportFailure(it.displayName, it.error) }
+    }
+
+    override suspend fun insertSource(source: SourceEntity): Long {
+        if (sources.value.any { it.treeUri == source.treeUri }) return -1
+        val id = nextSource++
+        sources.value += source.copy(id = id)
+        return id
+    }
+
+    override suspend fun sourceByUri(treeUri: String) = sources.value.find { it.treeUri == treeUri }
+    override suspend fun source(id: Long) = sources.value.find { it.id == id }
+    override fun observeSources() = sources.map { all -> all.filter { it.accessState != "HIDDEN" } }
+    override suspend fun hiddenSources() = sources.value.filter { it.accessState == "HIDDEN" }
+
+    override suspend fun setSourceState(id: Long, state: String) {
+        sources.value = sources.value.map { if (it.id == id) it.copy(accessState = state) else it }
+    }
+
+    override suspend fun deleteSource(id: Long) {
+        sources.value = sources.value.filterNot { it.id == id }
+    }
+
+    override suspend fun usesUnder(prefix: String) =
+        screenshots.rows.value.count { it.uri.startsWith(prefix) } +
+            items.value.count { it.sourceUri.startsWith(prefix) && it.status in NEEDED }
+}
+
+class FakeFolderAccess : FolderAccess {
+    val granted = mutableSetOf<String>()
+
+    override fun takeAccess(treeUri: String) = granted.add(treeUri) || treeUri in granted
+    override fun releaseAccess(treeUri: String) { granted -= treeUri }
+    override fun hasAccess(treeUri: String) = treeUri in granted
+    override suspend fun name(treeUri: String) = treeUri.substringAfterLast('/')
+    override suspend fun images(treeUri: String, includeSubfolders: Boolean) = emptyList<FolderImage>()
+}
+
+/** Runs the queue at once, as the worker would. */
+class FakeImportScheduler(private val scope: CoroutineScope, private val processor: ImportProcessor) : ImportScheduler {
+    override fun schedule() {
+        scope.launch {
+            processor.prepare()
+            while (processor.run(20)) Unit
+        }
+    }
+
+    override fun resume() = schedule()
+    override fun cancel() = Unit
+}

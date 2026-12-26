@@ -1,6 +1,7 @@
 package com.baris.screenshotvault
 
 import androidx.lifecycle.SavedStateHandle
+import com.baris.screenshotvault.data.HeavyWorkGate
 import com.baris.screenshotvault.data.ocr.OcrProcessor
 import com.baris.screenshotvault.data.repository.DefaultScreenshotRepository
 import com.baris.screenshotvault.feature.search.SearchState
@@ -35,7 +36,7 @@ class SearchViewModelTest {
     fun idleThenResultsThenNoResultsThenCleared() = runTest(dispatcher) {
         engine.texts["content://a/1"] = "Boarding pass"
         repository.importImage("content://a/1")
-        OcrProcessor(dao, engine).run(10)
+        OcrProcessor(dao, engine, HeavyWorkGate(FakeImportDao(dao))).run(10)
         val model = SearchViewModel(repository, SavedStateHandle())
         model.state.launchIn(backgroundScope)
         advanceUntilIdle()

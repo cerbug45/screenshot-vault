@@ -3,6 +3,7 @@ package com.baris.screenshotvault.data.repository
 import kotlinx.coroutines.Dispatchers
 import com.baris.screenshotvault.core.category.CategoryClassifier
 import com.baris.screenshotvault.domain.model.Category
+import com.baris.screenshotvault.core.database.STORAGE_COPY
 import com.baris.screenshotvault.core.database.ScreenshotDao
 import com.baris.screenshotvault.core.database.ScreenshotEntity
 import com.baris.screenshotvault.core.text.SearchText
@@ -29,6 +30,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+
+data class QueuedImage(
+    val itemId: Long,
+    val uri: String,
+    val displayName: String?,
+    val sourceId: Long?,
+    val repairOnly: Boolean,
+)
 
 @Singleton
 class DefaultScreenshotRepository @Inject constructor(
@@ -67,42 +76,52 @@ class DefaultScreenshotRepository @Inject constructor(
         if (dao.unfinishedCount() > 0) ocr.schedule()
     }
 
-    override suspend fun importImage(uri: String): ImportResult = try {
-        val info = store.inspect(uri)
+    override suspend fun importImage(uri: String): ImportResult = add(uri, null)
+
+    /** An item of the import queue. Text recognition is scheduled once, when the queue is done. */
+    suspend fun importQueued(request: QueuedImage): ImportResult = add(request.uri, request)
+
+    private suspend fun add(uri: String, queued: QueuedImage?): ImportResult = try {
+        val info = store.inspect(uri).let { info -> queued?.displayName?.let { info.copy(displayName = it) } ?: info }
         writes.withLock {
             // Storing the file and writing its row must not be split by cancellation.
             withContext(NonCancellable) {
+                if (queued != null && dao.importItemStatus(queued.itemId) != "PROCESSING") {
+                    return@withContext ImportResult.Cancelled
+                }
                 val existing = dao.findDuplicate(uri, info.contentHash)
                 if (existing != null) {
-                    // Re-selecting an image whose access was lost repairs the record.
+                    // Re-selecting an image whose access was lost repairs the record. Favorite, category and text stay.
                     if (!store.isDurable(existing.uri, existing.storageType)) {
                         val stored = store.keep(uri, info)
                         dao.relink(existing.id, stored.uri, stored.storageType)
+                        if (queued?.sourceId != null) dao.setSource(existing.id, queued.sourceId)
                         if (existing.uri != stored.uri) store.discard(existing.uri, existing.storageType)
                         // It may have failed only because the file was out of reach.
                         dao.retry(existing.id)
-                        ocr.schedule()
+                        if (queued == null) ocr.schedule()
                     }
                     ImportResult.Duplicate
+                } else if (queued?.repairOnly == true) {
+                    ImportResult.Skipped
                 } else {
                     val stored = store.keep(uri, info)
                     try {
-                        dao.insert(
-                            ScreenshotEntity(
-                                uri = stored.uri, sourceId = null, displayName = info.displayName,
-                                mimeType = info.mimeType, fileSize = info.fileSize, width = info.width,
-                                height = info.height, dateAdded = System.currentTimeMillis(),
-                                dateModified = info.dateModified, indexedAt = null, extractedText = "",
-                                categoryId = null, categoryIsManual = false, isFavorite = false,
-                                ocrStatus = "PENDING", ocrError = null, contentHash = info.contentHash,
-                                storageType = stored.storageType,
-                            ),
+                        val entity = ScreenshotEntity(
+                            uri = stored.uri, sourceId = queued?.sourceId, displayName = info.displayName,
+                            mimeType = info.mimeType, fileSize = info.fileSize, width = info.width,
+                            height = info.height, dateAdded = System.currentTimeMillis(),
+                            dateModified = info.dateModified, indexedAt = null, extractedText = "",
+                            categoryId = null, categoryIsManual = false, isFavorite = false,
+                            ocrStatus = "PENDING", ocrError = null, contentHash = info.contentHash,
+                            storageType = stored.storageType,
                         )
+                        if (queued == null) dao.insert(entity) else dao.insertImported(entity, queued.itemId)
                     } catch (e: Exception) {
                         store.discard(stored.uri, stored.storageType)
                         throw e
                     }
-                    ocr.schedule()
+                    if (queued == null) ocr.schedule()
                     ImportResult.Imported
                 }
             }
@@ -148,8 +167,8 @@ class DefaultScreenshotRepository @Inject constructor(
                     throw e
                 }
                 val text = saved.text
+                // The caller queues recognition once, after the whole backup.
                 if (text != null) dao.saveText(id, text, SearchText.indexBody(text), System.currentTimeMillis())
-                else ocr.schedule()
                 true
             }
         }
@@ -161,7 +180,6 @@ class DefaultScreenshotRepository @Inject constructor(
             dao.relink(row.id, stored.uri, stored.storageType)
             if (row.uri != stored.uri) store.discard(row.uri, row.storageType)
             dao.retry(row.id)
-            ocr.schedule()
         }
         val category = saved.manualCategory
         if (!row.categoryIsManual && category != null) dao.writeCategory(row.id, category.id, manual = true)
@@ -197,7 +215,8 @@ class DefaultScreenshotRepository @Inject constructor(
         withContext(NonCancellable) {
             val row = dao.findById(id) ?: return@withContext
             dao.deleteWithIndex(id)
-            store.discard(row.uri, row.storageType)
+            // A queued item may still need the grant for this very file.
+            if (row.storageType == STORAGE_COPY || dao.queuedUses(row.uri) == 0) store.discard(row.uri, row.storageType)
         }
     }
 

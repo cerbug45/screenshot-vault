@@ -25,6 +25,7 @@ import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -218,22 +219,27 @@ class BackupManager @Inject constructor(
         var restored = 0
         var existing = 0
         var failed = 0
-        for ((id, image, extension, hasText, saved) in parsed) {
-            val temp = File(context.cacheDir, "$WORK_DIR/restore.$extension")
-            // Text is read one item at a time.
-            val details = if (hasText) saved.copy(text = zip.readText("texts/$id", MAX_TEXT)) else saved
-            // The extracted image and the library's copy of it both need room.
-            if (image.size > context.cacheDir.usableSpace / 2) throw BackupException(BackupError.NO_SPACE)
-            try {
-                zip.getInputStream(image).use { from -> temp.outputStream().use { from.copyTo(it) } }
-                if (repository.restore(Uri.fromFile(temp).toString(), details)) restored++ else existing++
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                failed++
-            } finally {
-                temp.delete()
+        try {
+            for ((id, image, extension, hasText, saved) in parsed) {
+                val temp = File(context.cacheDir, "$WORK_DIR/restore.$extension")
+                // Text is read one item at a time.
+                val details = if (hasText) saved.copy(text = zip.readText("texts/$id", MAX_TEXT)) else saved
+                // The extracted image and the library's copy of it both need room.
+                if (image.size > context.cacheDir.usableSpace / 2) throw BackupException(BackupError.NO_SPACE)
+                try {
+                    zip.getInputStream(image).use { from -> temp.outputStream().use { from.copyTo(it) } }
+                    if (repository.restore(Uri.fromFile(temp).toString(), details)) restored++ else existing++
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    failed++
+                } finally {
+                    temp.delete()
+                }
             }
+        } finally {
+            // One request for everything restored, also if the restore stopped part way.
+            withContext(NonCancellable) { repository.resumeOcr() }
         }
         return BackupState.Imported(restored, existing, failed)
     }

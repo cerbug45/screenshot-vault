@@ -1,7 +1,10 @@
 package com.baris.screenshotvault
 
 import androidx.lifecycle.SavedStateHandle
+import com.baris.screenshotvault.data.HeavyWorkGate
+import com.baris.screenshotvault.data.importing.FolderSources
 import com.baris.screenshotvault.data.importing.ImportManager
+import com.baris.screenshotvault.data.importing.ImportProcessor
 import com.baris.screenshotvault.data.importing.ImportState
 import com.baris.screenshotvault.data.repository.DefaultScreenshotRepository
 import com.baris.screenshotvault.domain.model.ImportError
@@ -36,8 +39,16 @@ class GalleryViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun manager(journal: FakeJournal = FakeJournal()) =
-        ImportManager(repository, journal, CoroutineScope(dispatcher))
+    private val queue = FakeImportDao(dao)
+    private val processor = ImportProcessor(queue, store, repository, HeavyWorkGate(queue))
+
+    private fun manager(): ImportManager {
+        val scope = CoroutineScope(dispatcher)
+        return ImportManager(
+            repository, queue, processor, FakeImportScheduler(scope, processor),
+            FolderSources(queue, FakeFolderAccess()), FakeScheduler(), scope,
+        )
+    }
 
     private fun TestScope.viewModel(saved: SavedStateHandle = SavedStateHandle(), manager: ImportManager = manager()) =
         GalleryViewModel(repository, manager, saved).also { it.grid.launchIn(backgroundScope) }
@@ -68,10 +79,11 @@ class GalleryViewModelTest {
     }
 
     @Test
-    fun interruptedImportIsReportedAfterRestart() = runTest(dispatcher) {
-        val journal = FakeJournal(running = true)
-        assertEquals(ImportState.Interrupted, viewModel(manager = manager(journal)).importState.value)
-        assertEquals(false, journal.running)
+    fun queuedImagesAreImportedAfterARestart() = runTest(dispatcher) {
+        processor.enqueue(listOf("content://a/1"), null, false)
+        val model = viewModel()
+        advanceUntilIdle()
+        assertEquals(1, (model.importState.value as ImportState.Finished).imported)
     }
 
     @Test

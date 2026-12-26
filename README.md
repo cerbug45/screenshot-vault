@@ -4,6 +4,7 @@ Durum: Faz 1–3C tamamlandı. Faz 4'ün bir bölümü (kategori düzeltmesi, ay
 
 ## Mevcut özellikler
 
+- Klasörü albüm olarak seçip tümünü veya seçilenleri içe aktarma (kuyruk, ilerleme, iptal, yeniden deneme; **derlenmedi, test edilmedi**).
 - Photo Picker ile çoklu görüntü içe aktarma, galeri (yeni/eski sıralama), detay ekranı.
 - Favoriler ve kayıt kaldırma (özgün dosya silinmez).
 - Cihazda OCR ve görüntülerin içindeki yazıda arama.
@@ -108,16 +109,18 @@ Farklı anahtarla imzalanmış bir sürüm, kurulu olanın üzerine güncellenem
 
 ## Veritabanı ve migration
 
-- Room 3, sürüm 3. Şemalar `app/schemas/` altındadır.
+- Room 3, sürüm 4. Şemalar `app/schemas/` altındadır.
 - 1 → 2: `screenshot` tablosuna `storageType TEXT NOT NULL DEFAULT 'REFERENCE'` sütunu ve `dateAdded` indeksi eklenir. Mevcut satırlar korunur.
 - 2 → 3: `ocrAttempts INTEGER NOT NULL DEFAULT 0` sütunu ve `screenshot_fts` (FTS5) sanal tablosu eklenir. Mevcut kayıtlar ve favoriler korunur.
+- 3 → 4: yalnız `import_batch` ve `import_item` tabloları eklenir. Mevcut tablolar ve FTS5 indeksi değişmez. `4.json` şeması ilk derlemede üretilecek.
 - Yıkıcı migration kullanılmaz.
 
 ## Bilinen sınırlar
 
 - Photo Picker gerçek dosya adı yerine sayısal bir ad verebilir.
 - Android 8.0–8.1 HEIC çözemez; bu dosyalar "dosya bozuk" olarak reddedilir.
-- İçe aktarma sırasında sistem uygulamayı kapatırsa kalan görüntüler yeniden seçilmelidir (açılışta uyarı gösterilir).
+- İçe aktarma kuyruğu kalıcıdır. Uygulama, erişim güvenceye alınmadan kapanırsa ilgili dosyaların yeniden seçilmesi gerekebilir.
+- Aktarım ön plan hizmeti kullanmaz; uygulama arka plandayken sistem geciktirebilir.
 - Sistem seçicisi otomatik testlerde sürülmez; iptal, çoklu seçim ve yeniden başlatma sonrası erişim gerçek cihazda elle denenir (Faz 3a'da geçti).
 - Sıralama içe aktarma tarihine göredir.
 
@@ -156,7 +159,6 @@ Farklı anahtarla imzalanmış bir sürüm, kurulu olanın üzerine güncellenem
 
 ## Gelecek geliştirmeler (henüz yapılmadı)
 
-- Albümden toplu içe aktarma.
 - Biyometrik uygulama kilidi.
 - Görsel tanıma.
 - Çok dilli sınıflandırma, alt kategoriler ve konu etiketleri.

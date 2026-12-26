@@ -17,7 +17,6 @@
     <string name="sort_newest">En yeni önce</string>
     <string name="sort_oldest">En eski önce</string>
     <string name="importing">İçe aktarılıyor: %1$d / %2$d</string>
-    <string name="import_interrupted">Son içe aktarma yarıda kaldı. Eksik görüntüleri yeniden seçin.</string>
     <string name="dismiss">Kapat</string>
     <string name="error_inaccessible">görüntü açılamıyor</string>
     <string name="error_type">desteklenmeyen dosya türü</string>
@@ -118,4 +117,41 @@
     <string name="backup_invalid">Bu dosya geçerli bir yedek değil veya bozuk. Hiçbir şey değiştirilmedi.</string>
     <string name="backup_unsupported">Bu yedek çok büyük veya desteklenmeyen bir sürümden.</string>
     <string name="backup_no_space">Bu yedek için yeterli boş alan yok.</string>
+    <string name="albums_title">Albümler</string>
+    <string name="albums_add_folder">Klasör ekle</string>
+    <string name="albums_empty">Burada albüm olarak görmek için Screenshots gibi bir klasör seçin.</string>
+    <string name="albums_remove">Listeden kaldır</string>
+    <string name="albums_reconnect">Yeniden bağla</string>
+    <string name="albums_access_lost">Bu klasöre erişilemiyor.</string>
+    <string name="albums_include_subfolders">Alt klasörleri dahil et</string>
+    <string name="albums_scanning">Klasör okunuyor…</string>
+    <string name="albums_folder_empty">Bu klasörde desteklenen görüntü yok.</string>
+    <string name="albums_select_all">Tümünü seç</string>
+    <string name="albums_clear_selection">Temizle</string>
+    <string name="albums_import_selected">Seçilenleri aktar</string>
+    <string name="albums_import_all">Tümünü aktar</string>
+    <string name="import_preparing">Dosyalar hazırlanıyor…</string>
+    <string name="import_waiting">Devam etmek için bekliyor</string>
+    <string name="import_cancel">Aktarımı iptal et</string>
+    <string name="import_cancel_confirm">Aktarım durdurulsun mu? Aktarılmış görüntüler korunur.</string>
+    <string name="import_retry">Hatalıları yeniden dene</string>
+    <string name="import_show_errors">Hataları göster</string>
+    <string name="import_errors_title">Aktarılamayan dosyalar</string>
+    <string name="import_paused_space">Duraklatıldı: yeterli depolama alanı yok.</string>
+    <string name="import_resume">Devam et</string>
+    <string name="error_needs_reselect">erişim sona erdi; görüntüyü yeniden seçin</string>
+    <string name="error_folder_unavailable">Bu klasör açılamıyor. Yeniden seçin.</string>
+    <string name="error_folder_unsupported">Bu klasör okunamıyor.</string>
+    <plurals name="albums_photo_count">
+        <item quantity="one">%1$d fotoğraf</item>
+        <item quantity="other">%1$d fotoğraf</item>
+    </plurals>
+    <plurals name="albums_selected_count">
+        <item quantity="one">%1$d seçildi</item>
+        <item quantity="other">%1$d seçildi</item>
+    </plurals>
+    <plurals name="import_cancelled">
+        <item quantity="one">%1$d görüntü iptal edildi</item>
+        <item quantity="other">%1$d görüntü iptal edildi</item>
+    </plurals>
 </resources>

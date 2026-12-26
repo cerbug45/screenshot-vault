@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.core.navigation
 
+import com.baris.screenshotvault.feature.albums.AlbumImportRoute
 import com.baris.screenshotvault.feature.category.CategoryRoute
 import com.baris.screenshotvault.feature.category.CategoriesRoute
 import androidx.annotation.DrawableRes
@@ -48,6 +49,7 @@ private fun NavHostController.openTopLevel(destination: TopDestination) {
 }
 
 private const val DETAIL_ROUTE = "detail/{id}"
+private const val ALBUMS_ROUTE = "albums"
 private const val CATEGORIES_ROUTE = "categories"
 private const val CATEGORY_ROUTE = "category/{key}"
 
@@ -80,6 +82,7 @@ fun VaultNavHost(prefs: AppPrefs) {
             composable(TopDestination.Gallery.route) {
                 GalleryRoute(
                     onOpen = { navController.navigate("detail/$it") { launchSingleTop = true } },
+                    onAlbums = { navController.navigate(ALBUMS_ROUTE) { launchSingleTop = true } },
                     onCategories = { navController.navigate(CATEGORIES_ROUTE) { launchSingleTop = true } },
                 )
             }
@@ -91,6 +94,12 @@ fun VaultNavHost(prefs: AppPrefs) {
             }
             composable("settings") {
                 SettingsScreen(prefs, onBack = { navController.popBackStack() })
+            }
+            composable(ALBUMS_ROUTE) {
+                AlbumImportRoute(
+                    onBack = { navController.popBackStack() },
+                    onImportStarted = { navController.popBackStack() },
+                )
             }
             composable(CATEGORIES_ROUTE) {
                 CategoriesRoute(

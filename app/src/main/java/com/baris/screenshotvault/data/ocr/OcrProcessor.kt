@@ -2,6 +2,7 @@ package com.baris.screenshotvault.data.ocr
 
 import com.baris.screenshotvault.core.database.ScreenshotDao
 import com.baris.screenshotvault.core.text.SearchText
+import com.baris.screenshotvault.data.HeavyWorkGate
 import com.baris.screenshotvault.data.image.ImageStoreException
 import com.baris.screenshotvault.domain.model.ImportError
 import com.baris.screenshotvault.domain.model.OcrError
@@ -15,17 +16,23 @@ import kotlinx.coroutines.withContext
 
 /** Works through the pending screenshots one at a time. */
 @Singleton
-class OcrProcessor @Inject constructor(private val dao: ScreenshotDao, private val engine: OcrEngine) {
+class OcrProcessor @Inject constructor(
+    private val dao: ScreenshotDao,
+    private val engine: OcrEngine,
+    private val gate: HeavyWorkGate,
+) {
     private val running = Mutex()
 
     /** Processes up to [limit] images. True if more are still waiting. */
     suspend fun run(limit: Int): Boolean = running.withLock {
         dao.recoverInterrupted(MAX_ATTEMPTS)
         repeat(limit) {
+            // Imports go first. The queue schedules recognition again when it stops.
+            if (gate.importRunning()) return false
             val id = dao.nextPendingId() ?: return false
-            process(id)
+            gate.exclusive { process(id) }
         }
-        dao.nextPendingId() != null
+        !gate.importRunning() && dao.nextPendingId() != null
     }
 
     private suspend fun process(id: Long) {

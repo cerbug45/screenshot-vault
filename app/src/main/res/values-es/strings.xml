@@ -18,7 +18,6 @@
     <string name="sort_newest">Más recientes primero</string>
     <string name="sort_oldest">Más antiguas primero</string>
     <string name="importing">Importando %1$d de %2$d</string>
-    <string name="import_interrupted">La última importación se interrumpió. Vuelve a seleccionar las imágenes que falten.</string>
     <string name="dismiss">Descartar</string>
     <string name="error_inaccessible">no se puede abrir la imagen</string>
     <string name="error_type">tipo de archivo no compatible</string>
@@ -123,4 +122,44 @@
     <string name="backup_invalid">El archivo no es una copia válida o está dañado. No se cambió nada.</string>
     <string name="backup_unsupported">La copia es demasiado grande o de una versión no compatible.</string>
     <string name="backup_no_space">No hay espacio libre suficiente para esta copia.</string>
+    <string name="albums_title">Álbumes</string>
+    <string name="albums_add_folder">Añadir carpeta</string>
+    <string name="albums_empty">Elige una carpeta, por ejemplo Screenshots, para verla aquí como álbum.</string>
+    <string name="albums_remove">Quitar de la lista</string>
+    <string name="albums_reconnect">Volver a conectar</string>
+    <string name="albums_access_lost">No se puede acceder a esta carpeta.</string>
+    <string name="albums_include_subfolders">Incluir subcarpetas</string>
+    <string name="albums_scanning">Leyendo la carpeta…</string>
+    <string name="albums_folder_empty">No hay imágenes compatibles en esta carpeta.</string>
+    <string name="albums_select_all">Seleccionar todo</string>
+    <string name="albums_clear_selection">Borrar</string>
+    <string name="albums_import_selected">Importar selección</string>
+    <string name="albums_import_all">Importar todo</string>
+    <string name="import_preparing">Preparando archivos…</string>
+    <string name="import_waiting">Esperando para continuar</string>
+    <string name="import_cancel">Cancelar importación</string>
+    <string name="import_cancel_confirm">¿Detener la importación? Se conservarán las imágenes ya importadas.</string>
+    <string name="import_retry">Reintentar fallidas</string>
+    <string name="import_show_errors">Ver errores</string>
+    <string name="import_errors_title">Archivos con errores</string>
+    <string name="import_paused_space">En pausa: no hay espacio suficiente.</string>
+    <string name="import_resume">Reanudar</string>
+    <string name="error_needs_reselect">el acceso terminó; vuelve a seleccionar la imagen</string>
+    <string name="error_folder_unavailable">No se puede abrir la carpeta. Vuelve a elegirla.</string>
+    <string name="error_folder_unsupported">No se puede leer esta carpeta.</string>
+    <plurals name="albums_photo_count">
+        <item quantity="one">%1$d foto</item>
+        <item quantity="many">%1$d fotos</item>
+        <item quantity="other">%1$d fotos</item>
+    </plurals>
+    <plurals name="albums_selected_count">
+        <item quantity="one">%1$d seleccionada</item>
+        <item quantity="many">%1$d seleccionadas</item>
+        <item quantity="other">%1$d seleccionadas</item>
+    </plurals>
+    <plurals name="import_cancelled">
+        <item quantity="one">%1$d imagen cancelada</item>
+        <item quantity="many">%1$d imágenes canceladas</item>
+        <item quantity="other">%1$d imágenes canceladas</item>
+    </plurals>
 </resources>

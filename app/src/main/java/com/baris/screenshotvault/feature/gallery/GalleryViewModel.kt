@@ -10,12 +10,17 @@ import com.baris.screenshotvault.domain.repository.ScreenshotRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
+
+private const val REDRAW_INTERVAL_MS = 500L
 
 data class GalleryOptions(
     val favoritesOnly: Boolean = false,
@@ -43,7 +48,14 @@ class GalleryViewModel @Inject constructor(
         )
 
     val grid: StateFlow<GridState> = combine(options, attempt) { options, _ -> options }
-        .flatMapLatest { repository.observe(it.favoritesOnly, it.sort, it.category).asGridState() }
+        .flatMapLatest {
+            repository.observe(it.favoritesOnly, it.sort, it.category).conflate()
+                .transform { rows ->
+                    emit(rows)
+                    delay(REDRAW_INTERVAL_MS)
+                }
+                .asGridState()
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GridState.Loading)
 
     val importState = importManager.state
@@ -58,4 +70,7 @@ class GalleryViewModel @Inject constructor(
     fun retry() { attempt.value++ }
     fun import(uris: List<String>) = importManager.import(uris)
     fun dismissImport() { importManager.dismiss() }
+    fun cancelImport() { importManager.cancel() }
+    fun resumeImport() { importManager.resume() }
+    fun retryImport() { importManager.retryFailed() }
 }

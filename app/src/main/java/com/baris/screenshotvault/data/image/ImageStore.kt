@@ -12,6 +12,9 @@ data class ImageInfo(
 
 data class StoredImage(val uri: String, val storageType: String)
 
+/** [stagedUri] is a private copy, or null if access to the original will last. */
+data class Prepared(val stagedUri: String?, val displayName: String?)
+
 class ImageStoreException(
     val error: com.baris.screenshotvault.domain.model.ImportError,
     val displayName: String? = null,
@@ -25,6 +28,14 @@ interface ImageStore {
 
     /** Keeps lasting access to [uri], or copies it into app storage if the system will not grant that. */
     suspend fun keep(uri: String, info: ImageInfo): StoredImage
+
+    /** Secures access to a queued file beyond this process: a lasting grant, or else a private copy. */
+    suspend fun prepare(uri: String): Prepared
+
+    suspend fun deleteStaged(uri: String)
+
+    /** Removes private copies no queued item refers to. */
+    suspend fun removeStaged(knownUris: Set<String>)
 
     /** True if the stored image will still open after a restart. */
     suspend fun isDurable(uri: String, storageType: String): Boolean

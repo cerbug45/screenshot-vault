@@ -18,7 +18,6 @@
     <string name="sort_newest">Neueste zuerst</string>
     <string name="sort_oldest">Älteste zuerst</string>
     <string name="importing">Import %1$d von %2$d</string>
-    <string name="import_interrupted">Der letzte Import wurde unterbrochen. Wähle fehlende Bilder erneut aus.</string>
     <string name="dismiss">Schließen</string>
     <string name="error_inaccessible">das Bild kann nicht geöffnet werden</string>
     <string name="error_type">nicht unterstützter Dateityp</string>
@@ -119,4 +118,41 @@
     <string name="backup_invalid">Die Datei ist keine gültige Sicherung oder beschädigt. Nichts wurde geändert.</string>
     <string name="backup_unsupported">Die Sicherung ist zu groß oder stammt aus einer nicht unterstützten Version.</string>
     <string name="backup_no_space">Nicht genug freier Speicher für diese Sicherung.</string>
+    <string name="albums_title">Alben</string>
+    <string name="albums_add_folder">Ordner hinzufügen</string>
+    <string name="albums_empty">Wähle einen Ordner, z. B. Screenshots, um ihn hier als Album zu sehen.</string>
+    <string name="albums_remove">Aus Liste entfernen</string>
+    <string name="albums_reconnect">Neu verbinden</string>
+    <string name="albums_access_lost">Auf diesen Ordner kann nicht zugegriffen werden.</string>
+    <string name="albums_include_subfolders">Unterordner einbeziehen</string>
+    <string name="albums_scanning">Ordner wird gelesen…</string>
+    <string name="albums_folder_empty">Keine unterstützten Bilder in diesem Ordner.</string>
+    <string name="albums_select_all">Alle auswählen</string>
+    <string name="albums_clear_selection">Aufheben</string>
+    <string name="albums_import_selected">Auswahl importieren</string>
+    <string name="albums_import_all">Alle importieren</string>
+    <string name="import_preparing">Dateien werden vorbereitet…</string>
+    <string name="import_waiting">Wartet auf Fortsetzung</string>
+    <string name="import_cancel">Import abbrechen</string>
+    <string name="import_cancel_confirm">Import stoppen? Bereits importierte Bilder bleiben erhalten.</string>
+    <string name="import_retry">Fehlgeschlagene wiederholen</string>
+    <string name="import_show_errors">Fehler anzeigen</string>
+    <string name="import_errors_title">Fehlgeschlagene Dateien</string>
+    <string name="import_paused_space">Angehalten: nicht genügend Speicherplatz.</string>
+    <string name="import_resume">Fortsetzen</string>
+    <string name="error_needs_reselect">Zugriff beendet; Bild erneut auswählen</string>
+    <string name="error_folder_unavailable">Der Ordner kann nicht geöffnet werden. Bitte erneut wählen.</string>
+    <string name="error_folder_unsupported">Dieser Ordner kann nicht gelesen werden.</string>
+    <plurals name="albums_photo_count">
+        <item quantity="one">%1$d Foto</item>
+        <item quantity="other">%1$d Fotos</item>
+    </plurals>
+    <plurals name="albums_selected_count">
+        <item quantity="one">%1$d ausgewählt</item>
+        <item quantity="other">%1$d ausgewählt</item>
+    </plurals>
+    <plurals name="import_cancelled">
+        <item quantity="one">%1$d Bild abgebrochen</item>
+        <item quantity="other">%1$d Bilder abgebrochen</item>
+    </plurals>
 </resources>

@@ -5,12 +5,17 @@ import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.baris.screenshotvault.core.database.MIGRATION_1_2
 import com.baris.screenshotvault.core.database.MIGRATION_2_3
+import com.baris.screenshotvault.core.database.MIGRATION_3_4
+import com.baris.screenshotvault.core.database.ImportDao
 import com.baris.screenshotvault.core.database.ScreenshotDao
 import com.baris.screenshotvault.core.database.VaultDatabase
 import com.baris.screenshotvault.data.image.AndroidImageStore
 import com.baris.screenshotvault.data.image.ImageStore
-import com.baris.screenshotvault.data.importing.ImportJournal
-import com.baris.screenshotvault.data.importing.PreferencesImportJournal
+import com.baris.screenshotvault.data.importing.FolderAccess
+import com.baris.screenshotvault.data.importing.FolderScanner
+import com.baris.screenshotvault.data.importing.ImportProcessor
+import com.baris.screenshotvault.data.importing.ImportScheduler
+import com.baris.screenshotvault.data.importing.WorkManagerImportScheduler
 import com.baris.screenshotvault.data.ocr.MlKitOcrEngine
 import com.baris.screenshotvault.data.ocr.OcrEngine
 import com.baris.screenshotvault.data.ocr.OcrProcessor
@@ -41,12 +46,15 @@ object DatabaseModule {
     fun provideDatabase(@ApplicationContext context: Context): VaultDatabase =
         Room.databaseBuilder<VaultDatabase>(context, "vault.db")
             .setDriver(BundledSQLiteDriver())
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             .setQueryCoroutineContext(Dispatchers.IO)
             .build()
 
     @Provides
     fun provideScreenshotDao(database: VaultDatabase): ScreenshotDao = database.screenshotDao()
+
+    @Provides
+    fun provideImportDao(database: VaultDatabase): ImportDao = database.importDao()
 }
 
 @Module
@@ -63,7 +71,10 @@ abstract class RepositoryModule {
     abstract fun bindImageStore(impl: AndroidImageStore): ImageStore
 
     @Binds
-    abstract fun bindImportJournal(impl: PreferencesImportJournal): ImportJournal
+    abstract fun bindImportScheduler(impl: WorkManagerImportScheduler): ImportScheduler
+
+    @Binds
+    abstract fun bindFolderAccess(impl: FolderScanner): FolderAccess
 
     @Binds
     abstract fun bindOcrEngine(impl: MlKitOcrEngine): OcrEngine
@@ -98,5 +109,13 @@ interface RepositoryEntryPoint {
 @InstallIn(SingletonComponent::class)
 interface OcrEntryPoint {
     fun ocrProcessor(): OcrProcessor
+    fun ocrScheduler(): OcrScheduler
+}
+
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface ImportEntryPoint {
+    fun importProcessor(): ImportProcessor
+    fun importScheduler(): ImportScheduler
     fun ocrScheduler(): OcrScheduler
 }

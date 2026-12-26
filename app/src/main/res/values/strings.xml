@@ -17,7 +17,6 @@
     <string name="sort_newest">Newest first</string>
     <string name="sort_oldest">Oldest first</string>
     <string name="importing">Importing %1$d of %2$d</string>
-    <string name="import_interrupted">The last import was interrupted. Select any missing images again.</string>
     <string name="dismiss">Dismiss</string>
     <string name="error_inaccessible">the image can’t be opened</string>
     <string name="error_type">unsupported file type</string>
@@ -118,4 +117,41 @@
     <string name="backup_invalid">This file isn’t a valid backup or is damaged. Nothing was changed.</string>
     <string name="backup_unsupported">This backup is too large or from an unsupported version.</string>
     <string name="backup_no_space">There isn’t enough free space for this backup.</string>
+    <string name="albums_title">Albums</string>
+    <string name="albums_add_folder">Add folder</string>
+    <string name="albums_empty">Choose a folder, such as Screenshots, to see it here as an album.</string>
+    <string name="albums_remove">Remove from list</string>
+    <string name="albums_reconnect">Reconnect</string>
+    <string name="albums_access_lost">This folder can’t be accessed.</string>
+    <string name="albums_include_subfolders">Include subfolders</string>
+    <string name="albums_scanning">Reading folder…</string>
+    <string name="albums_folder_empty">No supported images in this folder.</string>
+    <string name="albums_select_all">Select all</string>
+    <string name="albums_clear_selection">Clear</string>
+    <string name="albums_import_selected">Import selected</string>
+    <string name="albums_import_all">Import all</string>
+    <string name="import_preparing">Preparing files…</string>
+    <string name="import_waiting">Waiting to continue</string>
+    <string name="import_cancel">Cancel import</string>
+    <string name="import_cancel_confirm">Stop the import? Images already imported will be kept.</string>
+    <string name="import_retry">Retry failed</string>
+    <string name="import_show_errors">Show errors</string>
+    <string name="import_errors_title">Files that failed</string>
+    <string name="import_paused_space">Paused: there isn’t enough storage space.</string>
+    <string name="import_resume">Resume</string>
+    <string name="error_needs_reselect">access ended; select the image again</string>
+    <string name="error_folder_unavailable">This folder can’t be opened. Choose it again.</string>
+    <string name="error_folder_unsupported">This folder can’t be read.</string>
+    <plurals name="albums_photo_count">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+    <plurals name="albums_selected_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <plurals name="import_cancelled">
+        <item quantity="one">%1$d image was cancelled</item>
+        <item quantity="other">%1$d images were cancelled</item>
+    </plurals>
 </resources>

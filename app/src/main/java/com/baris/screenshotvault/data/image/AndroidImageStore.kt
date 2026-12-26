@@ -30,10 +30,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
-private val SUPPORTED_TYPES = setOf(
+internal val SUPPORTED_TYPES = setOf(
     "image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp", "image/x-ms-bmp",
     "image/heic", "image/heif", "image/avif",
 )
+
+// Android 10 and older keep 128 grants, newer versions 512. Past the limit the system silently drops the oldest
+// one, which would break an earlier import.
+internal val GRANT_LIMIT get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) 512 else 128
 
 /** About 24 MB as a bitmap, and more than any phone screen. */
 private const val MAX_PIXELS = 6_000_000L
@@ -45,9 +49,7 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
     private val resolver get() = context.contentResolver
     private val importDir get() = File(context.filesDir, "imports")
 
-    // Android 10 and older keep 128 grants, newer versions 512. Past the limit the system silently drops the
-    // oldest one, which would break an earlier import, so a copy is made instead.
-    private val grantLimit = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) 512 else 128
+    private val stagingDir get() = File(context.filesDir, "import-staging")
 
     override suspend fun inspect(uri: String): ImageInfo = withContext(Dispatchers.IO) {
         val source = Uri.parse(uri)
@@ -222,7 +224,7 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
     private fun persistGrant(uri: Uri): Boolean {
         if (uri.scheme != "content") return false
         if (hasGrant(uri)) return true
-        if (resolver.persistedUriPermissions.size >= grantLimit) return false
+        if (resolver.persistedUriPermissions.size >= GRANT_LIMIT) return false
         return try {
             resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             true
@@ -231,7 +233,10 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
         }
     }
 
-    private fun hasGrant(uri: Uri) = resolver.persistedUriPermissions.any { it.uri == uri && it.isReadPermission }
+    /** A grant for the file itself, or for a folder it was listed from. */
+    private fun hasGrant(uri: Uri) = resolver.persistedUriPermissions.any {
+        it.isReadPermission && (it.uri == uri || uri.toString().startsWith("${it.uri}/document/"))
+    }
 
     /** Written under a temporary name and renamed, so a half-written file is never referenced. */
     private suspend fun copy(source: Uri, info: ImageInfo): StoredImage {
@@ -239,6 +244,7 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
         val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(info.mimeType) ?: "img"
         val target = File(directory, "${UUID.randomUUID()}.$extension")
         val temporary = File(directory, "${target.name}.tmp")
+        val digest = MessageDigest.getInstance("SHA-256")
         try {
             open(source).use { input ->
                 temporary.outputStream().use { output ->
@@ -247,10 +253,13 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
                         coroutineContext.ensureActive()
                         val count = input.read(buffer)
                         if (count < 0) break
+                        digest.update(buffer, 0, count)
                         output.write(buffer, 0, count)
                     }
                 }
             }
+            // A source that ended early or changed since it was inspected must not be recorded as imported.
+            if (digest.digest().joinToString("") { "%02x".format(it) } != info.contentHash) throw IOException("incomplete copy")
             if (!temporary.renameTo(target)) throw IOException("rename failed")
         } catch (e: IOException) {
             val full = (e.cause as? ErrnoException)?.errno == OsConstants.ENOSPC || directory.usableSpace < info.fileSize
@@ -261,6 +270,70 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
             temporary.delete()
         }
         return StoredImage(Uri.fromFile(target).toString(), STORAGE_COPY)
+    }
+
+    override suspend fun prepare(uri: String): Prepared = withContext(Dispatchers.IO) {
+        val source = Uri.parse(uri)
+        var name: String? = null
+        var size = -1L
+        try {
+            if (source.scheme == "file") {
+                name = File(source.path.orEmpty()).name
+            } else {
+                resolver.query(source, null, null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        fun column(key: String) = cursor.getColumnIndex(key).takeIf { it >= 0 && !cursor.isNull(it) }
+                        column(OpenableColumns.DISPLAY_NAME)?.let { name = cursor.getString(it) }
+                        column(OpenableColumns.SIZE)?.let { size = cursor.getLong(it) }
+                    }
+                }
+            }
+            if (persistGrant(source)) Prepared(null, name) else Prepared(stage(source, size), name)
+        } catch (e: SecurityException) {
+            throw ImageStoreException(ImportError.INACCESSIBLE, name, e)
+        } catch (e: IOException) {
+            val full = (e.cause as? ErrnoException)?.errno == OsConstants.ENOSPC || context.filesDir.usableSpace < size
+            throw ImageStoreException(if (full) ImportError.NO_SPACE else ImportError.INACCESSIBLE, name, e)
+        } catch (e: IllegalArgumentException) {
+            throw ImageStoreException(ImportError.INACCESSIBLE, name, e)
+        }
+    }
+
+    /** Written under a temporary name and renamed, like [copy]. */
+    private suspend fun stage(source: Uri, expectedSize: Long): String {
+        val directory = stagingDir.apply { mkdirs() }
+        val target = File(directory, UUID.randomUUID().toString())
+        val temporary = File(directory, "${target.name}.tmp")
+        try {
+            var written = 0L
+            open(source).use { input ->
+                temporary.outputStream().use { output ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        coroutineContext.ensureActive()
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        output.write(buffer, 0, count)
+                        written += count
+                    }
+                }
+            }
+            if (expectedSize > 0 && written != expectedSize) throw IOException("incomplete copy")
+            if (!temporary.renameTo(target)) throw IOException("rename failed")
+        } finally {
+            temporary.delete()
+        }
+        return Uri.fromFile(target).toString()
+    }
+
+    override suspend fun deleteStaged(uri: String): Unit = withContext(Dispatchers.IO) {
+        val file = File(Uri.parse(uri).path ?: return@withContext).canonicalFile
+        if (file.parentFile == stagingDir.canonicalFile) file.delete()
+    }
+
+    override suspend fun removeStaged(knownUris: Set<String>): Unit = withContext(Dispatchers.IO) {
+        val known = knownUris.mapNotNull { Uri.parse(it).lastPathSegment }.toSet()
+        stagingDir.listFiles()?.filter { it.name !in known }?.forEach { it.delete() }
     }
 
     override suspend fun isDurable(uri: String, storageType: String): Boolean = withContext(Dispatchers.IO) {

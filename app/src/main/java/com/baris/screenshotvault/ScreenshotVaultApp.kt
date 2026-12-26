@@ -16,6 +16,9 @@ class ScreenshotVaultApp : Application() {
 
     @Inject lateinit var categorizer: Categorizer
 
+    /** Created at start so that an unfinished import is picked up again. */
+    @Inject lateinit var importManager: com.baris.screenshotvault.data.importing.ImportManager
+
     override fun onCreate() {
         super.onCreate()
         // Reads screenshots from earlier versions and anything interrupted by the last shutdown.
