@@ -99,6 +99,16 @@ private fun tagLabel(tag: ImageTag): String {
     tag.customName?.let { return it }
     val key = tag.key.orEmpty()
     val resource = when (key) {
+        "visual_food" -> R.string.tag_visual_food
+        "visual_selfie" -> R.string.tag_visual_selfie
+        "visual_person" -> R.string.tag_visual_person
+        "visual_cat" -> R.string.tag_visual_cat
+        "visual_dog" -> R.string.tag_visual_dog
+        "visual_pet" -> R.string.tag_visual_pet
+        "visual_animal" -> R.string.tag_visual_animal
+        "visual_landscape" -> R.string.tag_visual_landscape
+        "visual_plant" -> R.string.tag_visual_plant
+        "visual_document" -> R.string.tag_visual_document
         "has_link" -> R.string.tag_has_link
         "has_email" -> R.string.tag_has_email
         "has_iban" -> R.string.tag_has_iban

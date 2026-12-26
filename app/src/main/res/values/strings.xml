@@ -255,4 +255,17 @@
     <string name="tag_has_phone">Phone number</string>
     <string name="tag_has_amount">Amount</string>
     <string name="tag_has_date">Date</string>
+    <string name="tag_visual_food">Food</string>
+    <string name="tag_visual_selfie">Selfie</string>
+    <string name="tag_visual_person">People</string>
+    <string name="tag_visual_cat">Cat</string>
+    <string name="tag_visual_dog">Dog</string>
+    <string name="tag_visual_pet">Pet</string>
+    <string name="tag_visual_animal">Animal</string>
+    <string name="tag_visual_landscape">Landscape</string>
+    <string name="tag_visual_plant">Plant</string>
+    <string name="tag_visual_document">Paper or receipt</string>
+    <string name="visual_title">Picture analysis</string>
+    <string name="visual_switch">Recognise what pictures show, on this device</string>
+    <string name="visual_progress">Analysed: %1$d of %2$d. Failed: %3$d</string>
 </resources>

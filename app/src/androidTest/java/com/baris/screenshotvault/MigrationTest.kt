@@ -9,6 +9,7 @@ import com.baris.screenshotvault.core.database.MIGRATION_1_2
 import com.baris.screenshotvault.core.database.MIGRATION_2_3
 import com.baris.screenshotvault.core.database.MIGRATION_3_4
 import com.baris.screenshotvault.core.database.MIGRATION_4_5
+import com.baris.screenshotvault.core.database.MIGRATION_5_6
 import com.baris.screenshotvault.core.database.VaultDatabase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -58,7 +59,7 @@ class MigrationTest {
         // Room validates the migrated tables against the current entities on first use.
         val database = Room.databaseBuilder<VaultDatabase>(context, "migration-test.db")
             .setDriver(BundledSQLiteDriver())
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
             .build()
         val row = database.screenshotDao().observeAll(favoritesOnly = false, newestFirst = true).first().single()
         assertEquals("content://old/1", row.uri)

@@ -8,6 +8,9 @@ import com.baris.screenshotvault.core.database.QueuedImage
 import com.baris.screenshotvault.core.database.ScreenshotDao
 import com.baris.screenshotvault.core.database.ScreenshotEntity
 import com.baris.screenshotvault.core.database.TagOnImage
+import com.baris.screenshotvault.core.database.SearchMeta
+import com.baris.screenshotvault.core.database.VisualCounts
+import com.baris.screenshotvault.core.database.VisualResult
 import com.baris.screenshotvault.core.database.TagEntity
 import com.baris.screenshotvault.core.database.ScreenshotTagEntity
 import com.baris.screenshotvault.domain.model.ContentFormat
@@ -40,6 +43,25 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
 class FakeDao : ScreenshotDao {
+    // Visual analysis is covered against the real database; here it is simply absent.
+    override suspend fun visualQueue(version: Int, maxAttempts: Int, limit: Int) = emptyList<Long>()
+    override suspend fun untriedVisualCount(version: Int) = 0
+    override suspend fun claimVisual(id: Long, version: Int) = Unit
+    override suspend fun releaseVisual(id: Long) = Unit
+    override suspend fun failVisual(id: Long) = Unit
+    override suspend fun forgetVisual(id: Long) = Unit
+    override suspend fun visualResult(id: Long): VisualResult? = null
+    override suspend fun finishVisual(id: Long, version: Int, subcategoryId: Long?, confidence: Float?) = Unit
+    override suspend fun deleteVisualTags(screenshotId: Long) = Unit
+    override fun observeVisualCounts(version: Int) = rows.map { VisualCounts(it.size, 0, 0) }
+    override fun searchIds(match: String) = search(match, Int.MAX_VALUE).map { found -> found.map { it.id } }
+    override fun observeSearchMeta() = rows.map { list ->
+        list.map {
+            SearchMeta(it.id, it.categoryId, it.subcategoryId, it.categoryIsManual, it.contentFormat, it.dateAdded, null, null)
+        }
+    }
+    override suspend fun findByIds(ids: List<Long>) = rows.value.filter { it.id in ids }
+
     val rows = MutableStateFlow<List<ScreenshotEntity>>(emptyList())
     var failInsert = false
     private var nextId = 1L
@@ -81,7 +103,7 @@ class FakeDao : ScreenshotDao {
         rows.value.find { it.uri == uri || it.contentHash == hash }
     override suspend fun allUris() = rows.value.map { it.uri }
 
-    override suspend fun relink(id: Long, uri: String, storageType: String) =
+    override suspend fun relinkRow(id: Long, uri: String, storageType: String) =
         update(id) { it.copy(uri = uri, storageType = storageType, classifierVersion = 0) }
 
     override suspend fun setFavorite(id: Long, favorite: Boolean) = update(id) { it.copy(isFavorite = favorite) }

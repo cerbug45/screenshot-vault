@@ -9,6 +9,7 @@ import com.baris.screenshotvault.core.database.MIGRATION_1_2
 import com.baris.screenshotvault.core.database.MIGRATION_2_3
 import com.baris.screenshotvault.core.database.MIGRATION_3_4
 import com.baris.screenshotvault.core.database.MIGRATION_4_5
+import com.baris.screenshotvault.core.database.MIGRATION_5_6
 import com.baris.screenshotvault.core.database.VaultDatabase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -62,7 +63,7 @@ class Migration34Test {
         // Opening validates the migrated schema against the entities.
         val database = Room.databaseBuilder<VaultDatabase>(context, name)
             .setDriver(BundledSQLiteDriver())
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
             .build()
         try {
             val found = database.screenshotDao().search("\"kedi\"", 10).first().single()

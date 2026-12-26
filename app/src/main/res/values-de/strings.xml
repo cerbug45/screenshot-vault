@@ -256,4 +256,17 @@
     <string name="tag_has_phone">Telefonnummer</string>
     <string name="tag_has_amount">Betrag</string>
     <string name="tag_has_date">Datum</string>
+    <string name="tag_visual_food">Essen</string>
+    <string name="tag_visual_selfie">Selfie</string>
+    <string name="tag_visual_person">Menschen</string>
+    <string name="tag_visual_cat">Katze</string>
+    <string name="tag_visual_dog">Hund</string>
+    <string name="tag_visual_pet">Haustier</string>
+    <string name="tag_visual_animal">Tier</string>
+    <string name="tag_visual_landscape">Landschaft</string>
+    <string name="tag_visual_plant">Pflanze</string>
+    <string name="tag_visual_document">Papier oder Beleg</string>
+    <string name="visual_title">Bildanalyse</string>
+    <string name="visual_switch">Bildinhalte auf diesem Gerät erkennen</string>
+    <string name="visual_progress">Analysiert: %1$d von %2$d. Fehlgeschlagen: %3$d</string>
 </resources>

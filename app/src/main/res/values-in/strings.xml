@@ -249,4 +249,17 @@
     <string name="tag_has_phone">Nomor telepon</string>
     <string name="tag_has_amount">Jumlah</string>
     <string name="tag_has_date">Tanggal</string>
+    <string name="tag_visual_food">Makanan</string>
+    <string name="tag_visual_selfie">Swafoto</string>
+    <string name="tag_visual_person">Orang</string>
+    <string name="tag_visual_cat">Kucing</string>
+    <string name="tag_visual_dog">Anjing</string>
+    <string name="tag_visual_pet">Hewan peliharaan</string>
+    <string name="tag_visual_animal">Hewan</string>
+    <string name="tag_visual_landscape">Pemandangan</string>
+    <string name="tag_visual_plant">Tanaman</string>
+    <string name="tag_visual_document">Kertas atau struk</string>
+    <string name="visual_title">Analisis gambar</string>
+    <string name="visual_switch">Kenali isi gambar di perangkat ini</string>
+    <string name="visual_progress">Dianalisis: %1$d dari %2$d. Gagal: %3$d</string>
 </resources>

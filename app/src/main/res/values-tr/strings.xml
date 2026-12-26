@@ -255,4 +255,17 @@
     <string name="tag_has_phone">Telefon numarası</string>
     <string name="tag_has_amount">Tutar</string>
     <string name="tag_has_date">Tarih</string>
+    <string name="tag_visual_food">Yemek</string>
+    <string name="tag_visual_selfie">Selfie</string>
+    <string name="tag_visual_person">İnsan</string>
+    <string name="tag_visual_cat">Kedi</string>
+    <string name="tag_visual_dog">Köpek</string>
+    <string name="tag_visual_pet">Evcil hayvan</string>
+    <string name="tag_visual_animal">Hayvan</string>
+    <string name="tag_visual_landscape">Manzara</string>
+    <string name="tag_visual_plant">Bitki</string>
+    <string name="tag_visual_document">Kâğıt veya fiş</string>
+    <string name="visual_title">Görsel analiz</string>
+    <string name="visual_switch">Görsellerde ne olduğunu bu cihazda tanı</string>
+    <string name="visual_progress">Analiz edilen: %1$d / %2$d. Başarısız: %3$d</string>
 </resources>

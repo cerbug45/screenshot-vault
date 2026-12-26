@@ -11,6 +11,7 @@ import com.baris.screenshotvault.core.database.STORAGE_COPY
 import com.baris.screenshotvault.core.database.ScreenshotDao
 import com.baris.screenshotvault.core.database.ScreenshotEntity
 import com.baris.screenshotvault.core.text.SearchText
+import com.baris.screenshotvault.core.text.SmartSearch
 import com.baris.screenshotvault.data.image.ImageInfo
 import com.baris.screenshotvault.data.image.ImageStore
 import com.baris.screenshotvault.data.image.ImageStoreException
@@ -27,6 +28,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
@@ -71,7 +73,18 @@ class DefaultScreenshotRepository @Inject constructor(
 
     override fun search(query: String, limit: Int): Flow<List<Screenshot>> {
         val match = SearchText.matchQuery(query) ?: return flowOf(emptyList())
-        return dao.search(match, limit).map { rows -> rows.map { it.toModel() } }.distinctUntilChanged()
+        val parsed = SmartSearch.parse(query)
+        val rest = parsed.rest.takeIf { parsed.understood }?.let { SearchText.matchQuery(it.joinToString(" ")) }
+        return combine(
+            dao.searchIds(match),
+            if (rest == null) flowOf(emptyList()) else dao.searchIds(rest),
+            dao.observeSearchMeta(),
+        ) { textHits, restHits, images -> SmartSearch.rank(parsed, images, textHits, restHits).take(limit) }
+            .map { ids ->
+                val rows = if (ids.isEmpty()) emptyMap() else dao.findByIds(ids).associateBy { it.id }
+                ids.mapNotNull { rows[it]?.toModel() }
+            }
+            .distinctUntilChanged()
     }
 
     override fun observeOcrProgress(): Flow<OcrProgress> =

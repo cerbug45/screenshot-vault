@@ -10,6 +10,7 @@ import com.baris.screenshotvault.core.database.MIGRATION_1_2
 import com.baris.screenshotvault.core.database.MIGRATION_2_3
 import com.baris.screenshotvault.core.database.MIGRATION_3_4
 import com.baris.screenshotvault.core.database.MIGRATION_4_5
+import com.baris.screenshotvault.core.database.MIGRATION_5_6
 import com.baris.screenshotvault.core.database.VaultDatabase
 import com.baris.screenshotvault.domain.model.ContentFormat
 import kotlinx.coroutines.flow.first
@@ -121,7 +122,7 @@ class Migration45Test {
 
     private fun open(name: String) = Room.databaseBuilder<VaultDatabase>(context, name)
         .setDriver(BundledSQLiteDriver())
-        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
         .build()
 
     private fun SQLiteConnection.strings(sql: String): List<String> = prepare(sql).use { statement ->

@@ -263,4 +263,17 @@
     <string name="tag_has_phone">Número de teléfono</string>
     <string name="tag_has_amount">Importe</string>
     <string name="tag_has_date">Fecha</string>
+    <string name="tag_visual_food">Comida</string>
+    <string name="tag_visual_selfie">Selfi</string>
+    <string name="tag_visual_person">Personas</string>
+    <string name="tag_visual_cat">Gato</string>
+    <string name="tag_visual_dog">Perro</string>
+    <string name="tag_visual_pet">Mascota</string>
+    <string name="tag_visual_animal">Animal</string>
+    <string name="tag_visual_landscape">Paisaje</string>
+    <string name="tag_visual_plant">Planta</string>
+    <string name="tag_visual_document">Papel o recibo</string>
+    <string name="visual_title">Análisis de imágenes</string>
+    <string name="visual_switch">Reconocer el contenido de las imágenes en este dispositivo</string>
+    <string name="visual_progress">Analizadas: %1$d de %2$d. Con error: %3$d</string>
 </resources>
