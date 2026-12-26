@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.feature.gallery
 
+import com.baris.screenshotvault.domain.model.Category
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -16,7 +17,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 
-data class GalleryOptions(val favoritesOnly: Boolean = false, val sort: SortOrder = SortOrder.NEWEST)
+data class GalleryOptions(
+    val favoritesOnly: Boolean = false,
+    val sort: SortOrder = SortOrder.NEWEST,
+    val category: Category? = null,
+)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -27,19 +32,26 @@ class GalleryViewModel @Inject constructor(
 ) : ViewModel() {
     private val favoritesOnly = saved.getStateFlow("favoritesOnly", false)
     private val oldestFirst = saved.getStateFlow("oldestFirst", false)
+    private val categoryKey = saved.getStateFlow<String?>("category", null)
     private val attempt = MutableStateFlow(0)
 
-    val options: StateFlow<GalleryOptions> = combine(favoritesOnly, oldestFirst, ::toOptions)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, toOptions(favoritesOnly.value, oldestFirst.value))
+    val options: StateFlow<GalleryOptions> = combine(favoritesOnly, oldestFirst, categoryKey, ::toOptions)
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            toOptions(favoritesOnly.value, oldestFirst.value, categoryKey.value),
+        )
 
     val grid: StateFlow<GridState> = combine(options, attempt) { options, _ -> options }
-        .flatMapLatest { repository.observe(it.favoritesOnly, it.sort).asGridState() }
+        .flatMapLatest { repository.observe(it.favoritesOnly, it.sort, it.category).asGridState() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GridState.Loading)
 
     val importState = importManager.state
 
-    private fun toOptions(favorites: Boolean, oldest: Boolean) =
-        GalleryOptions(favorites, if (oldest) SortOrder.OLDEST else SortOrder.NEWEST)
+    private fun toOptions(favorites: Boolean, oldest: Boolean, category: String?) =
+        GalleryOptions(favorites, if (oldest) SortOrder.OLDEST else SortOrder.NEWEST, Category.fromKey(category))
+
+    fun showCategory(category: Category?) { saved["category"] = category?.key }
 
     fun showFavoritesOnly(value: Boolean) { saved["favoritesOnly"] = value }
     fun toggleSort() { saved["oldestFirst"] = !oldestFirst.value }

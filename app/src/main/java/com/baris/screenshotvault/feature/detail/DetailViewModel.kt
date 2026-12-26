@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.feature.detail
 
+import com.baris.screenshotvault.domain.model.Category
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -44,6 +45,10 @@ class DetailViewModel @Inject constructor(
     fun setFavorite(favorite: Boolean) = run { repository.setFavorite(id, favorite) }
 
     fun retryOcr() = run { repository.retryOcr(id) }
+
+    fun setCategory(category: Category) = run { repository.setCategory(id, category) }
+
+    fun recalculateCategory() = run { repository.recalculateCategory(id) }
 
     fun delete() = run {
         repository.delete(id)

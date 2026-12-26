@@ -71,4 +71,22 @@
         <item quantity="one">%1$d görüntü okunamadı</item>
         <item quantity="other">%1$d görüntü okunamadı</item>
     </plurals>
+    <string name="categories">Kategoriler</string>
+    <string name="all_categories">Tüm kategoriler</string>
+    <string name="empty_category">Bu kategoride ekran görüntüsü yok.</string>
+    <string name="category_title">Kategori</string>
+    <string name="category_waiting">Yazı okunduktan sonra kategori atanır.</string>
+    <string name="category_manual">Siz seçtiniz</string>
+    <string name="category_automatic">Otomatik atandı</string>
+    <string name="category_change">Kategoriyi değiştir</string>
+    <string name="category_recalculate">Otomatik yeniden hesapla</string>
+    <string name="category_shopping">Alışveriş</string>
+    <string name="category_receipts">Fişler ve faturalar</string>
+    <string name="category_travel">Seyahat</string>
+    <string name="category_food">Yemek ve tarifler</string>
+    <string name="category_social">Sosyal medya</string>
+    <string name="category_work_education">İş ve eğitim</string>
+    <string name="category_documents">Belgeler</string>
+    <string name="category_technology">Teknoloji</string>
+    <string name="category_other">Diğer</string>
 </resources>

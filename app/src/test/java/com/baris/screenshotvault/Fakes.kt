@@ -1,5 +1,7 @@
 package com.baris.screenshotvault
 
+import com.baris.screenshotvault.core.database.CategoryCount
+import com.baris.screenshotvault.core.database.TextToCategorize
 import com.baris.screenshotvault.core.database.OcrCounts
 import com.baris.screenshotvault.core.database.STORAGE_REFERENCE
 import com.baris.screenshotvault.core.database.ScreenshotDao
@@ -32,9 +34,11 @@ class FakeDao : ScreenshotDao {
     override fun observeCount() = rows.map { it.size }
     override fun observeFavoriteCount() = rows.map { list -> list.count { it.isFavorite } }
 
-    override fun observeAll(favoritesOnly: Boolean, newestFirst: Boolean): Flow<List<ScreenshotEntity>> =
+    override fun observeAll(favoritesOnly: Boolean, newestFirst: Boolean, categoryId: Long): Flow<List<ScreenshotEntity>> =
         rows.map { list ->
-            val filtered = list.filter { !favoritesOnly || it.isFavorite }.sortedBy { it.id }
+            val filtered = list.filter { !favoritesOnly || it.isFavorite }
+                .filter { categoryId == 0L || it.categoryId == categoryId }
+                .sortedBy { it.id }
             if (newestFirst) filtered.reversed() else filtered
         }
 
@@ -111,6 +115,32 @@ class FakeDao : ScreenshotDao {
 
     override fun observeOcrCounts() = rows.map { list ->
         OcrCounts(list.size, list.count { it.ocrStatus == "COMPLETED" }, list.count { it.ocrStatus == "FAILED" })
+    }
+
+    val categories = mutableMapOf<Long, String>()
+    var automaticWrites = 0
+
+    override suspend fun insertCategory(id: Long, key: String) {
+        categories.putIfAbsent(id, key)
+    }
+
+    override fun observeUncategorized(limit: Int): Flow<List<TextToCategorize>> = rows.map { list ->
+        list.filter { it.ocrStatus == "COMPLETED" && it.categoryId == null && !it.categoryIsManual }
+            .take(limit).map { TextToCategorize(it.id, it.extractedText) }
+    }
+
+    override suspend fun setAutomaticCategory(id: Long, categoryId: Long) {
+        automaticWrites++
+        update(id) {
+            if (it.categoryIsManual || it.ocrStatus != "COMPLETED") it else it.copy(categoryId = categoryId)
+        }
+    }
+
+    override suspend fun writeCategory(id: Long, categoryId: Long?, manual: Boolean) =
+        update(id) { it.copy(categoryId = categoryId, categoryIsManual = manual) }
+
+    override fun observeCategoryCounts(): Flow<List<CategoryCount>> = rows.map { list ->
+        list.mapNotNull { it.categoryId }.groupingBy { it }.eachCount().map { CategoryCount(it.key, it.value) }
     }
 
     private fun update(id: Long, change: (ScreenshotEntity) -> ScreenshotEntity) {

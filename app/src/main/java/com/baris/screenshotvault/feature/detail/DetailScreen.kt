@@ -1,5 +1,7 @@
 package com.baris.screenshotvault.feature.detail
 
+import com.baris.screenshotvault.feature.category.CategorySection
+import com.baris.screenshotvault.domain.model.Category
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -77,6 +79,8 @@ fun DetailRoute(onBack: () -> Unit, viewModel: DetailViewModel = hiltViewModel()
                 onFavorite = { viewModel.setFavorite(!current.screenshot.isFavorite) },
                 onDelete = { confirmDelete = true },
                 onRetryOcr = viewModel::retryOcr,
+                onCategory = viewModel::setCategory,
+                onRecalculate = viewModel::recalculateCategory,
             )
         }
     }
@@ -105,6 +109,8 @@ private fun Detail(
     onFavorite: () -> Unit,
     onDelete: () -> Unit,
     onRetryOcr: () -> Unit,
+    onCategory: (Category) -> Unit,
+    onRecalculate: () -> Unit,
 ) {
     val context = LocalContext.current
     var unavailable by remember(item.uri) { mutableStateOf(false) }
@@ -148,6 +154,7 @@ private fun Detail(
             }
         }
         if (failed) Text(stringResource(R.string.error_unknown), color = MaterialTheme.colorScheme.error)
+        CategorySection(item, onCategory, onRecalculate)
         RecognizedText(item, onRetryOcr)
     }
 }

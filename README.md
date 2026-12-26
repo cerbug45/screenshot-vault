@@ -1,6 +1,6 @@
 # Screenshot Vault
 
-Durum: Faz 3B (çevrimdışı OCR ve arama) tamamlandı.
+Durum: Faz 3B tamamlandı; Faz 3C (kategoriler) onay öncesi.
 
 Uygulamada şu an olanlar: çoklu görüntü içe aktarma, galeri ızgarası (tümü/favoriler, yeni/eski sıralama), detay ekranı, favori ve kaldırma, Favoriler sekmesi, açık/koyu tema, İngilizce ve Türkçe arayüz, ekran görüntülerinin içindeki yazıda arama.
 
@@ -20,6 +20,14 @@ Uygulamada şu an olanlar: çoklu görüntü içe aktarma, galeri ızgarası (t�
 - İçe aktarılan görüntü `PENDING` olur; tek bir WorkManager zinciri görüntüleri sırayla işler (`PROCESSING`, `COMPLETED`, `FAILED`). Pil düşükken bekler.
 - Faz 3A'da eklenen görüntüler yeniden eklenmeden kuyruğa girer.
 - Arama SQLite FTS5 kullanır. Özgün metin değiştirilmez; indekse normalleştirilmiş bir kopya yazılır (Türkçe I/İ/ı/i aynı sayılır, Çince ve Japonca karakter karakter aranır).
+
+## Kategoriler (Faz 3C)
+
+- Dokuz kategori: Alışveriş, Fişler ve faturalar, Seyahat, Yemek ve tarifler, Sosyal medya, İş ve eğitim, Belgeler, Teknoloji, Diğer.
+- Okunan yazıdaki Türkçe ve İngilizce anahtar sözcüklerle, cihazda ve her zaman aynı sonucu verecek şekilde puanlanır (`CategoryClassifier`). Güçlü ifade 3, orta 2, zayıf 1 puan; her terim bir kez sayılır. En az 3 puan yoksa "Diğer". Eşitlikte kuralların sırası geçerlidir (önce Fişler).
+- Yazısı okunmamış görüntüye kategori atanmaz. Elle seçilen kategori otomatik olarak değiştirilmez; detay ekranından yeniden hesaplatılabilir.
+- Veritabanı şeması değişmedi (sürüm 3): var olan `category` tablosu sabit kimliklerle doldurulur, `categoryId` ve `categoryIsManual` kullanılır. Eski kayıtlar açılışta kategorilenir.
+- Sınırlar: anahtar sözcük eşleştirmesi yanılabilir; yalnız Türkçe ve İngilizce; OCR hataları sonucu etkiler. Kurallar ileride değişirse önceden atanmış kategoriler kendiliğinden yeniden hesaplanmaz.
 
 ## Gereksinimler
 
@@ -79,7 +87,6 @@ Farklı anahtarla imzalanmış bir sürüm, kurulu olanın üzerine güncellenem
 - İçe aktarma sırasında sistem uygulamayı kapatırsa kalan görüntüler yeniden seçilmelidir (açılışta uyarı gösterilir).
 - Sistem seçicisi otomatik testlerde sürülmez; iptal, çoklu seçim ve yeniden başlatma sonrası erişim gerçek cihazda elle denenir (Faz 3a'da geçti).
 - Sıralama içe aktarma tarihine göredir.
-- `categoryId` sütunu vardır ama kategori arayüzü yoktur.
 
 ## Kontrol listesi
 
@@ -94,7 +101,7 @@ Farklı anahtarla imzalanmış bir sürüm, kurulu olanın üzerine güncellenem
   - [x] Gerçek cihaz: çevrimdışı OCR (kullanıcı bildirimi, debug sürümü)
   - [ ] Gerçek cihaz: release sürümü denemesi
   - [x] Onay
-- [ ] Faz 3c: kategoriler
+- [ ] Faz 3c: kategoriler (geliştiriliyor; CI ve onay bekliyor)
 - [ ] Faz 4: tanıtım, ayarlar, 7 dil (şimdi EN ve TR), dışa/içe aktarma, AdMob, UMP
 - [ ] Faz 5: test, erişilebilirlik, performans
 - [ ] Faz 6: imzalama, gizlilik politikası, mağaza metni, AAB

@@ -1,5 +1,8 @@
 package com.baris.screenshotvault.feature.gallery
 
+import com.baris.screenshotvault.feature.category.label
+import com.baris.screenshotvault.domain.model.Category
+import androidx.compose.material3.AssistChip
 import android.content.ActivityNotFoundException
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -39,7 +42,7 @@ import com.baris.screenshotvault.domain.model.ImportError
 import com.baris.screenshotvault.domain.model.SortOrder
 
 @Composable
-fun GalleryRoute(onOpen: (Long) -> Unit, viewModel: GalleryViewModel = hiltViewModel()) {
+fun GalleryRoute(onOpen: (Long) -> Unit, onCategories: () -> Unit, viewModel: GalleryViewModel = hiltViewModel()) {
     val grid by viewModel.grid.collectAsStateWithLifecycle()
     val options by viewModel.options.collectAsStateWithLifecycle()
     val importState by viewModel.importState.collectAsStateWithLifecycle()
@@ -78,10 +81,32 @@ fun GalleryRoute(onOpen: (Long) -> Unit, viewModel: GalleryViewModel = hiltViewM
                     },
                 )
             }
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                AssistChip(onClick = onCategories, label = { Text(stringResource(R.string.categories)) })
+                FilterChip(
+                    selected = options.category == null,
+                    onClick = { viewModel.showCategory(null) },
+                    label = { Text(stringResource(R.string.all_categories)) },
+                )
+                Category.entries.forEach { category ->
+                    FilterChip(
+                        selected = options.category == category,
+                        onClick = { viewModel.showCategory(category) },
+                        label = { Text(stringResource(category.label)) },
+                    )
+                }
+            }
             ImportBanner(importState, viewModel::dismissImport)
             GridStateContent(
                 grid,
-                emptyMessage = if (options.favoritesOnly) R.string.empty_favorites else R.string.empty_gallery,
+                emptyMessage = when {
+                    options.category != null -> R.string.empty_category
+                    options.favoritesOnly -> R.string.empty_favorites
+                    else -> R.string.empty_gallery
+                },
                 onRetry = viewModel::retry,
                 onOpen = onOpen,
             )

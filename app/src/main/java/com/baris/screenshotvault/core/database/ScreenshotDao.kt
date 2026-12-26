@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.core.database
 
+import com.baris.screenshotvault.domain.model.Category
 import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.Query
@@ -23,11 +24,38 @@ interface ScreenshotDao {
         "SELECT id, uri, sourceId, displayName, mimeType, fileSize, width, height, dateAdded, dateModified, " +
             "indexedAt, '' AS extractedText, categoryId, categoryIsManual, isFavorite, ocrStatus, ocrError, " +
             "contentHash, storageType, ocrAttempts " +
-            "FROM screenshot WHERE (:favoritesOnly = 0 OR isFavorite = 1) ORDER BY " +
+            "FROM screenshot WHERE (:favoritesOnly = 0 OR isFavorite = 1) " +
+            "AND (:categoryId = 0 OR categoryId = :categoryId) ORDER BY " +
             "CASE WHEN :newestFirst = 1 THEN dateAdded END DESC, CASE WHEN :newestFirst = 0 THEN dateAdded END ASC, " +
             "CASE WHEN :newestFirst = 1 THEN id END DESC, CASE WHEN :newestFirst = 0 THEN id END ASC",
     )
-    fun observeAll(favoritesOnly: Boolean, newestFirst: Boolean): Flow<List<ScreenshotEntity>>
+    fun observeAll(favoritesOnly: Boolean, newestFirst: Boolean, categoryId: Long = 0): Flow<List<ScreenshotEntity>>
+
+    // Categories. The rows use fixed ids, so inserting them again changes nothing.
+
+    @Query("INSERT OR IGNORE INTO category (id, `key`, customName, color, isCustom) VALUES (:id, :key, NULL, 0, 0)")
+    suspend fun insertCategory(id: Long, key: String)
+
+    @Transaction
+    suspend fun ensureCategories() {
+        Category.entries.forEach { insertCategory(it.id, it.key) }
+    }
+
+    @Query(
+        "SELECT id, extractedText FROM screenshot " +
+            "WHERE ocrStatus = 'COMPLETED' AND categoryId IS NULL AND categoryIsManual = 0 ORDER BY id DESC LIMIT :limit",
+    )
+    fun observeUncategorized(limit: Int): Flow<List<TextToCategorize>>
+
+    /** Never replaces a choice made by the user, even one made while the text was being classified. */
+    @Query("UPDATE screenshot SET categoryId = :categoryId WHERE id = :id AND categoryIsManual = 0 AND ocrStatus = 'COMPLETED'")
+    suspend fun setAutomaticCategory(id: Long, categoryId: Long)
+
+    @Query("UPDATE screenshot SET categoryId = :categoryId, categoryIsManual = :manual WHERE id = :id")
+    suspend fun writeCategory(id: Long, categoryId: Long?, manual: Boolean)
+
+    @Query("SELECT categoryId, COUNT(*) AS count FROM screenshot WHERE categoryId IS NOT NULL GROUP BY categoryId")
+    fun observeCategoryCounts(): Flow<List<CategoryCount>>
 
     @Query("SELECT * FROM screenshot WHERE id = :id")
     fun observeById(id: Long): Flow<ScreenshotEntity?>
@@ -128,3 +156,7 @@ interface ScreenshotDao {
 }
 
 data class OcrCounts(val total: Int, val completed: Int, val failed: Int)
+
+data class TextToCategorize(val id: Long, val extractedText: String)
+
+data class CategoryCount(val categoryId: Long, val count: Int)

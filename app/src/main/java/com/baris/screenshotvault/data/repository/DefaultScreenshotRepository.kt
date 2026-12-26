@@ -1,5 +1,8 @@
 package com.baris.screenshotvault.data.repository
 
+import kotlinx.coroutines.Dispatchers
+import com.baris.screenshotvault.core.category.CategoryClassifier
+import com.baris.screenshotvault.domain.model.Category
 import com.baris.screenshotvault.core.database.ScreenshotDao
 import com.baris.screenshotvault.core.database.ScreenshotEntity
 import com.baris.screenshotvault.core.text.SearchText
@@ -33,8 +36,8 @@ class DefaultScreenshotRepository @Inject constructor(
     // Serialises check-then-write, so parallel imports cannot create duplicates or be cleaned up as orphans.
     private val writes = Mutex()
 
-    override fun observe(favoritesOnly: Boolean, sort: SortOrder): Flow<List<Screenshot>> =
-        dao.observeAll(favoritesOnly, sort == SortOrder.NEWEST).map { rows -> rows.map { it.toModel() } }
+    override fun observe(favoritesOnly: Boolean, sort: SortOrder, category: Category?): Flow<List<Screenshot>> =
+        dao.observeAll(favoritesOnly, sort == SortOrder.NEWEST, category?.id ?: 0).map { rows -> rows.map { it.toModel() } }
             .distinctUntilChanged()
 
     override fun observeById(id: Long): Flow<Screenshot?> = dao.observeById(id).map { it?.toModel() }
@@ -109,6 +112,26 @@ class DefaultScreenshotRepository @Inject constructor(
         ImportResult.Failed(ImportError.UNKNOWN, null)
     }
 
+    override fun observeCategoryCounts(): Flow<Map<Category, Int>> = dao.observeCategoryCounts()
+        .map { rows -> rows.mapNotNull { row -> Category.fromId(row.categoryId)?.let { it to row.count } }.toMap() }
+        .distinctUntilChanged()
+
+    override suspend fun setCategory(id: Long, category: Category) {
+        dao.ensureCategories()
+        dao.writeCategory(id, category.id, manual = true)
+    }
+
+    override suspend fun recalculateCategory(id: Long) {
+        val row = dao.findById(id) ?: return
+        val category = if (row.ocrStatus == "COMPLETED") {
+            withContext(Dispatchers.Default) { CategoryClassifier.classify(row.extractedText) }
+        } else {
+            null
+        }
+        dao.ensureCategories()
+        dao.writeCategory(id, category?.id, manual = false)
+    }
+
     override suspend fun setFavorite(id: Long, favorite: Boolean) = dao.setFavorite(id, favorite)
 
     override suspend fun delete(id: Long) = writes.withLock {
@@ -128,5 +151,7 @@ class DefaultScreenshotRepository @Inject constructor(
         ocrStatus = OcrStatus.entries.firstOrNull { it.name == ocrStatus } ?: OcrStatus.PENDING,
         ocrError = ocrError?.let { code -> OcrError.entries.firstOrNull { it.name == code } ?: OcrError.UNKNOWN },
         text = extractedText,
+        category = Category.fromId(categoryId),
+        categoryIsManual = categoryIsManual,
     )
 }
