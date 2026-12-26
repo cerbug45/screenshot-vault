@@ -3,6 +3,7 @@ package com.baris.screenshotvault
 import com.baris.screenshotvault.core.database.CategoryCount
 import com.baris.screenshotvault.core.database.OcrCounts
 import com.baris.screenshotvault.core.database.STORAGE_REFERENCE
+import com.baris.screenshotvault.core.database.QueuedImage
 import com.baris.screenshotvault.core.database.ScreenshotDao
 import com.baris.screenshotvault.core.database.ScreenshotEntity
 import com.baris.screenshotvault.core.database.TagOnImage
@@ -158,7 +159,10 @@ class FakeDao : ScreenshotDao {
     private fun queued(list: List<ScreenshotEntity>, version: Int) =
         list.filter { it.ocrStatus == "COMPLETED" && it.classifierVersion < version }.map { it.id }.sortedDescending()
 
-    override fun observeUnclassified(version: Int): Flow<List<Long>> = rows.map { queued(it, version) }
+    override fun observeUnclassified(version: Int): Flow<List<QueuedImage>> = rows.map { list ->
+        val byId = list.associateBy { it.id }
+        queued(list, version).map { QueuedImage(it, byId.getValue(it).uri) }
+    }
 
     override suspend fun unclassified(version: Int): List<Long> = queued(rows.value, version)
 

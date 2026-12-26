@@ -66,8 +66,8 @@ interface ScreenshotDao {
     }
 
     /** Newest first. Which of them to try now is up to the caller, so that failing ones cannot fill every batch. */
-    @Query("SELECT id FROM screenshot WHERE ocrStatus = 'COMPLETED' AND classifierVersion < :version ORDER BY id DESC")
-    fun observeUnclassified(version: Int): Flow<List<Long>>
+    @Query("SELECT id, uri FROM screenshot WHERE ocrStatus = 'COMPLETED' AND classifierVersion < :version ORDER BY id DESC")
+    fun observeUnclassified(version: Int): Flow<List<QueuedImage>>
 
     @Query("SELECT id FROM screenshot WHERE ocrStatus = 'COMPLETED' AND classifierVersion < :version ORDER BY id DESC")
     suspend fun unclassified(version: Int): List<Long>
@@ -364,6 +364,9 @@ fun interface TransactionBody {
 }
 
 data class OcrCounts(val total: Int, val completed: Int, val failed: Int)
+
+/** The URI is part of the queue so that relinking an image counts as a change. */
+data class QueuedImage(val id: Long, val uri: String)
 
 data class AnalysisResult(
     val categoryId: Long?,
