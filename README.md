@@ -1,6 +1,6 @@
 # Screenshot Vault
 
-Durum: Faz 3B (çevrimdışı OCR ve arama), onay bekliyor.
+Durum: Faz 3B (çevrimdışı OCR ve arama) tamamlandı.
 
 Uygulamada şu an olanlar: çoklu görüntü içe aktarma, galeri ızgarası (tümü/favoriler, yeni/eski sıralama), detay ekranı, favori ve kaldırma, Favoriler sekmesi, açık/koyu tema, İngilizce ve Türkçe arayüz, ekran görüntülerinin içindeki yazıda arama.
 
@@ -88,12 +88,12 @@ Farklı anahtarla imzalanmış bir sürüm, kurulu olanın üzerine güncellenem
   - [ ] Elle kontrol: açık ve koyu tema, gerçek cihaz (kayıtlı sonuç yok)
 - [x] Faz 3a: Photo Picker, galeri, detay, favoriler (onaylandı)
   - [x] Gerçek cihaz: çoklu içe aktarma, uygulama ve cihaz yeniden başlatma sonrası kalıcılık, yinelenen engelleme, favoriler, özgün dosyayı silmeden kaldırma, seçiciyi iptal etme
-- [ ] Faz 3b: OCR kuyruğu, FTS5, arama (onay bekliyor)
+- [x] Faz 3b: OCR kuyruğu, FTS5, arama (tamamlandı)
   - [x] CI: debug ve release derlemesi, lint, birim testleri, API 26/29/36 cihaz testleri (commit `f28895e`)
   - [x] Release APK'da OCR duman testi (yalnız API 36 emülatörü)
   - [x] Gerçek cihaz: çevrimdışı OCR (kullanıcı bildirimi, debug sürümü)
   - [ ] Gerçek cihaz: release sürümü denemesi
-  - [ ] Onay
+  - [x] Onay
 - [ ] Faz 3c: kategoriler
 - [ ] Faz 4: tanıtım, ayarlar, 7 dil (şimdi EN ve TR), dışa/içe aktarma, AdMob, UMP
 - [ ] Faz 5: test, erişilebilirlik, performans
