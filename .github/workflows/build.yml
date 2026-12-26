@@ -11,8 +11,6 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    permissions:
-      contents: write # TEMP diagnostics
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -26,20 +24,6 @@ jobs:
       - run: ./gradlew :app:assembleDebug :app:assembleRelease :app:lintDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest --stacktrace
       - name: APK report
         run: .github/scripts/apk-report.sh
-      - name: TEMP build diagnostics
-        if: always()
-        env:
-          TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p /tmp/diag
-          .github/scripts/apk-report.sh > /tmp/diag/apk.txt 2>&1 || true
-          cp app/schemas/*/3.json /tmp/diag/ || true
-          git fetch -q --depth=1 origin feature/phase-3a-gallery && git worktree add -q /tmp/base FETCH_HEAD \
-            && (cd /tmp/base && chmod +x gradlew && ./gradlew -q :app:assembleDebug :app:assembleRelease \
-              && stat -c '%s %n' app/build/outputs/apk/*/*.apk > /tmp/diag/baseline.txt) || true
-          cd /tmp/diag && git init -q && git add -A
-          git -c user.name=ci -c user.email=ci@invalid commit -qm diag --allow-empty
-          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" HEAD:refs/heads/ci-diag-build
       - name: Unit test counts
         run: grep -ho '<testsuite [^>]*' app/build/test-results/testDebugUnitTest/*.xml | grep -o '\(name\|tests\|failures\|errors\)="[^"]*"' | tr '\n' ' '
       - uses: actions/upload-artifact@v7
@@ -103,7 +87,7 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           mkdir -p /tmp/diag
-          cp /tmp/device.log /tmp/diag/ 2>/dev/null || true
+          cp /tmp/device.log /tmp/smoke.log /tmp/diag/ 2>/dev/null || true
           cp app/build/outputs/androidTest-results/connected/*/*.xml /tmp/diag/ 2>/dev/null || true
           cd /tmp/diag && git init -q && git add -A
           git -c user.name=ci -c user.email=ci@invalid commit -qm diag --allow-empty

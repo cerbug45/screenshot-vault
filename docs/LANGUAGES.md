@@ -33,3 +33,22 @@ screenshot may yield nothing or meaningless Latin letters, and those letters are
 
 Most of the increase is ML Kit's native library, repeated for each ABI (about 8-13 MB per ABI).
 The model files are a few MB in total. An arm64-only package would be much smaller; that was not built or measured.
+
+## Real-device check (reported by the project owner, 2026-12-26)
+Debug build of this phase: OCR worked, including offline. Device model, Android version, the scripts tried and
+processing times were not recorded, so this is not a speed or per-language measurement.
+
+## Emulator benchmark (CI, API 29 x86_64; not a real-device measurement)
+One model at a time, 1080x2340 image, two short lines of 64 px text. Time, with wrong characters / total.
+
+| Model | first run incl. load | 100% | 75% | 50% | 35% |
+| --- | --- | --- | --- | --- | --- |
+| Latin | 7.0 s | 7.7 s, 0/42 | 7.2 s, 1/42 | 7.5 s, 1/42 | 3.0 s, 0/42 |
+| Chinese | 5.4 s | 4.3 s, 1/17 | 3.8 s, 0/17 | 3.8 s, 1/17 | 3.7 s, 1/17 |
+| Japanese | 5.6 s | 5.2 s, 0/23 | 4.8 s, 0/23 | 4.6 s, 0/23 | 3.9 s, 0/23 |
+| Korean | 4.1 s | 3.8 s, 0/11 | 3.4 s, 1/11 | 3.5 s, 1/11 | 2.7 s, 1/11 |
+| Devanagari | 5.4 s | 4.1 s, 0/20 | 4.6 s, 0/20 | 3.4 s, 0/20 | 3.1 s, 0/20 |
+
+Image size was **not** changed in the app: the samples are too small and clean to show that shrinking is safe,
+and Korean and Latin lost a character at some smaller sizes. Loading a model does not look like the main cost
+(first runs are close to later runs); the time comes mostly from running five models one after another.

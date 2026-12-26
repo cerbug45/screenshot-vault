@@ -1,8 +1,8 @@
 # Screenshot Vault
 
-Durum: Faz 3A (galeri ve içe aktarma). Faz 3B başlamadı.
+Durum: Faz 3B (çevrimdışı OCR ve arama), onay bekliyor.
 
-Uygulamada şu an olanlar: çoklu görüntü içe aktarma, galeri ızgarası (tümü/favoriler, yeni/eski sıralama), detay ekranı, favori ve kaldırma, Favoriler sekmesi, açık/koyu tema, İngilizce ve Türkçe. OCR ve arama henüz yoktur.
+Uygulamada şu an olanlar: çoklu görüntü içe aktarma, galeri ızgarası (tümü/favoriler, yeni/eski sıralama), detay ekranı, favori ve kaldırma, Favoriler sekmesi, açık/koyu tema, İngilizce ve Türkçe arayüz, ekran görüntülerinin içindeki yazıda arama.
 
 ## Görüntü saklama stratejisi
 
@@ -12,6 +12,14 @@ Uygulamada şu an olanlar: çoklu görüntü içe aktarma, galeri ızgarası (t�
 - Yinelenenler URI veya SHA-256 ile bulunur. Erişimi kaybolmuş bir görüntü yeniden seçilirse kayıt onarılır; favori korunur.
 - Kaldırma yalnızca kaydı, izni ve varsa uygulamanın kendi kopyasını siler. Kullanıcının özgün dosyası silinmez.
 - Veritabanında bitmap tutulmaz; piksel çözmeden yalnızca boyutlar okunur, Coil ekrandaki boyuta küçültür.
+
+## OCR, arama ve gizlilik
+
+- OCR ve arama tamamen cihazda çalışır. ML Kit modelleri APK içindedir; indirme yapılmaz. Uygulamanın INTERNET izni yoktur.
+- Latin, Çince, Japonca, Korece ve Devanagari okunur. **Arapça ve Kiril (Rusça vb.) okunmaz.** Ayrıntı ve APK boyutu: [docs/LANGUAGES.md](docs/LANGUAGES.md).
+- İçe aktarılan görüntü `PENDING` olur; tek bir WorkManager zinciri görüntüleri sırayla işler (`PROCESSING`, `COMPLETED`, `FAILED`). Pil düşükken bekler.
+- Faz 3A'da eklenen görüntüler yeniden eklenmeden kuyruğa girer.
+- Arama SQLite FTS5 kullanır. Özgün metin değiştirilmez; indekse normalleştirilmiş bir kopya yazılır (Türkçe I/İ/ı/i aynı sayılır, Çince ve Japonca karakter karakter aranır).
 
 ## Gereksinimler
 
@@ -59,8 +67,9 @@ Farklı anahtarla imzalanmış bir sürüm, kurulu olanın üzerine güncellenem
 
 ## Veritabanı ve migration
 
-- Room 3, sürüm 2. Şemalar `app/schemas/` altındadır.
+- Room 3, sürüm 3. Şemalar `app/schemas/` altındadır.
 - 1 → 2: `screenshot` tablosuna `storageType TEXT NOT NULL DEFAULT 'REFERENCE'` sütunu ve `dateAdded` indeksi eklenir. Mevcut satırlar korunur.
+- 2 → 3: `ocrAttempts INTEGER NOT NULL DEFAULT 0` sütunu ve `screenshot_fts` (FTS5) sanal tablosu eklenir. Mevcut kayıtlar ve favoriler korunur.
 - Yıkıcı migration kullanılmaz.
 
 ## Bilinen sınırlar
@@ -78,7 +87,7 @@ Farklı anahtarla imzalanmış bir sürüm, kurulu olanın üzerine güncellenem
 - [ ] Faz 2: temel (CI yeşil; elle kontrol ve onay bekliyor)
   - [ ] Elle kontrol: açık ve koyu tema, gerçek cihaz
 - [ ] Faz 3a: Photo Picker, galeri, detay, favoriler (onay bekliyor)
-- [ ] Faz 3b: OCR kuyruğu, FTS5, arama
+- [ ] Faz 3b: OCR kuyruğu, FTS5, arama (onay bekliyor)
 - [ ] Faz 3c: kategoriler
 - [ ] Faz 4: tanıtım, ayarlar, 7 dil (şimdi EN ve TR), dışa/içe aktarma, AdMob, UMP
 - [ ] Faz 5: test, erişilebilirlik, performans
