@@ -20,6 +20,8 @@ class ScreenshotVaultApp : Application() {
 
     @Inject lateinit var relations: com.baris.screenshotvault.data.insight.RelationRunner
 
+    @Inject lateinit var trips: com.baris.screenshotvault.data.insight.TripRunner
+
     @Inject lateinit var visualScheduler: com.baris.screenshotvault.data.vision.VisualScheduler
 
     /** Created at start so that an unfinished import is picked up again. */
@@ -33,6 +35,7 @@ class ScreenshotVaultApp : Application() {
         scope.launch { runCatching { categorizer.run() } }
         scope.launch { runCatching { insights.run() } }
         scope.launch { runCatching { relations.run() } }
+        scope.launch { runCatching { trips.run() } }
         // Picks up images analysis has not finished, for example after an update or a restart.
         scope.launch { runCatching { visualScheduler.schedule() } }
     }

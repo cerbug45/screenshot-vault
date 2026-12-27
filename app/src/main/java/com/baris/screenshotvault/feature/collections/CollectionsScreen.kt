@@ -1,5 +1,7 @@
 package com.baris.screenshotvault.feature.collections
 
+import com.baris.screenshotvault.feature.category.Tile
+import com.baris.screenshotvault.feature.category.TileGrid
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,13 +63,12 @@ fun CollectionsRoute(
     onReview: () -> Unit,
     onTags: () -> Unit,
     onSmart: () -> Unit,
-    onStorage: () -> Unit,
-    onVault: () -> Unit,
+    onTool: (Tool) -> Unit,
     onCategory: (CatalogCategory) -> Unit,
     viewModel: CollectionsViewModel = hiltViewModel(),
 ) {
     val collections by viewModel.collections.collectAsStateWithLifecycle()
-    CollectionsScreen(collections, onFavorites, onAlbums, onReview, onTags, onSmart, onStorage, onVault, onCategory)
+    CollectionsScreen(collections, onFavorites, onAlbums, onReview, onTags, onSmart, onTool, onCategory)
 }
 
 @Composable
@@ -78,8 +79,7 @@ internal fun CollectionsScreen(
     onReview: () -> Unit,
     onTags: () -> Unit,
     onSmart: () -> Unit,
-    onStorage: () -> Unit,
-    onVault: () -> Unit,
+    onTool: (Tool) -> Unit,
     onCategory: (CatalogCategory) -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
@@ -118,21 +118,13 @@ internal fun CollectionsScreen(
                     icon = R.drawable.ic_tag,
                 ) { Chevron() }
                 GroupRow(
-                    stringResource(R.string.vault_title),
-                    Modifier.clickable(onClick = onVault),
-                    icon = R.drawable.ic_vault,
-                ) { Chevron() }
-                GroupRow(
-                    stringResource(R.string.storage_title),
-                    Modifier.clickable(onClick = onStorage),
-                    icon = R.drawable.ic_storage,
-                ) { Chevron() }
-                GroupRow(
                     stringResource(R.string.review_title),
                     Modifier.clickable(onClick = onReview),
                     icon = R.drawable.ic_category,
                 ) { Chevron() }
             }
+            SectionTitle(stringResource(R.string.tools_title), Modifier.padding(vertical = 8.dp))
+            TileGrid(Tool.entries, { onTool(it) }) { tool -> Tile(tool.icon, stringResource(tool.label)) }
             if (collections != null) {
                 SectionTitle(stringResource(R.string.categories), Modifier.padding(vertical = 8.dp))
                 // Those with something in them first; within both parts the order never changes.

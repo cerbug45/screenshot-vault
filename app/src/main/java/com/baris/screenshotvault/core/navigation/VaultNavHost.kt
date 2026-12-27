@@ -1,5 +1,11 @@
 package com.baris.screenshotvault.core.navigation
 
+import com.baris.screenshotvault.feature.collections.Tool
+import com.baris.screenshotvault.feature.finance.FinanceRoute
+import com.baris.screenshotvault.feature.product.ProductRoute
+import com.baris.screenshotvault.feature.product.ProductsRoute
+import com.baris.screenshotvault.feature.trip.TripRoute
+import com.baris.screenshotvault.feature.trip.TripsRoute
 import com.baris.screenshotvault.feature.vault.SensitiveRoute
 import com.baris.screenshotvault.feature.vault.VaultRoute
 import com.baris.screenshotvault.feature.assistant.AssistantRoute
@@ -68,15 +74,14 @@ private const val TAG_ROUTE = "tag/{id}"
 private const val SMART_ROUTE = "smart"
 private const val SMART_ALBUM_ROUTE = "smart/{id}"
 private const val RELATIONS_ROUTE = "relations/{id}"
-private const val STORAGE_ROUTE = "storage"
 private const val CLEANUP_ROUTE = "cleanup/{kind}"
 private const val COMPARE_ROUTE = "compare/{ids}"
-private const val ASSISTANT_ROUTE = "assistant"
-private const val VAULT_ROUTE = "vault"
+private const val PRODUCT_ROUTE = "product/{id}"
+private const val TRIP_ROUTE = "trip/{id}"
 private const val SENSITIVE_ROUTE = "sensitive/{kind}"
 
 /** Screens that use the whole height and have a way back instead of the tabs. */
-private val fullScreen = setOf(DETAIL_ROUTE, RELATIONS_ROUTE, COMPARE_ROUTE, ASSISTANT_ROUTE, VAULT_ROUTE, SENSITIVE_ROUTE)
+private val fullScreen = setOf(DETAIL_ROUTE, RELATIONS_ROUTE, COMPARE_ROUTE, SENSITIVE_ROUTE, Tool.ASSISTANT.route, Tool.VAULT.route)
 
 private val idArgument = listOf(navArgument("id") { type = NavType.LongType })
 
@@ -96,7 +101,8 @@ enum class TopDestination(
     Search("search", R.string.nav_search, R.drawable.ic_search, R.drawable.ic_search),
     Collections(
         "collections", R.string.nav_collections, R.drawable.ic_collections, R.drawable.ic_collections_filled,
-        setOf(FAVORITES_ROUTE, ALBUMS_ROUTE, REVIEW_ROUTE, CATEGORY_ROUTE, TAGS_ROUTE, TAG_ROUTE, SMART_ROUTE, SMART_ALBUM_ROUTE, STORAGE_ROUTE, CLEANUP_ROUTE),
+        setOf(FAVORITES_ROUTE, ALBUMS_ROUTE, REVIEW_ROUTE, CATEGORY_ROUTE, TAGS_ROUTE, TAG_ROUTE, SMART_ROUTE, SMART_ALBUM_ROUTE, CLEANUP_ROUTE, PRODUCT_ROUTE, TRIP_ROUTE,
+            Tool.STORAGE.route, Tool.FINANCE.route, Tool.PRODUCTS.route, Tool.TRIPS.route),
     ),
 }
 
@@ -144,7 +150,7 @@ fun VaultNavHost(prefs: AppPrefs) {
                             focusSearch = true
                             navController.openTopLevel(TopDestination.Search)
                         },
-                        onAssistant = { navController.open(ASSISTANT_ROUTE) },
+                        onAssistant = { navController.open(Tool.ASSISTANT.route) },
                         onSettings = { navController.open(SETTINGS_ROUTE) },
                         onGallery = { navController.openTopLevel(TopDestination.Gallery) },
                         onFavorites = { navController.open(FAVORITES_ROUTE) },
@@ -166,8 +172,7 @@ fun VaultNavHost(prefs: AppPrefs) {
                     onReview = { navController.open(REVIEW_ROUTE) },
                     onTags = { navController.open(TAGS_ROUTE) },
                     onSmart = { navController.open(SMART_ROUTE) },
-                    onStorage = { navController.open(STORAGE_ROUTE) },
-                    onVault = { navController.open(VAULT_ROUTE) },
+                    onTool = { navController.open(it.route) },
                     onCategory = { navController.open("category/${it.key}") },
                 )
             }
@@ -197,7 +202,7 @@ fun VaultNavHost(prefs: AppPrefs) {
             composable(SMART_ALBUM_ROUTE, arguments = idArgument) {
                 SmartAlbumRoute(onBack = { navController.popBackStack() }, onOpen = openDetail)
             }
-            composable(STORAGE_ROUTE) {
+            composable(Tool.STORAGE.route) {
                 StorageRoute(onBack = { navController.popBackStack() }, onCleanup = { navController.open("cleanup/${it.name}") })
             }
             composable(CLEANUP_ROUTE) {
@@ -207,17 +212,25 @@ fun VaultNavHost(prefs: AppPrefs) {
                 )
             }
             composable(COMPARE_ROUTE) { CompareRoute(onBack = { navController.popBackStack() }) }
-            composable(VAULT_ROUTE) {
+            composable(Tool.VAULT.route) {
                 VaultRoute(onBack = { navController.popBackStack() }, onOpen = openDetail, onFound = { navController.open("sensitive/${it.name}") })
             }
             composable(SENSITIVE_ROUTE) { SensitiveRoute(onBack = { navController.popBackStack(SENSITIVE_ROUTE, inclusive = true) }, onOpen = openDetail) }
-            composable(ASSISTANT_ROUTE) { AssistantRoute(onBack = { navController.popBackStack() }, onOpen = openDetail) }
+            composable(Tool.FINANCE.route) { FinanceRoute(onBack = { navController.popBackStack() }, onOpen = openDetail) }
+            composable(Tool.PRODUCTS.route) {
+                ProductsRoute(onBack = { navController.popBackStack() }, onProduct = { navController.open("product/$it") }, onOpen = openDetail)
+            }
+            composable(PRODUCT_ROUTE, arguments = idArgument) { ProductRoute(onBack = { navController.popBackStack() }, onOpen = openDetail) }
+            composable(Tool.TRIPS.route) { TripsRoute(onBack = { navController.popBackStack() }, onTrip = { navController.open("trip/$it") }) }
+            composable(TRIP_ROUTE, arguments = idArgument) { TripRoute(onBack = { navController.popBackStack(TRIP_ROUTE, inclusive = true) }, onOpen = openDetail) }
+            composable(Tool.ASSISTANT.route) { AssistantRoute(onBack = { navController.popBackStack() }, onOpen = openDetail) }
             composable(DETAIL_ROUTE, arguments = idArgument) {
                 DetailRoute(
                     onBack = { navController.popBackStack(DETAIL_ROUTE, inclusive = true) },
                     // Not "single top": one image leads to another, and back again.
                     onOpen = { id -> navController.navigate("detail/$id") },
                     onRelations = { id -> navController.navigate("relations/$id") },
+                    onProduct = { id -> navController.navigate("product/$id") },
                 )
             }
             composable(RELATIONS_ROUTE, arguments = idArgument) {

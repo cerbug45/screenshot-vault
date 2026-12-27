@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.data.insight
 
+import com.baris.screenshotvault.core.insight.Finance
 import com.baris.screenshotvault.core.database.DocumentEntity
 import com.baris.screenshotvault.core.database.InsightDao
 import com.baris.screenshotvault.core.insight.DocumentType
@@ -154,10 +155,7 @@ class ArchiveAssistant @Inject constructor(
         val all = ids.mapNotNull { documents[it] }
         val (with, without) = all.partition { it.totalMinor != null }
         if (with.isEmpty()) return listOf(Finding.NoAmount)
-        val single = with.distinctBy { doc ->
-            // Only what is surely the same: without a day or a number two equal amounts may be two purchases.
-            if (doc.day == null && doc.reference == null) doc.screenshotId else listOf(doc.merchant?.lowercase(), doc.day, doc.minute, doc.reference, doc.totalMinor, doc.currency)
-        }
+        val single = Finance.unique(with)
         val amounts = single.groupBy { it.currency }.map { (currency, docs) -> Money(docs.sumOf { it.totalMinor!! }, currency) }.sortedByDescending { it.minor }
         return listOfNotNull(
             Finding.Total(amounts, single.size, spending),

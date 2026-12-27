@@ -39,7 +39,7 @@ data class DocumentFacts(
 /** Reads receipts, invoices, tickets, bookings and similar documents from recognised text, by rules and on the device. */
 object DocumentReader {
     /** Also covers [SensitiveScanner], which reads in the same go. Raise this whenever results can change, so that stored texts are read again. What the user corrected stays. */
-    const val VERSION = 2
+    const val VERSION = 3
 
     private class Rule(val type: DocumentType, strong: String, weak: String, vararg val fits: Subcategory) {
         val strong = Words(strong)
@@ -140,6 +140,7 @@ object DocumentReader {
     private val company = Regex("""(?i)(\bA\.?\s?Ş\.?|\bLTD\b|\bŞTİ\b|\bGMBH\b|\bS\.?A\.?S?\b|\bLTDA\b|\bINC\b|\bLLC\b|\bPT\b|\bAG\b|\bCo\.)""")
     private val hotel = Words("otel,hotel,oteli,hôtel,resort,hostel,pansiyon,apart,suites")
     private val route = Regex("""(?<![\p{L}\d])([A-ZİŞÇÖÜĞ]{3})\s*(?:-|–|—|→|>|/|to|✈)\s*([A-ZİŞÇÖÜĞ]{3})(?![\p{L}\d])""")
+    private val cities = Regex("""(\p{L}[\p{L} .]{2,24}?)\s*(?:-|–|—|→|>|✈)\s*(\p{L}[\p{L} .]{2,24})""")
     private val reference = Regex(
         """(?i)(?:pnr|rezervasyon(?: no| kodu| numarası)?|booking(?: reference| code| number| no)?|reservation(?: number| code)?|confirmation(?: number| code)?|buchungs(?:nummer|code)|buchungscode|référence|code de réservation|localizador|código de reserva|localizador|kode booking|fiş no|fatura no|sipariş (?:no|numarası)|invoice (?:no|number)|order (?:no|number)|rechnungs(?:nummer|-nr\.?)|bestellnummer|facture n[°o]|numéro de commande|número de pedido|número do pedido|nomor pesanan|receipt (?:no|number))\s*[.:#]*\s*([A-Z0-9][A-Z0-9-]{3,19})""",
     )
@@ -210,10 +211,19 @@ object DocumentReader {
             reference = lines.firstNotNullOfOrNull { line ->
                 reference.find(line)?.groupValues?.get(1)?.uppercase()?.takeIf { code -> code.any { it.isDigit() } || code.length in 5..8 }
             },
-            place = if (type == DocumentType.FLIGHT) lines.firstNotNullOfOrNull { route.find(it) }?.let { "${it.groupValues[1]} → ${it.groupValues[2]}" } else null,
+            place = if (type == DocumentType.FLIGHT || type == DocumentType.TRANSPORT) placeOf(lines, lineTokens) else null,
             items = items,
             spending = if (type.spending) spendingOf(tokens, category) else null,
         )
+    }
+
+    /** From where to where: two airport codes, or two names with a dash or arrow between them on a line of their own. */
+    private fun placeOf(lines: List<String>, tokens: List<List<String>>): String? {
+        val codes = lines.firstNotNullOfOrNull { route.find(it) }
+        // "Kapı - Koltuk" is a heading.
+        val names = lines.indices.firstOrNull { at -> cities.matches(lines[at]) && rules.none { it.weak.isIn(tokens[at]) || it.strong.isIn(tokens[at]) } }
+            ?.let { cities.matchEntire(lines[it]) }
+        return (names ?: codes)?.let { "${it.groupValues[1].trim()} → ${it.groupValues[2].trim()}" }
     }
 
     /** The amount on, or right below, the line that calls itself the total; the largest one if there are several. */

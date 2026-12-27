@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.di
 
+import com.baris.screenshotvault.core.database.LifeDao
 import com.baris.screenshotvault.core.database.VaultDao
 import com.baris.screenshotvault.core.vault.DeviceKeys
 import com.baris.screenshotvault.core.vault.VaultHeaderStore
@@ -84,6 +85,9 @@ object DatabaseModule {
 
     @Provides
     fun provideVaultDao(database: VaultDatabase): VaultDao = database.vaultDao()
+
+    @Provides
+    fun provideLifeDao(database: VaultDatabase): LifeDao = database.lifeDao()
 
     @Provides
     fun provideOrganizerDao(database: VaultDatabase): OrganizerDao = database.organizerDao()

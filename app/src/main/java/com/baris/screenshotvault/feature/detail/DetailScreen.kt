@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.feature.detail
 
+import com.baris.screenshotvault.feature.product.AddProductButton
 import com.baris.screenshotvault.feature.vault.VaultNotices
 import com.baris.screenshotvault.core.designsystem.MoreMenu
 import com.baris.screenshotvault.core.insight.DocumentType
@@ -79,6 +80,7 @@ fun DetailRoute(
     onBack: () -> Unit,
     onOpen: (Long) -> Unit,
     onRelations: (Long) -> Unit,
+    onProduct: (Long) -> Unit,
     viewModel: DetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -117,6 +119,7 @@ fun DetailRoute(
                     document?.let {
                         SectionTitle(stringResource(R.string.doc_title), Modifier.padding(top = 8.dp))
                         DocumentSection(it, viewModel::saveDocument)
+                        AddProductButton(it, item.text, onProduct)
                     }
                     SensitiveSection(item, document?.documentType ?: DocumentType.NONE, moving, { moving = false })
                 },

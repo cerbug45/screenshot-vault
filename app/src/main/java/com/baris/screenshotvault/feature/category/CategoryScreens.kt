@@ -171,20 +171,28 @@ fun CategoryRoute(onBack: () -> Unit, onOpen: (Long) -> Unit, viewModel: Categor
     }
 }
 
-/** Categories side by side, as many as fit. Tiles in one row are equally tall, whatever the length of their names. */
+/** Categories side by side, as many as fit. */
 @Composable
-fun CategoryTiles(
-    categories: List<Pair<CatalogCategory, Int>>,
-    onOpen: (CatalogCategory) -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun CategoryTiles(categories: List<Pair<CatalogCategory, Int>>, onOpen: (CatalogCategory) -> Unit, modifier: Modifier = Modifier) {
+    TileGrid(categories, { onOpen(it.first) }, modifier) { (category, count) ->
+        // An empty one stays available but steps back.
+        Tile(category.icon, stringResource(category.label), NumberFormat.getIntegerInstance().format(count), count > 0)
+    }
+}
+
+/** Tiles in one row are equally tall, whatever the length of their names. */
+@Composable
+fun <T> TileGrid(entries: List<T>, onOpen: (T) -> Unit, modifier: Modifier = Modifier, tile: @Composable (T) -> Unit) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val columns = ((maxWidth + TILE_GAP) / (TILE_WIDTH + TILE_GAP)).toInt().coerceAtLeast(1)
         Column(verticalArrangement = Arrangement.spacedBy(TILE_GAP)) {
-            categories.chunked(columns).forEach { row ->
+            entries.chunked(columns).forEach { row ->
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(TILE_GAP)) {
-                    row.forEach { (category, count) ->
-                        CategoryTile(category, count, { onOpen(category) }, Modifier.weight(1f).fillMaxHeight())
+                    row.forEach { entry ->
+                        Surface(
+                            { onOpen(entry) }, Modifier.weight(1f).fillMaxHeight(), shape = MaterialTheme.shapes.medium,
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        ) { tile(entry) }
                     }
                     repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
@@ -196,35 +204,24 @@ fun CategoryTiles(
 private val TILE_WIDTH = 150.dp
 private val TILE_GAP = 12.dp
 
-/** A category and how much is in it. An empty one stays available but steps back. */
 @Composable
-private fun CategoryTile(category: CatalogCategory, count: Int, onClick: () -> Unit, modifier: Modifier) {
+fun Tile(@DrawableRes icon: Int, label: String, text: String? = null, active: Boolean = true) {
     val colors = MaterialTheme.colorScheme
-    Surface(onClick, modifier, shape = MaterialTheme.shapes.medium, color = colors.surfaceContainerLow) {
-        Row(
-            Modifier.heightIn(min = 84.dp).padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Icon(
-                painterResource(category.icon),
-                contentDescription = null,
-                tint = if (count > 0) colors.primary else colors.outline,
+    Row(
+        Modifier.heightIn(min = if (text == null) 64.dp else 84.dp).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(painterResource(icon), contentDescription = null, tint = if (active) colors.primary else colors.outline)
+        Column {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (active) colors.onSurface else colors.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
-            Column {
-                Text(
-                    stringResource(category.label),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (count > 0) colors.onSurface else colors.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    NumberFormat.getIntegerInstance().format(count),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                )
-            }
+            if (text != null) Text(text, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
     }
 }
