@@ -1,5 +1,11 @@
 package com.baris.screenshotvault.di
 
+import com.baris.screenshotvault.core.database.ReminderDao
+import com.baris.screenshotvault.data.reminder.ReminderAlarm
+import com.baris.screenshotvault.data.reminder.ReminderCenter
+import com.baris.screenshotvault.data.reminder.ReminderNotifier
+import com.baris.screenshotvault.data.reminder.SystemReminderAlarm
+import com.baris.screenshotvault.data.reminder.SystemReminderNotifier
 import com.baris.screenshotvault.core.database.LifeDao
 import com.baris.screenshotvault.core.database.VaultDao
 import com.baris.screenshotvault.core.vault.DeviceKeys
@@ -90,6 +96,9 @@ object DatabaseModule {
     fun provideLifeDao(database: VaultDatabase): LifeDao = database.lifeDao()
 
     @Provides
+    fun provideReminderDao(database: VaultDatabase): ReminderDao = database.reminderDao()
+
+    @Provides
     fun provideOrganizerDao(database: VaultDatabase): OrganizerDao = database.organizerDao()
 }
 
@@ -129,6 +138,12 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindVaultHeaderStore(impl: PrefsVaultHeader): VaultHeaderStore
+
+    @Binds
+    abstract fun bindReminderAlarm(impl: SystemReminderAlarm): ReminderAlarm
+
+    @Binds
+    abstract fun bindReminderNotifier(impl: SystemReminderNotifier): ReminderNotifier
 
     @Binds
     abstract fun bindSearchHistory(impl: StoredSearchHistory): SearchHistory
@@ -183,4 +198,14 @@ interface ImportEntryPoint {
     fun importProcessor(): ImportProcessor
     fun importScheduler(): ImportScheduler
     fun ocrScheduler(): OcrScheduler
+}
+
+/** Android creates the receiver itself, so it asks for its dependencies here. */
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface ReminderEntryPoint {
+    fun reminders(): ReminderCenter
+
+    @ApplicationScope
+    fun scope(): CoroutineScope
 }

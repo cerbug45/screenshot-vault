@@ -1,5 +1,9 @@
 package com.baris.screenshotvault
 
+import android.content.Intent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.baris.screenshotvault.core.security.ActivityBiometricGate
 import com.baris.screenshotvault.core.security.SecureScreens
 import com.baris.screenshotvault.data.vault.Vault
@@ -37,13 +41,19 @@ class MainActivity : FragmentActivity() {
     @Inject lateinit var vault: Vault
     private lateinit var authenticator: DeviceAuthenticator
 
+    /** True when a notification was touched, until the screen it leads to is open. */
+    private var wantsReminders by mutableStateOf(false)
+
     private val confirmCredential = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (it.resultCode == RESULT_OK) appLock.authSucceeded() else appLock.authFailed(null)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) appLock.onLaunch()
+        if (savedInstanceState == null) {
+            appLock.onLaunch()
+            wantsReminders = intent.getBooleanExtra(EXTRA_REMINDERS, false)
+        }
         secureWindow(appLock.enabled || SecureScreens.active)
         enableEdgeToEdge()
         authenticator = DeviceAuthenticator(this, appLock, confirmCredential)
@@ -78,12 +88,17 @@ class MainActivity : FragmentActivity() {
                         LockScreen(controller)
                     } else {
                         appState.SaveableStateProvider("app") {
-                            if (prefs.onboardingDone) VaultNavHost(prefs) else OnboardingScreen { prefs.onboardingDone = true }
+                            if (prefs.onboardingDone) VaultNavHost(prefs, wantsReminders) { wantsReminders = false } else OnboardingScreen { prefs.onboardingDone = true }
                         }
                     }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_REMINDERS, false)) wantsReminders = true
     }
 
     override fun onStart() {
@@ -108,6 +123,10 @@ class MainActivity : FragmentActivity() {
         vault.close()
         // Composition pauses while stopped. Hiding stops an old frame from showing on return.
         if ((appLock.enabled && !appLock.locked) || SecureScreens.active) contentView().visibility = View.INVISIBLE
+    }
+
+    companion object {
+        const val EXTRA_REMINDERS = "reminders"
     }
 
     private fun contentView(): View = findViewById(android.R.id.content)

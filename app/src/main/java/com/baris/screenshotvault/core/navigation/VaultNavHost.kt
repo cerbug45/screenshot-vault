@@ -1,5 +1,8 @@
 package com.baris.screenshotvault.core.navigation
 
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.LaunchedEffect
+import com.baris.screenshotvault.feature.reminder.RemindersRoute
 import com.baris.screenshotvault.feature.collections.Tool
 import com.baris.screenshotvault.feature.finance.FinanceRoute
 import com.baris.screenshotvault.feature.product.ProductRoute
@@ -102,7 +105,7 @@ enum class TopDestination(
     Collections(
         "collections", R.string.nav_collections, R.drawable.ic_collections, R.drawable.ic_collections_filled,
         setOf(FAVORITES_ROUTE, ALBUMS_ROUTE, REVIEW_ROUTE, CATEGORY_ROUTE, TAGS_ROUTE, TAG_ROUTE, SMART_ROUTE, SMART_ALBUM_ROUTE, CLEANUP_ROUTE, PRODUCT_ROUTE, TRIP_ROUTE,
-            Tool.STORAGE.route, Tool.FINANCE.route, Tool.PRODUCTS.route, Tool.TRIPS.route),
+            Tool.STORAGE.route, Tool.FINANCE.route, Tool.PRODUCTS.route, Tool.TRIPS.route, Tool.REMINDERS.route),
     ),
 }
 
@@ -122,8 +125,9 @@ private fun NavHostController.selectTab(destination: TopDestination, current: St
 
 private fun NavHostController.open(route: String) = navigate(route) { launchSingleTop = true }
 
+/** [openReminders] is set when the app was opened from a reminder. */
 @Composable
-fun VaultNavHost(prefs: AppPrefs) {
+fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpened: () -> Unit = {}) {
     val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
     // Set when Home's search bar is touched, so that the keyboard is ready without a second touch.
@@ -223,6 +227,7 @@ fun VaultNavHost(prefs: AppPrefs) {
             composable(PRODUCT_ROUTE, arguments = idArgument) { ProductRoute(onBack = { navController.popBackStack() }, onOpen = openDetail) }
             composable(Tool.TRIPS.route) { TripsRoute(onBack = { navController.popBackStack() }, onTrip = { navController.open("trip/$it") }) }
             composable(TRIP_ROUTE, arguments = idArgument) { TripRoute(onBack = { navController.popBackStack(TRIP_ROUTE, inclusive = true) }, onOpen = openDetail) }
+            composable(Tool.REMINDERS.route) { RemindersRoute(onBack = { navController.popBackStack() }, onOpen = openDetail) }
             composable(Tool.ASSISTANT.route) { AssistantRoute(onBack = { navController.popBackStack() }, onOpen = openDetail) }
             composable(DETAIL_ROUTE, arguments = idArgument) {
                 DetailRoute(
@@ -240,6 +245,14 @@ fun VaultNavHost(prefs: AppPrefs) {
                     onCenter = { id -> navController.navigate("relations/$id") },
                 )
             }
+        }
+    }
+    LaunchedEffect(openReminders) {
+        if (openReminders) {
+            // The host has to know its screens first.
+            navController.currentBackStackEntryFlow.first()
+            navController.open(Tool.REMINDERS.route)
+            onRemindersOpened()
         }
     }
 }

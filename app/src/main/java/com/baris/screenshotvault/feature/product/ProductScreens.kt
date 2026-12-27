@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.feature.product
 
+import com.baris.screenshotvault.feature.reminder.WarrantyReminderButton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -334,6 +335,7 @@ fun ProductRoute(onBack: () -> Unit, onOpen: (Long) -> Unit, viewModel: ProductV
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = ScreenEdge, end = ScreenEdge, bottom = 24.dp), Arrangement.spacedBy(8.dp),
         ) {
             Facts(product)
+            product.warrantyEnd?.let { WarrantyReminderButton(product.name, it, product.screenshotId, product.id) }
             current.image?.let { image ->
                 Row(Modifier.clickable { onOpen(image.id) }, Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
                     ScreenshotThumbnail(image, onOpen, Modifier.size(56.dp, 74.dp))

@@ -124,7 +124,7 @@ fun MoneyField(label: String, amount: String, currency: String, onAmount: (Strin
 
 /** A value that is chosen, not typed. */
 @Composable
-private fun ValueField(label: String, value: String, onClick: () -> Unit, trailing: @Composable () -> Unit = {}) {
+internal fun ValueField(label: String, value: String, onClick: () -> Unit, trailing: @Composable () -> Unit = {}) {
     Surface(onClick = onClick, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(vertical = 8.dp)) {

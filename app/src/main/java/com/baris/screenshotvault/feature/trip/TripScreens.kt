@@ -1,5 +1,8 @@
 package com.baris.screenshotvault.feature.trip
 
+import androidx.compose.ui.platform.LocalContext
+import com.baris.screenshotvault.feature.reminder.addToCalendar
+import com.baris.screenshotvault.feature.reminder.calendarEvent
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -250,7 +253,12 @@ private fun Step(step: TripStep, onOpen: (Long) -> Unit, onRemove: () -> Unit) {
                 )
                 if (lines.isNotEmpty()) Text(lines.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            MoreMenu(stringResource(R.string.trip_remove_item) to onRemove)
+            val context = LocalContext.current
+            val event = document?.let { calendarEvent(it, title(it)) }
+            val menu = listOfNotNull(
+                event?.let { stringResource(R.string.calendar_add) to { addToCalendar(context, it) } }, stringResource(R.string.trip_remove_item) to onRemove,
+            )
+            MoreMenu(*menu.toTypedArray())
         }
     }
 }
