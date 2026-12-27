@@ -28,6 +28,7 @@ class VisualProcessor @Inject constructor(
     private val analyzer: VisualAnalyzer,
     private val gate: HeavyWorkGate,
     private val switch: VisualSwitch,
+    private val prints: PrintProcessor,
 ) {
     private val running = Mutex()
     private var resumed = false
@@ -47,7 +48,9 @@ class VisualProcessor @Inject constructor(
                 if (shouldPause()) return true
                 gate.exclusive { process(id) }
             }
-            switch.enabled && !gate.importRunning() && dao.untriedVisualCount(VisualMapper.VERSION) > 0
+            if (!switch.enabled || gate.importRunning()) return false
+            if (dao.untriedVisualCount(VisualMapper.VERSION) > 0) return true
+            prints.run(limit * PRINTS_PER_IMAGE, shouldPause)
         } finally {
             analyzer.release()
         }
@@ -61,6 +64,8 @@ class VisualProcessor @Inject constructor(
             var tiles = 0
             try {
                 store.forEachTile(row.uri) { tile ->
+                    // The whole image is in memory anyway, which saves opening it again for its print.
+                    if (tiles == 0 && tile.isLast) prints.save(id, tile.bitmap)
                     analyzer.analyze(tile.bitmap).forEach { labels += it.label to it.confidence }
                     // A very long screenshot is judged by its top; the rest costs battery and adds little.
                     if (++tiles >= MAX_TILES && !tile.isLast) throw EnoughSeen()
@@ -106,5 +111,8 @@ class VisualProcessor @Inject constructor(
     companion object {
         const val MAX_ATTEMPTS = 3
         private const val MAX_TILES = 3
+
+        /** Taking a print costs a fraction of looking at an image. */
+        private const val PRINTS_PER_IMAGE = 4
     }
 }

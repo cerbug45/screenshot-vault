@@ -1,5 +1,7 @@
 package com.baris.screenshotvault.data.image
 
+import android.provider.DocumentsContract
+import com.baris.screenshotvault.core.vision.Pixels
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -229,6 +231,49 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
             } finally {
                 decoder.recycle()
             }
+        }
+    }
+
+    override suspend fun preview(uri: String): Pixels? = withContext(Dispatchers.IO) {
+        val source = Uri.parse(uri)
+        try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            open(source).use { BitmapFactory.decodeStream(it, null, bounds) }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
+            var sample = 1
+            // Twice the size it ends up with, so that the last step still averages.
+            while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= PREVIEW_SIDE * 4) sample *= 2
+            val decoded = open(source).use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
+                ?: return@withContext null
+            val matrix = orientationMatrix(
+                open(source).use { ExifInterface(it) }.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL),
+            )
+            val upright = if (matrix.isIdentity) decoded else Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+            val pixels = upright.toPreview()
+            if (upright !== decoded) upright.recycle()
+            decoded.recycle()
+            pixels
+        } catch (e: SecurityException) {
+            throw ImageStoreException(ImportError.INACCESSIBLE, cause = e)
+        } catch (e: IOException) {
+            throw ImageStoreException(ImportError.INACCESSIBLE, cause = e)
+        }
+    }
+
+    private fun hasWriteGrant(uri: Uri) = uri.scheme == "content" && resolver.persistedUriPermissions.any {
+        it.isWritePermission && uri.toString().startsWith("${it.uri}/document/")
+    }
+
+    override suspend fun canDeleteOriginal(uri: String): Boolean = hasWriteGrant(Uri.parse(uri))
+
+    override suspend fun deleteOriginal(uri: String): Boolean = withContext(Dispatchers.IO) {
+        val source = Uri.parse(uri)
+        if (!hasWriteGrant(source)) return@withContext false
+        try {
+            DocumentsContract.deleteDocument(resolver, source)
+        } catch (_: Exception) {
+            // The provider may refuse, or the file is already gone.
+            false
         }
     }
 

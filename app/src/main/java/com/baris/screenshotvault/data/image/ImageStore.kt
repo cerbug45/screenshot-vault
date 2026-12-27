@@ -1,5 +1,7 @@
 package com.baris.screenshotvault.data.image
 
+import com.baris.screenshotvault.core.vision.Pixels
+
 data class ImageInfo(
     val displayName: String,
     val mimeType: String,
@@ -59,6 +61,15 @@ interface ImageStore {
      * the app's copy is gone). Throws [ImageStoreException] when the file cannot be read now but may be later.
      */
     suspend fun hasCameraExif(uri: String): Boolean = false
+
+    /** The image upright and small, for comparing it with others. Null if it is damaged. Throws like [forEachTile]. */
+    suspend fun preview(uri: String): Pixels? = null
+
+    /** True if the user has let this app write to the folder the original is in, so that [deleteOriginal] can work. */
+    suspend fun canDeleteOriginal(uri: String): Boolean = false
+
+    /** Deletes the file on the device for good. Only ever called after the user has confirmed exactly this. */
+    suspend fun deleteOriginal(uri: String): Boolean = false
 }
 
 /** [keepFrom] until [keepUntil] is the part of [bitmap], in its own pixels, that no other tile is responsible for. */

@@ -1,5 +1,6 @@
 package com.baris.screenshotvault
 
+import com.baris.screenshotvault.data.vision.PrintProcessor
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.room3.Room
@@ -52,11 +53,12 @@ class VisualDatabaseTest {
     private val switch = object : VisualSwitch {
         override var enabled = true
     }
+    private val prints = PrintProcessor(database.insightDao(), AndroidImageStore(context), HeavyWorkGate(database.importDao()))
     private val processor = newProcessor()
 
     /** A second one stands for the app after it was closed and opened again. */
     private fun newProcessor() =
-        VisualProcessor(dao, AndroidImageStore(context), analyzer, HeavyWorkGate(database.importDao()), switch)
+        VisualProcessor(dao, AndroidImageStore(context), analyzer, HeavyWorkGate(database.importDao()), switch, prints)
 
     @After
     fun close() = database.close()

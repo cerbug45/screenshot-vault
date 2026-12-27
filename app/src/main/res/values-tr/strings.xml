@@ -366,8 +366,8 @@
     <string name="selection_end">Seçimi bitir</string>
     <string name="selection_relate">İlişkilendir</string>
     <plurals name="selection_delete_title">
-        <item quantity="one">%1$d görüntü kaldırılsın mı?</item>
-        <item quantity="other">%1$d görüntü kaldırılsın mı?</item>
+        <item quantity="one">%1$d görsel kaldırılsın mı?</item>
+        <item quantity="other">%1$d görsel kaldırılsın mı?</item>
     </plurals>
     <string name="image_selected">Seçili</string>
     <string name="more">Diğer</string>
@@ -418,4 +418,50 @@
     <string name="relation_event">Aynı etkinlik</string>
     <string name="relation_person">Aynı kişi</string>
     <string name="relation_topic">Aynı konu</string>
+    <string name="storage_title">Depolama</string>
+    <string name="storage_total">Arşivde</string>
+    <string name="storage_own">Uygulamanın kendi kopyaları</string>
+    <string name="storage_savings">Kazanılabilecek alan</string>
+    <plurals name="storage_waiting">
+        <item quantity="one">%1$d görsel daha karşılaştırılacak.</item>
+        <item quantity="other">%1$d görsel daha karşılaştırılacak.</item>
+    </plurals>
+    <string name="storage_suggestions">Öneriler</string>
+    <string name="storage_note">Siz seçip onaylamadan hiçbir şey kaldırılmaz. Birebir aynı dosyalar içe aktarırken zaten tanınır.</string>
+    <string name="storage_empty">Burada temizlenecek bir şey yok.</string>
+    <string name="cleanup_copies">Kopyalar</string>
+    <string name="cleanup_similar">Benzer görseller</string>
+    <string name="cleanup_large">Büyük görseller</string>
+    <string name="cleanup_old">Bir yıldan eski</string>
+    <string name="cleanup_low">Bulanık veya çok küçük</string>
+    <string name="cleanup_best">En iyi kalite</string>
+    <string name="cleanup_copy">Kopya</string>
+    <string name="cleanup_crop">Kırpılmış</string>
+    <string name="cleanup_alike">Benzer</string>
+    <string name="cleanup_select_others">Diğerlerini seç</string>
+    <string name="cleanup_compare">Karşılaştır</string>
+    <string name="cleanup_not_same">Benzer değil</string>
+    <plurals name="cleanup_selected">
+        <item quantity="one">%1$d görsel · %2$s</item>
+        <item quantity="other">%1$d görsel · %2$s</item>
+    </plurals>
+    <plurals name="cleanup_originals">
+        <item quantity="one">Özgün dosyayı da cihazdan sil (%1$d)</item>
+        <item quantity="other">Özgün dosyaları da cihazdan sil (%1$d)</item>
+    </plurals>
+    <string name="cleanup_originals_warning">Bu işlem geri alınamaz.</string>
+    <string name="cleanup_frees">Cihazda %1$s yer açılır.</string>
+    <string name="cleanup_frees_nothing">Özgün dosyalar cihazda kaldığı için orada yer açılmaz.</string>
+    <plurals name="cleanup_done">
+        <item quantity="one">%1$d görsel kaldırıldı</item>
+        <item quantity="other">%1$d görsel kaldırıldı</item>
+    </plurals>
+    <plurals name="cleanup_failed">
+        <item quantity="one">%1$d dosya silinemedi ve korundu</item>
+        <item quantity="other">%1$d dosya silinemedi ve korundu</item>
+    </plurals>
+    <string name="compare_resolution">Çözünürlük</string>
+    <string name="compare_size">Dosya boyutu</string>
+    <string name="compare_sharpness">Netlik</string>
+    <string name="compare_hint">İkisini birlikte yakınlaştırmak için iki parmağınızı açın.</string>
 </resources>

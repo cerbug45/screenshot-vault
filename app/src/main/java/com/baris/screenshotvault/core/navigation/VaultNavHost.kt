@@ -1,5 +1,8 @@
 package com.baris.screenshotvault.core.navigation
 
+import com.baris.screenshotvault.feature.storage.CleanupRoute
+import com.baris.screenshotvault.feature.storage.CompareRoute
+import com.baris.screenshotvault.feature.storage.StorageRoute
 import com.baris.screenshotvault.feature.relation.RelationsRoute
 import com.baris.screenshotvault.feature.smart.SmartAlbumRoute
 import com.baris.screenshotvault.feature.smart.SmartAlbumsRoute
@@ -62,6 +65,12 @@ private const val TAG_ROUTE = "tag/{id}"
 private const val SMART_ROUTE = "smart"
 private const val SMART_ALBUM_ROUTE = "smart/{id}"
 private const val RELATIONS_ROUTE = "relations/{id}"
+private const val STORAGE_ROUTE = "storage"
+private const val CLEANUP_ROUTE = "cleanup/{kind}"
+private const val COMPARE_ROUTE = "compare/{ids}"
+
+/** Screens that use the whole height and have a way back instead of the tabs. */
+private val fullScreen = setOf(DETAIL_ROUTE, RELATIONS_ROUTE, COMPARE_ROUTE)
 
 private val idArgument = listOf(navArgument("id") { type = NavType.LongType })
 
@@ -81,7 +90,7 @@ enum class TopDestination(
     Search("search", R.string.nav_search, R.drawable.ic_search, R.drawable.ic_search),
     Collections(
         "collections", R.string.nav_collections, R.drawable.ic_collections, R.drawable.ic_collections_filled,
-        setOf(FAVORITES_ROUTE, ALBUMS_ROUTE, REVIEW_ROUTE, CATEGORY_ROUTE, TAGS_ROUTE, TAG_ROUTE, SMART_ROUTE, SMART_ALBUM_ROUTE),
+        setOf(FAVORITES_ROUTE, ALBUMS_ROUTE, REVIEW_ROUTE, CATEGORY_ROUTE, TAGS_ROUTE, TAG_ROUTE, SMART_ROUTE, SMART_ALBUM_ROUTE, STORAGE_ROUTE, CLEANUP_ROUTE),
     ),
 }
 
@@ -111,7 +120,7 @@ fun VaultNavHost(prefs: AppPrefs) {
     Scaffold(
         bottomBar = {
             val current = entry?.destination?.route
-            if (current != DETAIL_ROUTE && current != RELATIONS_ROUTE) VaultBar(current) { navController.selectTab(it, current) }
+            if (current !in fullScreen) VaultBar(current) { navController.selectTab(it, current) }
         },
     ) { padding ->
         NavHost(
@@ -150,6 +159,7 @@ fun VaultNavHost(prefs: AppPrefs) {
                     onReview = { navController.open(REVIEW_ROUTE) },
                     onTags = { navController.open(TAGS_ROUTE) },
                     onSmart = { navController.open(SMART_ROUTE) },
+                    onStorage = { navController.open(STORAGE_ROUTE) },
                     onCategory = { navController.open("category/${it.key}") },
                 )
             }
@@ -179,6 +189,16 @@ fun VaultNavHost(prefs: AppPrefs) {
             composable(SMART_ALBUM_ROUTE, arguments = idArgument) {
                 SmartAlbumRoute(onBack = { navController.popBackStack() }, onOpen = openDetail)
             }
+            composable(STORAGE_ROUTE) {
+                StorageRoute(onBack = { navController.popBackStack() }, onCleanup = { navController.open("cleanup/${it.name}") })
+            }
+            composable(CLEANUP_ROUTE) {
+                CleanupRoute(
+                    onBack = { navController.popBackStack() }, onOpen = openDetail,
+                    onCompare = { ids -> navController.open("compare/${ids.joinToString(",")}") },
+                )
+            }
+            composable(COMPARE_ROUTE) { CompareRoute(onBack = { navController.popBackStack() }) }
             composable(DETAIL_ROUTE, arguments = idArgument) {
                 DetailRoute(
                     onBack = { navController.popBackStack(DETAIL_ROUTE, inclusive = true) },

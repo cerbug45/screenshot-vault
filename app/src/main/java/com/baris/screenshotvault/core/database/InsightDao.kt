@@ -74,6 +74,39 @@ interface InsightDao {
     @Query("SELECT * FROM document WHERE screenshotId = :id")
     fun observeDocument(id: Long): Flow<DocumentEntity?>
 
+    // Prints, for finding copies.
+
+    @Query(
+        "SELECT COUNT(*) FROM screenshot s LEFT JOIN image_print p ON p.screenshotId = s.id " +
+            "WHERE p.screenshotId IS NULL OR p.version < :version",
+    )
+    fun observeUnprintedCount(version: Int): Flow<Int>
+
+    @Query(
+        "SELECT s.id, s.uri FROM screenshot s LEFT JOIN image_print p ON p.screenshotId = s.id " +
+            "WHERE p.screenshotId IS NULL OR p.version < :version ORDER BY s.id DESC LIMIT :limit",
+    )
+    suspend fun unprinted(version: Int, limit: Int): List<UnprintedImage>
+
+    /** Does nothing if the image is gone. */
+    @Query(
+        "INSERT OR REPLACE INTO image_print (screenshotId, version, state, hash, crops, color, sharpness) " +
+            "SELECT id, :version, :state, :hash, :crops, :color, :sharpness FROM screenshot WHERE id = :id",
+    )
+    suspend fun savePrint(id: Long, version: Int, state: String, hash: Long?, crops: String?, color: Long?, sharpness: Float?)
+
+    /** What was out of reach gets another chance. */
+    @Query("UPDATE image_print SET version = 0 WHERE state = 'DEFERRED'")
+    suspend fun retryDeferredPrints()
+
+    @Query(
+        "SELECT s.id, s.uri, p.hash, p.crops, p.color, p.sharpness, s.width, s.height, s.fileSize, " +
+            "CASE WHEN s.dateModified > 0 THEN s.dateModified ELSE s.dateAdded END AS date, s.storageType, s.isFavorite, " +
+            "s.contentFormat = 'CAMERA_PHOTO' AS isPhoto " +
+            "FROM screenshot s LEFT JOIN image_print p ON p.screenshotId = s.id AND p.state = 'DONE' ORDER BY s.id",
+    )
+    fun observeStored(): Flow<List<StoredRow>>
+
     // Searches the user has made.
 
     @Query("SELECT `query` FROM search_history ORDER BY searchedAt DESC, id DESC LIMIT :limit")
@@ -94,3 +127,22 @@ interface InsightDao {
 
 /** A recognised text that has not been read as a document. */
 data class UnreadText(val id: Long, val extractedText: String, val categoryId: Long?, val subcategoryId: Long?)
+
+data class UnprintedImage(val id: Long, val uri: String)
+
+/** What tells how much room an image takes and whether it is worth it. The print is null until it has been taken. */
+data class StoredRow(
+    val id: Long,
+    val uri: String,
+    val hash: Long?,
+    val crops: String?,
+    val color: Long?,
+    val sharpness: Float?,
+    val width: Int,
+    val height: Int,
+    val fileSize: Long,
+    val date: Long,
+    val storageType: String,
+    val isFavorite: Boolean,
+    val isPhoto: Boolean,
+)

@@ -418,4 +418,50 @@
     <string name="relation_event">Same event</string>
     <string name="relation_person">Same contact</string>
     <string name="relation_topic">Same topic</string>
+    <string name="storage_title">Storage</string>
+    <string name="storage_total">In the archive</string>
+    <string name="storage_own">Copies kept by the app</string>
+    <string name="storage_savings">Could be freed</string>
+    <plurals name="storage_waiting">
+        <item quantity="one">%1$d image is still to be compared.</item>
+        <item quantity="other">%1$d images are still to be compared.</item>
+    </plurals>
+    <string name="storage_suggestions">Suggestions</string>
+    <string name="storage_note">Nothing is removed until you choose and confirm it. Identical files are already recognised when importing.</string>
+    <string name="storage_empty">Nothing to tidy up here.</string>
+    <string name="cleanup_copies">Copies</string>
+    <string name="cleanup_similar">Similar images</string>
+    <string name="cleanup_large">Large images</string>
+    <string name="cleanup_old">Older than a year</string>
+    <string name="cleanup_low">Blurred or very small</string>
+    <string name="cleanup_best">Best quality</string>
+    <string name="cleanup_copy">Copy</string>
+    <string name="cleanup_crop">Cropped</string>
+    <string name="cleanup_alike">Similar</string>
+    <string name="cleanup_select_others">Select the others</string>
+    <string name="cleanup_compare">Compare</string>
+    <string name="cleanup_not_same">Not alike</string>
+    <plurals name="cleanup_selected">
+        <item quantity="one">%1$d image · %2$s</item>
+        <item quantity="other">%1$d images · %2$s</item>
+    </plurals>
+    <plurals name="cleanup_originals">
+        <item quantity="one">Also delete the original file from the device (%1$d)</item>
+        <item quantity="other">Also delete the original files from the device (%1$d)</item>
+    </plurals>
+    <string name="cleanup_originals_warning">This cannot be undone.</string>
+    <string name="cleanup_frees">Frees %1$s on the device.</string>
+    <string name="cleanup_frees_nothing">The originals stay on the device, so no space is freed there.</string>
+    <plurals name="cleanup_done">
+        <item quantity="one">%1$d image removed</item>
+        <item quantity="other">%1$d images removed</item>
+    </plurals>
+    <plurals name="cleanup_failed">
+        <item quantity="one">%1$d file could not be deleted and was kept</item>
+        <item quantity="other">%1$d files could not be deleted and were kept</item>
+    </plurals>
+    <string name="compare_resolution">Resolution</string>
+    <string name="compare_size">File size</string>
+    <string name="compare_sharpness">Sharpness</string>
+    <string name="compare_hint">Pinch to zoom both at once.</string>
 </resources>

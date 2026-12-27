@@ -408,4 +408,45 @@
     <string name="relation_event">Acara sama</string>
     <string name="relation_person">Kontak sama</string>
     <string name="relation_topic">Topik sama</string>
+    <string name="storage_title">Penyimpanan</string>
+    <string name="storage_total">Di arsip</string>
+    <string name="storage_own">Salinan yang disimpan aplikasi</string>
+    <string name="storage_savings">Bisa dibebaskan</string>
+    <plurals name="storage_waiting">
+        <item quantity="other">%1$d gambar belum dibandingkan.</item>
+    </plurals>
+    <string name="storage_suggestions">Saran</string>
+    <string name="storage_note">Tidak ada yang dihapus sebelum Anda memilih dan mengonfirmasi. File identik sudah dikenali saat impor.</string>
+    <string name="storage_empty">Tidak ada yang perlu dirapikan.</string>
+    <string name="cleanup_copies">Salinan</string>
+    <string name="cleanup_similar">Gambar mirip</string>
+    <string name="cleanup_large">Gambar besar</string>
+    <string name="cleanup_old">Lebih dari setahun</string>
+    <string name="cleanup_low">Buram atau sangat kecil</string>
+    <string name="cleanup_best">Kualitas terbaik</string>
+    <string name="cleanup_copy">Salinan</string>
+    <string name="cleanup_crop">Dipotong</string>
+    <string name="cleanup_alike">Mirip</string>
+    <string name="cleanup_select_others">Pilih yang lain</string>
+    <string name="cleanup_compare">Bandingkan</string>
+    <string name="cleanup_not_same">Tidak mirip</string>
+    <plurals name="cleanup_selected">
+        <item quantity="other">%1$d gambar · %2$s</item>
+    </plurals>
+    <plurals name="cleanup_originals">
+        <item quantity="other">Hapus juga file asli dari perangkat (%1$d)</item>
+    </plurals>
+    <string name="cleanup_originals_warning">Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="cleanup_frees">Membebaskan %1$s di perangkat.</string>
+    <string name="cleanup_frees_nothing">File asli tetap di perangkat, jadi tidak ada ruang yang dibebaskan.</string>
+    <plurals name="cleanup_done">
+        <item quantity="other">%1$d gambar dihapus</item>
+    </plurals>
+    <plurals name="cleanup_failed">
+        <item quantity="other">%1$d file tidak dapat dihapus dan disimpan</item>
+    </plurals>
+    <string name="compare_resolution">Resolusi</string>
+    <string name="compare_size">Ukuran file</string>
+    <string name="compare_sharpness">Ketajaman</string>
+    <string name="compare_hint">Cubit untuk memperbesar keduanya sekaligus.</string>
 </resources>

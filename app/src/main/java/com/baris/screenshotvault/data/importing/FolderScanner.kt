@@ -27,7 +27,12 @@ class FolderScanner @Inject constructor(@ApplicationContext private val context:
         // One more would push out the oldest grant, which an imported image may depend on.
         if (resolver.persistedUriPermissions.size >= GRANT_LIMIT) return false
         return try {
-            resolver.takePersistableUriPermission(Uri.parse(treeUri), Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            // Writing is only used to delete a file the user has chosen to delete. Some providers only let us read.
+            try {
+                resolver.takePersistableUriPermission(Uri.parse(treeUri), READ_AND_WRITE)
+            } catch (_: SecurityException) {
+                resolver.takePersistableUriPermission(Uri.parse(treeUri), Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
             true
         } catch (_: SecurityException) {
             false
@@ -36,7 +41,7 @@ class FolderScanner @Inject constructor(@ApplicationContext private val context:
 
     override fun releaseAccess(treeUri: String) {
         try {
-            resolver.releasePersistableUriPermission(Uri.parse(treeUri), Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            resolver.releasePersistableUriPermission(Uri.parse(treeUri), READ_AND_WRITE)
         } catch (_: SecurityException) {
             // There was no grant to release.
         }
@@ -88,3 +93,5 @@ class FolderScanner @Inject constructor(@ApplicationContext private val context:
             found.sortedByDescending { it.modified }
         }
 }
+
+private const val READ_AND_WRITE = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION

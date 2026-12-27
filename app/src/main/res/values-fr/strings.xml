@@ -426,4 +426,50 @@
     <string name="relation_event">Même événement</string>
     <string name="relation_person">Même contact</string>
     <string name="relation_topic">Même sujet</string>
+    <string name="storage_title">Stockage</string>
+    <string name="storage_total">Dans l’archive</string>
+    <string name="storage_own">Copies conservées par l’app</string>
+    <string name="storage_savings">Espace récupérable</string>
+    <plurals name="storage_waiting">
+        <item quantity="one">%1$d image reste à comparer.</item>
+        <item quantity="other">%1$d images restent à comparer.</item>
+    </plurals>
+    <string name="storage_suggestions">Suggestions</string>
+    <string name="storage_note">Rien n’est retiré sans votre choix et votre confirmation. Les fichiers identiques sont déjà reconnus à l’importation.</string>
+    <string name="storage_empty">Rien à ranger ici.</string>
+    <string name="cleanup_copies">Copies</string>
+    <string name="cleanup_similar">Images similaires</string>
+    <string name="cleanup_large">Images volumineuses</string>
+    <string name="cleanup_old">Datant de plus d’un an</string>
+    <string name="cleanup_low">Floues ou très petites</string>
+    <string name="cleanup_best">Meilleure qualité</string>
+    <string name="cleanup_copy">Copie</string>
+    <string name="cleanup_crop">Rognée</string>
+    <string name="cleanup_alike">Similaire</string>
+    <string name="cleanup_select_others">Sélectionner les autres</string>
+    <string name="cleanup_compare">Comparer</string>
+    <string name="cleanup_not_same">Pas similaires</string>
+    <plurals name="cleanup_selected">
+        <item quantity="one">%1$d image · %2$s</item>
+        <item quantity="other">%1$d images · %2$s</item>
+    </plurals>
+    <plurals name="cleanup_originals">
+        <item quantity="one">Supprimer aussi le fichier d’origine de l’appareil (%1$d)</item>
+        <item quantity="other">Supprimer aussi les fichiers d’origine de l’appareil (%1$d)</item>
+    </plurals>
+    <string name="cleanup_originals_warning">Cette action est irréversible.</string>
+    <string name="cleanup_frees">Libère %1$s sur l’appareil.</string>
+    <string name="cleanup_frees_nothing">Les originaux restent sur l’appareil, aucun espace n’y est libéré.</string>
+    <plurals name="cleanup_done">
+        <item quantity="one">%1$d image retirée</item>
+        <item quantity="other">%1$d images retirées</item>
+    </plurals>
+    <plurals name="cleanup_failed">
+        <item quantity="one">%1$d fichier n’a pas pu être supprimé et est conservé</item>
+        <item quantity="other">%1$d fichiers n’ont pas pu être supprimés et sont conservés</item>
+    </plurals>
+    <string name="compare_resolution">Résolution</string>
+    <string name="compare_size">Taille du fichier</string>
+    <string name="compare_sharpness">Netteté</string>
+    <string name="compare_hint">Pincez pour zoomer sur les deux à la fois.</string>
 </resources>

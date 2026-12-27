@@ -61,11 +61,12 @@ fun CollectionsRoute(
     onReview: () -> Unit,
     onTags: () -> Unit,
     onSmart: () -> Unit,
+    onStorage: () -> Unit,
     onCategory: (CatalogCategory) -> Unit,
     viewModel: CollectionsViewModel = hiltViewModel(),
 ) {
     val collections by viewModel.collections.collectAsStateWithLifecycle()
-    CollectionsScreen(collections, onFavorites, onAlbums, onReview, onTags, onSmart, onCategory)
+    CollectionsScreen(collections, onFavorites, onAlbums, onReview, onTags, onSmart, onStorage, onCategory)
 }
 
 @Composable
@@ -76,6 +77,7 @@ internal fun CollectionsScreen(
     onReview: () -> Unit,
     onTags: () -> Unit,
     onSmart: () -> Unit,
+    onStorage: () -> Unit,
     onCategory: (CatalogCategory) -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
@@ -112,6 +114,11 @@ internal fun CollectionsScreen(
                     stringResource(R.string.tags_screen),
                     Modifier.clickable(onClick = onTags),
                     icon = R.drawable.ic_tag,
+                ) { Chevron() }
+                GroupRow(
+                    stringResource(R.string.storage_title),
+                    Modifier.clickable(onClick = onStorage),
+                    icon = R.drawable.ic_storage,
                 ) { Chevron() }
                 GroupRow(
                     stringResource(R.string.review_title),

@@ -426,4 +426,50 @@
     <string name="relation_event">Mesmo evento</string>
     <string name="relation_person">Mesmo contato</string>
     <string name="relation_topic">Mesmo assunto</string>
+    <string name="storage_title">Armazenamento</string>
+    <string name="storage_total">No arquivo</string>
+    <string name="storage_own">Cópias guardadas pelo app</string>
+    <string name="storage_savings">Pode ser liberado</string>
+    <plurals name="storage_waiting">
+        <item quantity="one">Falta comparar %1$d imagem.</item>
+        <item quantity="other">Faltam comparar %1$d imagens.</item>
+    </plurals>
+    <string name="storage_suggestions">Sugestões</string>
+    <string name="storage_note">Nada é removido até você escolher e confirmar. Arquivos idênticos já são reconhecidos na importação.</string>
+    <string name="storage_empty">Nada para organizar aqui.</string>
+    <string name="cleanup_copies">Cópias</string>
+    <string name="cleanup_similar">Imagens semelhantes</string>
+    <string name="cleanup_large">Imagens grandes</string>
+    <string name="cleanup_old">Com mais de um ano</string>
+    <string name="cleanup_low">Desfocadas ou muito pequenas</string>
+    <string name="cleanup_best">Melhor qualidade</string>
+    <string name="cleanup_copy">Cópia</string>
+    <string name="cleanup_crop">Cortada</string>
+    <string name="cleanup_alike">Semelhante</string>
+    <string name="cleanup_select_others">Selecionar as outras</string>
+    <string name="cleanup_compare">Comparar</string>
+    <string name="cleanup_not_same">Não são parecidas</string>
+    <plurals name="cleanup_selected">
+        <item quantity="one">%1$d imagem · %2$s</item>
+        <item quantity="other">%1$d imagens · %2$s</item>
+    </plurals>
+    <plurals name="cleanup_originals">
+        <item quantity="one">Excluir também o arquivo original do aparelho (%1$d)</item>
+        <item quantity="other">Excluir também os arquivos originais do aparelho (%1$d)</item>
+    </plurals>
+    <string name="cleanup_originals_warning">Isso não pode ser desfeito.</string>
+    <string name="cleanup_frees">Libera %1$s no aparelho.</string>
+    <string name="cleanup_frees_nothing">Os originais ficam no aparelho, então nenhum espaço é liberado.</string>
+    <plurals name="cleanup_done">
+        <item quantity="one">%1$d imagem removida</item>
+        <item quantity="other">%1$d imagens removidas</item>
+    </plurals>
+    <plurals name="cleanup_failed">
+        <item quantity="one">%1$d arquivo não pôde ser excluído e foi mantido</item>
+        <item quantity="other">%1$d arquivos não puderam ser excluídos e foram mantidos</item>
+    </plurals>
+    <string name="compare_resolution">Resolução</string>
+    <string name="compare_size">Tamanho do arquivo</string>
+    <string name="compare_sharpness">Nitidez</string>
+    <string name="compare_hint">Use dois dedos para ampliar as duas ao mesmo tempo.</string>
 </resources>
