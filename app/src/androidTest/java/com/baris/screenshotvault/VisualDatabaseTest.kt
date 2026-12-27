@@ -40,7 +40,7 @@ class VisualDatabaseTest {
         .build()
     private val dao = database.screenshotDao()
 
-    private var answer: () -> List<VisualLabel> = { listOf(visualLabel("Cat", 0.95f, 118)) }
+    private var answer: suspend () -> List<VisualLabel> = { listOf(visualLabel("Cat", 0.95f, 118)) }
     private val analyzer = object : VisualAnalyzer {
         override suspend fun analyze(bitmap: Bitmap) = answer()
         override fun release() = Unit
@@ -109,6 +109,47 @@ class VisualDatabaseTest {
         assertEquals(emptyList<Long>(), dao.visualQueue(VisualMapper.VERSION, 3, 10))
         assertTrue(dao.imageTags(good).any { it.key == "visual_cat" })
         assertTrue(dao.imageTags(missing).isEmpty())
+    }
+
+    @Test
+    fun aPauseSaysThatMoreIsWaiting() = runBlocking {
+        repeat(3) { add(picture("visual-j$it.png")) }
+        var looked = 0
+        answer = {
+            looked++
+            emptyList()
+        }
+        assertEquals(true, processor.run(10) { looked == 2 })
+        assertEquals(2, looked)
+        assertEquals(1, dao.untriedVisualCount(VisualMapper.VERSION))
+        assertEquals(false, processor.run(10))
+        assertEquals(3, looked)
+    }
+
+    @Test
+    fun textIsReadBeforePicturesAreLookedAt() = runBlocking {
+        val id = add(picture("visual-k.png"))
+        val unread = add("file:///visual/unread.png", status = "PENDING")
+        assertEquals(false, processor.run(10))
+        assertEquals(false, isLookedAt(id))
+
+        dao.deleteById(unread)
+        processor.run(10)
+        assertTrue(isLookedAt(id))
+    }
+
+    @Test
+    fun textThatArrivesDuringABatchGoesFirst() = runBlocking {
+        repeat(3) { add(picture("visual-n$it.png")) }
+        var looked = 0
+        answer = {
+            looked++
+            add("file:///visual/unread.png", status = "PENDING")
+            emptyList()
+        }
+        assertEquals(false, processor.run(10))
+        assertEquals(1, looked)
+        assertEquals(2, dao.untriedVisualCount(VisualMapper.VERSION))
     }
 
     @Test

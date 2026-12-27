@@ -23,14 +23,15 @@ class OcrProcessor @Inject constructor(
 ) {
     private val running = Mutex()
 
-    /** Processes up to [limit] images. True if more are still waiting. */
-    suspend fun run(limit: Int): Boolean = running.withLock {
+    /** Processes up to [limit] images, fewer if [shouldPause] says so. True if more are still waiting. */
+    suspend fun run(limit: Int, shouldPause: () -> Boolean = { false }): Boolean = running.withLock {
         try {
             dao.recoverInterrupted(MAX_ATTEMPTS)
             repeat(limit) {
                 // Imports go first. The queue schedules recognition again when it stops.
                 if (gate.importRunning()) return false
                 val id = dao.nextPendingId() ?: return false
+                if (shouldPause()) return true
                 gate.exclusive { process(id) }
             }
             !gate.importRunning() && dao.nextPendingId() != null

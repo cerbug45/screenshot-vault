@@ -28,11 +28,15 @@ class VisualProcessor @Inject constructor(
 ) {
     private val running = Mutex()
 
-    /** Processes up to [limit] images. True if untried ones are still waiting. */
+    /** Processes up to [limit] images, fewer if [shouldPause] says so. True if untried ones are still waiting. */
     suspend fun run(limit: Int, shouldPause: () -> Boolean = { false }): Boolean = running.withLock {
         try {
             for (id in dao.visualQueue(VisualMapper.VERSION, MAX_ATTEMPTS, limit)) {
-                if (!switch.enabled || gate.importRunning() || shouldPause()) return false
+                if (!switch.enabled || gate.importRunning()) return false
+                // Text goes first. Its last batch asks for this work again.
+                if (dao.nextPendingId() != null) return false
+                // The rest is still waiting. The next work looks at the reason for the pause before it starts.
+                if (shouldPause()) return true
                 gate.exclusive { process(id) }
             }
             switch.enabled && !gate.importRunning() && dao.untriedVisualCount(VisualMapper.VERSION) > 0

@@ -1,14 +1,14 @@
 package com.baris.screenshotvault.data.vision
 
 import android.content.Context
-import android.os.Build
-import android.os.PowerManager
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.baris.screenshotvault.data.isTooHot
+import com.baris.screenshotvault.data.retryingSoon
 import com.baris.screenshotvault.di.VisualEntryPoint
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -48,6 +48,7 @@ class WorkManagerVisualScheduler @Inject constructor(
         if (!switch.enabled) return
         val request = OneTimeWorkRequestBuilder<VisualWorker>()
             .setConstraints(Constraints.Builder().setRequiresBatteryNotLow(true).build())
+            .retryingSoon()
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork(WORK_NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
     }
@@ -61,12 +62,11 @@ class WorkManagerVisualScheduler @Inject constructor(
 class VisualWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
         val dependencies = EntryPointAccessors.fromApplication(applicationContext, VisualEntryPoint::class.java)
-        if (tooHot()) return Result.retry()
+        if (applicationContext.isTooHot()) return Result.retry()
         return try {
-            val more = dependencies.visualProcessor().run(BATCH_SIZE, ::tooHot)
-            // A batch cut short by heat has to come back, or the rest waits until something else asks for it.
-            if (tooHot()) return Result.retry()
-            if (more) dependencies.visualScheduler().schedule()
+            if (dependencies.visualProcessor().run(BATCH_SIZE, applicationContext::isTooHot)) {
+                dependencies.visualScheduler().schedule()
+            }
             Result.success()
         } catch (e: CancellationException) {
             throw e
@@ -74,8 +74,4 @@ class VisualWorker(context: Context, parameters: WorkerParameters) : CoroutineWo
             Result.retry()
         }
     }
-
-    private fun tooHot(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
-        (applicationContext.getSystemService(Context.POWER_SERVICE) as PowerManager).currentThermalStatus >=
-        PowerManager.THERMAL_STATUS_SEVERE
 }

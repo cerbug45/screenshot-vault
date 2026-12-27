@@ -7,6 +7,8 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.baris.screenshotvault.data.isTooHot
+import com.baris.screenshotvault.data.retryingSoon
 import com.baris.screenshotvault.di.OcrEntryPoint
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -29,19 +31,25 @@ class WorkManagerOcrScheduler @Inject constructor(@ApplicationContext private va
     override fun schedule() {
         val request = OneTimeWorkRequestBuilder<OcrWorker>()
             .setConstraints(Constraints.Builder().setRequiresBatteryNotLow(true).build())
+            .retryingSoon()
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork(WORK_NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
     }
 }
 
-/** Short batches keep each run well inside the system's time limit. */
+/** Short batches keep each run well inside the system's time limit. A hot device backs off and tries later. */
 class OcrWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
         val dependencies = EntryPointAccessors.fromApplication(applicationContext, OcrEntryPoint::class.java)
+        if (applicationContext.isTooHot()) return Result.retry()
         return try {
-            if (dependencies.ocrProcessor().run(BATCH_SIZE)) dependencies.ocrScheduler().schedule()
-            // Images that have just been read (or could not be) are ready to be looked at.
-            dependencies.visualScheduler().schedule()
+            if (dependencies.ocrProcessor().run(BATCH_SIZE, applicationContext::isTooHot)) {
+                dependencies.ocrScheduler().schedule()
+            } else {
+                // Only the last batch asks for the pictures to be looked at. One such work covers them all, and the
+                // models of both are not in memory at once.
+                dependencies.visualScheduler().schedule()
+            }
             Result.success()
         } catch (e: CancellationException) {
             throw e

@@ -29,16 +29,23 @@ import com.baris.screenshotvault.domain.model.SortOrder
 import com.baris.screenshotvault.domain.repository.ScreenshotRepository
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+
+/** While analysis runs, open search results are worked out again this often at most. */
+private const val SEARCH_REFRESH_MS = 500L
 
 data class QueuedImage(
     val itemId: Long,
@@ -55,6 +62,9 @@ class DefaultScreenshotRepository @Inject constructor(
     private val ocr: OcrScheduler,
     private val names: SearchNames = SearchNames { NameBook.EMPTY },
 ) : ScreenshotRepository {
+    /** Ranking a large library must not hold up the screen. Tests that control time replace it. */
+    internal var searchContext: CoroutineContext = Dispatchers.Default
+
     // Serialises check-then-write, so parallel imports cannot create duplicates or be cleaned up as orphans.
     private val writes = Mutex()
 
@@ -107,11 +117,17 @@ class DefaultScreenshotRepository @Inject constructor(
             val understood = readings.mapIndexed { index, reading -> Reading(reading, hits[index + 1]) }
             SmartSearch.rank(understood, images, hits[0]).take(limit)
         }
+            // The queries wait as well: they are only repeated once this has moved on.
+            .transform { ids ->
+                emit(ids)
+                delay(SEARCH_REFRESH_MS)
+            }
             .map { ids ->
                 val rows = if (ids.isEmpty()) emptyMap() else dao.findByIds(ids).associateBy { it.id }
                 ids.mapNotNull { rows[it]?.toModel() }
             }
             .distinctUntilChanged()
+            .flowOn(searchContext)
     }
 
     override fun observeOcrProgress(): Flow<OcrProgress> =
