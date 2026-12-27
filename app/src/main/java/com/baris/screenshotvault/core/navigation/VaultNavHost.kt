@@ -1,5 +1,7 @@
 package com.baris.screenshotvault.core.navigation
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Box
 import com.baris.screenshotvault.feature.settings.BackupScreen
 import com.baris.screenshotvault.feature.gallery.rememberImagePicker
 import com.baris.screenshotvault.data.importing.ImportManager
@@ -170,7 +172,7 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
     Scaffold(
         bottomBar = {
             val current = entry?.destination?.route
-            if (current !in fullScreen) VaultBar(current) { navController.selectTab(it, current) }
+            if (current !in fullScreen) VaultBar(current, pick) { navController.selectTab(it, current) }
         },
     ) { padding ->
         NavHost(
@@ -201,7 +203,7 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
                     ),
                 )
             }
-            composable(GALLERY_ROUTE) { GalleryRoute(onOpen = openDetail, onImport = pick) }
+            composable(GALLERY_ROUTE) { GalleryRoute(onOpen = openDetail) }
             composable(TopDestination.Search.route) {
                 SearchRoute(onOpen = openDetail, focus = focusSearch, onFocused = { focusSearch = false })
             }
@@ -298,12 +300,14 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
 }
 
 @Composable
-private fun VaultBar(current: String?, onSelect: (TopDestination) -> Unit) {
+private fun VaultBar(current: String?, onImport: () -> Unit, onSelect: (TopDestination) -> Unit) {
     Surface(color = MaterialTheme.colorScheme.surface) {
         Column {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Row(Modifier.fillMaxWidth().navigationBarsPadding().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
                 TopDestination.entries.forEach { destination ->
+                    // In the middle, between search and the vault.
+                    if (destination == TopDestination.Vault) ImportButton(onImport, Modifier.weight(1f))
                     val selected = current == destination.route || current in destination.children
                     val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                     Column(
@@ -317,6 +321,21 @@ private fun VaultBar(current: String?, onSelect: (TopDestination) -> Unit) {
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+/** The main action of the app, so it stands out from the tabs around it. */
+@Composable
+private fun ImportButton(onClick: () -> Unit, modifier: Modifier) {
+    Box(modifier.padding(vertical = 6.dp), Alignment.Center) {
+        Surface(
+            onClick, Modifier.size(56.dp), shape = CircleShape, shadowElevation = 6.dp,
+            color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(painterResource(R.drawable.ic_add), stringResource(R.string.import_images), Modifier.size(30.dp))
             }
         }
     }

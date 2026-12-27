@@ -15,7 +15,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.clip
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.layout.width
@@ -112,7 +111,7 @@ internal fun HomeScreen(
     importStatus: @Composable () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().testTag(TAG_HOME).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-        Header(actions.onSearch, onImport)
+        Header(actions.onSearch)
         importStatus()
         if (state == null) return@Column // Only for a moment, so nothing is drawn that would then jump.
         if (state.stats.total == 0) Welcome(onImport, actions.onAlbums) else Hero(state.recent, importing, actions)
@@ -142,7 +141,7 @@ internal fun HomeScreen(
 }
 
 @Composable
-private fun Header(onSearch: () -> Unit, onImport: () -> Unit) {
+private fun Header(onSearch: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = ScreenEdge, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -154,9 +153,6 @@ private fun Header(onSearch: () -> Unit, onImport: () -> Unit) {
             Alignment.Center,
         ) { Icon(painterResource(R.drawable.ic_vault), contentDescription = null, tint = Color.White) }
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-        FilledIconButton(onImport, Modifier.size(48.dp)) {
-            Icon(painterResource(R.drawable.ic_add), stringResource(R.string.import_images))
-        }
         FilledTonalIconButton(onSearch, Modifier.size(48.dp)) {
             Icon(painterResource(R.drawable.ic_search), stringResource(R.string.home_search_hint))
         }

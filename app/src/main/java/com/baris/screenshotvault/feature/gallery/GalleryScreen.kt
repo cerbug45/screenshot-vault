@@ -20,7 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -43,7 +42,7 @@ import com.baris.screenshotvault.feature.category.label
 private const val HELD_FILL = 12
 
 @Composable
-fun GalleryRoute(onOpen: (Long) -> Unit, onImport: () -> Unit, viewModel: GalleryViewModel = hiltViewModel()) {
+fun GalleryRoute(onOpen: (Long) -> Unit, viewModel: GalleryViewModel = hiltViewModel()) {
     val grid by viewModel.grid.collectAsStateWithLifecycle()
     val options by viewModel.options.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
@@ -61,9 +60,6 @@ fun GalleryRoute(onOpen: (Long) -> Unit, onImport: () -> Unit, viewModel: Galler
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             if (selection.active) SelectionHeader(selection) else ScreenHeader(stringResource(R.string.nav_gallery)) {
-                IconButton(onClick = onImport) {
-                    Icon(painterResource(R.drawable.ic_add), stringResource(R.string.import_images))
-                }
                 TextButton(onClick = viewModel::toggleSort) {
                     Icon(painterResource(R.drawable.ic_sort), contentDescription = null, Modifier.size(18.dp))
                     Text(
