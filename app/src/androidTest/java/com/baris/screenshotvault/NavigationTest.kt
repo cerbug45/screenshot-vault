@@ -1,5 +1,9 @@
 package com.baris.screenshotvault
 
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import com.baris.screenshotvault.feature.home.TAG_HOME
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -26,36 +30,50 @@ class NavigationTest {
         compose.onNode(hasText(text(id))).assertExists()
     }
 
+    private fun home() {
+        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag(TAG_HOME)).fetchSemanticsNodes().isNotEmpty() }
+    }
+    private fun openCollections() {
+        home()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText(text(R.string.see_all))).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasText(text(R.string.see_all)) and hasClickAction()).performScrollTo().performClick()
+    }
+
     @Test
-    fun tabsOpenTheirScreens() {
-        shows(R.string.home_tagline)
-        tap(R.string.nav_gallery)
+    fun tabsAndHomeCardsOpenTheirScreens() {
+        home()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText(text(R.string.home_photos))).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasText(text(R.string.home_photos)) and hasClickAction()).performScrollTo().performClick()
         shows(R.string.empty_gallery)
         tap(R.string.nav_search)
         shows(R.string.empty_search)
-        tap(R.string.nav_collections)
+        tap(R.string.nav_home)
+        // The tab brings back where Home was; touching it again goes to its first screen.
+        tap(R.string.nav_home)
+        openCollections()
         shows(R.string.categories)
         tap(R.string.nav_favorites)
         shows(R.string.empty_favorites)
         tap(R.string.nav_home)
-        shows(R.string.home_tagline)
+        home()
     }
 
     @Test
     fun theTabOfAnInnerScreenReturnsToItsFirstScreen() {
-        tap(R.string.nav_collections)
+        openCollections()
         shows(R.string.categories)
         tap(R.string.albums_title)
         shows(R.string.albums_empty)
-        tap(R.string.nav_collections)
-        shows(R.string.categories)
+        tap(R.string.nav_home)
+        home()
     }
 
     @Test
     fun homeSearchShortcutThenHomeTabReturnsHome() {
-        tap(R.string.home_search_hint)
+        home()
+        compose.onNode(hasContentDescription(text(R.string.home_search_hint))).performClick()
         shows(R.string.empty_search)
         tap(R.string.nav_home)
-        shows(R.string.home_tagline)
+        home()
     }
 }

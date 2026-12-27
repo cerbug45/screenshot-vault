@@ -6,7 +6,6 @@
     <string name="nav_search">Suche</string>
     <string name="nav_favorites">Favoriten</string>
     <string name="nav_collections">Sammlungen</string>
-    <string name="home_tagline">Finde alles, was in deinen Screenshots steckt.</string>
     <string name="home_total">Screenshots</string>
     <string name="home_favorites">Favoriten</string>
     <string name="home_search_hint">In Screenshots suchen</string>
@@ -727,4 +726,10 @@
     <string name="select_all_but_best">Alle außer den besten</string>
     <string name="zoom_close">Schließen</string>
     <string name="statistics_after_text">Bilderkennung und Vergleich beginnen, sobald der gesamte Text gelesen ist.</string>
+    <string name="nav_vault">Tresor</string>
+    <string name="home_photos">Fotos</string>
+    <string name="home_analysed">Analysiert</string>
+    <string name="home_backup_title">Sichern</string>
+    <string name="home_backup_subtitle">Sicher aufbewahren</string>
+    <string name="home_albums">Alben</string>
 </resources>

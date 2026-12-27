@@ -1,5 +1,6 @@
 package com.baris.screenshotvault
 
+import androidx.compose.ui.test.performScrollTo
 import android.graphics.Color
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
@@ -58,7 +59,8 @@ class GalleryFlowTest {
             assertEquals(ImportResult.Duplicate, repository.importImage(image))
         }
 
-        tap(button(R.string.nav_gallery))
+        await(button(R.string.home_photos))
+        compose.onNode(button(R.string.home_photos)).performScrollTo().performClick()
         await(hasContentDescription(text(R.string.import_images)))
         tap(hasTestTag(TAG_CELL))
         await(button(R.string.favorite))

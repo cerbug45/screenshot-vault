@@ -61,7 +61,7 @@ adb shell "sqlite3 $db \"INSERT INTO screenshot (uri, displayName, mimeType, fil
 adb shell chown -R $owner $data/files $data/databases $data/shared_prefs
 adb shell restorecon -R $data
 
-# Gallery is opened by tapping its tab, so the database, Hilt graph and image library all load under R8.
+# Gallery is opened by tapping the Photos card on Home, so the database, Hilt graph and image library all load under R8.
 adb shell am start -W -n "$app/.MainActivity"
 diagnose() {
   echo "===== Screen ====="
@@ -77,8 +77,10 @@ bounds=""
 for _ in $(seq 10); do
   sleep 5
   adb shell uiautomator dump /sdcard/ui.xml || true
-  bounds=$(adb shell cat /sdcard/ui.xml | grep -o 'text="Gallery"[^>]*bounds="\[[0-9]*,[0-9]*\]' | head -1 | grep -o '\[[0-9]*,[0-9]*' | tr -d '[' || true)
+  bounds=$(adb shell cat /sdcard/ui.xml | grep -o 'text="Photos"[^>]*bounds="\[[0-9]*,[0-9]*\]' | head -1 | grep -o '\[[0-9]*,[0-9]*' | tr -d '[' || true)
   [ -n "$bounds" ] && break
+  # On a short screen the card starts below the fold.
+  adb shell input swipe 160 400 160 250
 done
 [ -n "$bounds" ] || { diagnose; exit 1; }
 adb shell input tap $(( ${bounds%,*} + 5 )) $(( ${bounds#*,} + 5 ))

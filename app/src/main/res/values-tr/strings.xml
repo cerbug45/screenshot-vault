@@ -5,7 +5,6 @@
     <string name="nav_search">Ara</string>
     <string name="nav_favorites">Favoriler</string>
     <string name="nav_collections">Koleksiyonlar</string>
-    <string name="home_tagline">Ekran görüntülerinde saklı her şeyi bul.</string>
     <string name="home_total">Ekran görüntüsü</string>
     <string name="home_favorites">Favori</string>
     <string name="home_search_hint">Ekran görüntülerinde ara</string>
@@ -726,4 +725,10 @@
     <string name="select_all_but_best">En iyiler hariç seç</string>
     <string name="zoom_close">Kapat</string>
     <string name="statistics_after_text">Görsel tanıma ve karşılaştırma, metin okuma bitince başlar.</string>
+    <string name="nav_vault">Özel Kasa</string>
+    <string name="home_photos">Fotoğraf</string>
+    <string name="home_analysed">Analiz edildi</string>
+    <string name="home_backup_title">Yedekle</string>
+    <string name="home_backup_subtitle">Güvenle sakla</string>
+    <string name="home_albums">Albümler</string>
 </resources>

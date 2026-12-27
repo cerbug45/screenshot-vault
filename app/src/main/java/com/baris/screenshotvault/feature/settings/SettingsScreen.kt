@@ -71,6 +71,17 @@ fun SettingsScreen(prefs: AppPrefs, onBack: () -> Unit) {
     }
 }
 
+/** The backup settings on their own, for the card on Home. */
+@Composable
+fun BackupScreen(onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        ScreenHeader(stringResource(R.string.backup_title), onBack)
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = ScreenEdge, end = ScreenEdge, bottom = 24.dp)) {
+            BackupSection()
+        }
+    }
+}
+
 @Composable
 private fun SettingsTitle(text: String) = SectionTitle(text, Modifier.padding(start = 4.dp, top = 12.dp))
 

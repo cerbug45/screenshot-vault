@@ -1,5 +1,7 @@
 package com.baris.screenshotvault
 
+import androidx.compose.ui.test.hasTestTag
+import com.baris.screenshotvault.feature.home.TAG_HOME
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -39,7 +41,7 @@ class AppLockFlowTest {
         instrumentation.runOnMainSync { appLock.onLaunch() }
         compose.waitForIdle()
         compose.onNode(hasText(compose.activity.getString(R.string.lock_screen_title))).assertExists()
-        compose.onNode(hasText(compose.activity.getString(R.string.home_tagline))).assertDoesNotExist()
-        compose.onNode(hasText(compose.activity.getString(R.string.nav_gallery))).assertDoesNotExist()
+        compose.onNode(hasTestTag(TAG_HOME)).assertDoesNotExist()
+        compose.onNode(hasText(compose.activity.getString(R.string.nav_vault))).assertDoesNotExist()
     }
 }

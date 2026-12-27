@@ -1,5 +1,7 @@
 package com.baris.screenshotvault.feature.home
 
+import kotlinx.coroutines.flow.onStart
+import com.baris.screenshotvault.domain.model.OcrProgress
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.baris.screenshotvault.data.importing.ImportManager
@@ -23,6 +25,8 @@ data class HomeState(
     val recent: List<Screenshot>,
     /** The fullest categories with how many images each has. */
     val categories: List<Pair<CatalogCategory, Int>>,
+    /** Images whose text has been read. */
+    val analysed: Int = 0,
 )
 
 @HiltViewModel
@@ -36,7 +40,8 @@ class HomeViewModel @Inject constructor(
         library.observeStats(),
         screenshots.observeRecent(RECENT),
         screenshots.observeCategoryCounts(),
-    ) { stats, recent, counts -> HomeState(stats, recent, fullest(counts)) }
+        screenshots.observeOcrProgress().onStart { emit(OcrProgress(0, 0, 0)) },
+    ) { stats, recent, counts, progress -> HomeState(stats, recent, fullest(counts), progress.completed) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private fun fullest(counts: Map<CatalogCategory, Int>) = CatalogCategory.sorted

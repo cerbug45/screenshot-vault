@@ -1,5 +1,8 @@
 package com.baris.screenshotvault.feature.category
 
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.Image
 import androidx.compose.ui.platform.LocalDensity
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -172,12 +175,55 @@ fun CategoryRoute(onBack: () -> Unit, onOpen: (Long) -> Unit, viewModel: Categor
     }
 }
 
-/** Categories side by side, as many as fit. */
+@get:DrawableRes
+val CatalogCategory.cover: Int
+    get() = when (this) {
+        CatalogCategory.SHOPPING -> R.drawable.cover_shopping
+        CatalogCategory.RECEIPTS -> R.drawable.cover_receipts
+        CatalogCategory.TRAVEL -> R.drawable.cover_travel
+        CatalogCategory.FOOD -> R.drawable.cover_food
+        CatalogCategory.SOCIAL -> R.drawable.cover_social
+        CatalogCategory.WORK_EDUCATION -> R.drawable.cover_work_education
+        CatalogCategory.DOCUMENTS -> R.drawable.cover_documents
+        CatalogCategory.TECHNOLOGY -> R.drawable.cover_technology
+        CatalogCategory.OTHER -> R.drawable.cover_other
+        CatalogCategory.FINANCE -> R.drawable.cover_finance
+        CatalogCategory.HEALTH -> R.drawable.cover_health
+        CatalogCategory.PEOPLE_PETS -> R.drawable.cover_people_pets
+        CatalogCategory.NATURE -> R.drawable.cover_nature
+        CatalogCategory.ENTERTAINMENT -> R.drawable.cover_entertainment
+    }
+
+/** A picture for the category, with its name and how many images it has underneath. */
+@Composable
+fun CategoryCard(category: CatalogCategory, count: Int, onOpen: (CatalogCategory) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.clip(MaterialTheme.shapes.medium).clickable { onOpen(category) }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Image(
+            painterResource(category.cover), contentDescription = null, contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(MaterialTheme.shapes.medium),
+        )
+        Text(
+            stringResource(category.label), style = MaterialTheme.typography.titleSmall,
+            maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 4.dp),
+        )
+        Text(
+            NumberFormat.getIntegerInstance().format(count), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 4.dp),
+        )
+    }
+}
+
+/** Categories side by side: three to a row, fewer when the type is large. */
 @Composable
 fun CategoryTiles(categories: List<Pair<CatalogCategory, Int>>, onOpen: (CatalogCategory) -> Unit, modifier: Modifier = Modifier) {
-    TileGrid(categories, { onOpen(it.first) }, modifier) { (category, count) ->
-        // An empty one stays available but steps back.
-        Tile(category.icon, stringResource(category.label), NumberFormat.getIntegerInstance().format(count), count > 0)
+    val columns = if (LocalDensity.current.fontScale > 1.3f) 2 else 3
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        categories.chunked(columns).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { (category, count) -> CategoryCard(category, count, onOpen, Modifier.weight(1f)) }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
     }
 }
 

@@ -1,5 +1,7 @@
 package com.baris.screenshotvault.core.navigation
 
+import com.baris.screenshotvault.feature.settings.BackupScreen
+import androidx.compose.material3.FloatingActionButton
 import com.baris.screenshotvault.feature.gallery.rememberImagePicker
 import com.baris.screenshotvault.data.importing.ImportManager
 import javax.inject.Inject
@@ -7,8 +9,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.Surface
@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import com.baris.screenshotvault.feature.statistics.StatisticsRoute
 import kotlinx.coroutines.flow.first
@@ -89,6 +88,9 @@ import com.baris.screenshotvault.feature.settings.SettingsScreen
 
 private const val DETAIL_ROUTE = "detail/{id}"
 private const val SETTINGS_ROUTE = "settings"
+private const val GALLERY_ROUTE = "gallery"
+private const val COLLECTIONS_ROUTE = "collections"
+private const val BACKUP_ROUTE = "backup"
 private const val FAVORITES_ROUTE = "favorites"
 private const val ALBUMS_ROUTE = "albums"
 private const val REVIEW_ROUTE = "review"
@@ -105,7 +107,7 @@ private const val TRIP_ROUTE = "trip/{id}"
 private const val SENSITIVE_ROUTE = "sensitive/{kind}"
 
 /** Screens that use the whole height and have a way back instead of the tabs. */
-private val fullScreen = setOf(DETAIL_ROUTE, RELATIONS_ROUTE, COMPARE_ROUTE, SENSITIVE_ROUTE, Tool.ASSISTANT.route, Tool.VAULT.route)
+private val fullScreen = setOf(DETAIL_ROUTE, RELATIONS_ROUTE, COMPARE_ROUTE, SENSITIVE_ROUTE, Tool.ASSISTANT.route)
 
 private val idArgument = listOf(navArgument("id") { type = NavType.LongType })
 
@@ -120,14 +122,17 @@ enum class TopDestination(
     @DrawableRes val selectedIcon: Int,
     val children: Set<String> = emptySet(),
 ) {
-    Home("home", R.string.nav_home, R.drawable.ic_home, R.drawable.ic_home_filled, setOf(SETTINGS_ROUTE)),
-    Gallery("gallery", R.string.nav_gallery, R.drawable.ic_gallery, R.drawable.ic_gallery_filled),
-    Search("search", R.string.nav_search, R.drawable.ic_search, R.drawable.ic_search),
-    Collections(
-        "collections", R.string.nav_collections, R.drawable.ic_collections, R.drawable.ic_collections_filled,
-        setOf(FAVORITES_ROUTE, ALBUMS_ROUTE, REVIEW_ROUTE, CATEGORY_ROUTE, TAGS_ROUTE, TAG_ROUTE, SMART_ROUTE, SMART_ALBUM_ROUTE, CLEANUP_ROUTE, PRODUCT_ROUTE, TRIP_ROUTE,
-            Tool.STORAGE.route, Tool.FINANCE.route, Tool.PRODUCTS.route, Tool.TRIPS.route, Tool.REMINDERS.route, Tool.STATISTICS.route),
+    Home(
+        "home", R.string.nav_home, R.drawable.ic_home, R.drawable.ic_home_filled,
+        setOf(
+            GALLERY_ROUTE, COLLECTIONS_ROUTE, BACKUP_ROUTE, FAVORITES_ROUTE, ALBUMS_ROUTE, REVIEW_ROUTE, CATEGORY_ROUTE, TAGS_ROUTE, TAG_ROUTE,
+            SMART_ROUTE, SMART_ALBUM_ROUTE, CLEANUP_ROUTE, PRODUCT_ROUTE, TRIP_ROUTE, Tool.STORAGE.route, Tool.FINANCE.route,
+            Tool.PRODUCTS.route, Tool.TRIPS.route, Tool.REMINDERS.route, Tool.STATISTICS.route,
+        ),
     ),
+    Search("search", R.string.nav_search, R.drawable.ic_search, R.drawable.ic_search),
+    Vault(Tool.VAULT.route, R.string.nav_vault, R.drawable.ic_lock, R.drawable.ic_lock),
+    Settings(SETTINGS_ROUTE, R.string.settings, R.drawable.ic_settings, R.drawable.ic_settings),
 }
 
 private fun NavHostController.openTopLevel(destination: TopDestination) {
@@ -159,14 +164,18 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
         if (uris.isNotEmpty()) {
             importer.import(uris)
             // The gallery shows how far it is.
-            navController.openTopLevel(TopDestination.Gallery)
+            navController.open(GALLERY_ROUTE)
         }
     }
 
     Scaffold(
         bottomBar = {
             val current = entry?.destination?.route
-            if (current !in fullScreen) VaultBar(current, pick) { navController.selectTab(it, current) }
+            if (current !in fullScreen) VaultBar(current) { navController.selectTab(it, current) }
+        },
+        floatingActionButton = {
+            val current = entry?.destination?.route
+            if (current == TopDestination.Home.route || current == GALLERY_ROUTE) ImportButton(pick)
         },
     ) { padding ->
         NavHost(
@@ -185,21 +194,23 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
                             navController.openTopLevel(TopDestination.Search)
                         },
                         onTool = { navController.open(it.route) },
-                        onSettings = { navController.open(SETTINGS_ROUTE) },
-                        onGallery = { navController.openTopLevel(TopDestination.Gallery) },
+                        onSettings = { navController.openTopLevel(TopDestination.Settings) },
+                        onGallery = { navController.open(GALLERY_ROUTE) },
                         onFavorites = { navController.open(FAVORITES_ROUTE) },
                         onAlbums = { navController.open(ALBUMS_ROUTE) },
-                        onCollections = { navController.openTopLevel(TopDestination.Collections) },
+                        onCollections = { navController.open(COLLECTIONS_ROUTE) },
                         onOpen = openDetail,
                         onCategory = { navController.open("category/${it.key}") },
+                        onStatistics = { navController.open(Tool.STATISTICS.route) },
+                        onBackup = { navController.open(BACKUP_ROUTE) },
                     ),
                 )
             }
-            composable(TopDestination.Gallery.route) { GalleryRoute(onOpen = openDetail) }
+            composable(GALLERY_ROUTE) { GalleryRoute(onOpen = openDetail) }
             composable(TopDestination.Search.route) {
                 SearchRoute(onOpen = openDetail, focus = focusSearch, onFocused = { focusSearch = false })
             }
-            composable(TopDestination.Collections.route) {
+            composable(COLLECTIONS_ROUTE) {
                 CollectionsRoute(
                     onFavorites = { navController.open(FAVORITES_ROUTE) },
                     onAlbums = { navController.open(ALBUMS_ROUTE) },
@@ -215,13 +226,14 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
             }
             composable(REVIEW_ROUTE) { ReviewRoute(onBack = { navController.popBackStack() }, onOpen = openDetail) }
             composable(SETTINGS_ROUTE) { SettingsScreen(prefs, onBack = { navController.popBackStack() }) }
+            composable(BACKUP_ROUTE) { BackupScreen(onBack = { navController.popBackStack() }) }
             composable(ALBUMS_ROUTE) {
                 AlbumImportRoute(
                     onBack = { navController.popBackStack() },
                     onImportStarted = {
                         // The gallery shows the progress; Collections should not come back to a finished choice.
                         navController.popBackStack()
-                        navController.openTopLevel(TopDestination.Gallery)
+                        navController.open(GALLERY_ROUTE)
                     },
                 )
             }
@@ -291,14 +303,12 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
 }
 
 @Composable
-private fun VaultBar(current: String?, onImport: () -> Unit, onSelect: (TopDestination) -> Unit) {
+private fun VaultBar(current: String?, onSelect: (TopDestination) -> Unit) {
     Surface(color = MaterialTheme.colorScheme.surface) {
         Column {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Row(Modifier.fillMaxWidth().navigationBarsPadding().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
                 TopDestination.entries.forEach { destination ->
-                    // Between the gallery and search.
-                    if (destination == TopDestination.Search) ImportButton(onImport, Modifier.weight(1f))
                     val selected = current == destination.route || current in destination.children
                     val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                     Column(
@@ -318,16 +328,10 @@ private fun VaultBar(current: String?, onImport: () -> Unit, onSelect: (TopDesti
 }
 
 @Composable
-private fun ImportButton(onClick: () -> Unit, modifier: Modifier) {
-    val label = stringResource(R.string.import_images)
-    Box(modifier, Alignment.Center) {
-        Surface(
-            onClick, Modifier.size(48.dp, 40.dp).semantics { contentDescription = label },
-            shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
-        ) {
-            Box(contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.ic_add), null) }
-        }
-    }
+private fun ImportButton(onClick: () -> Unit) {
+    FloatingActionButton(
+        onClick, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
+    ) { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.import_images)) }
 }
 
 @HiltViewModel

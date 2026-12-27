@@ -5,7 +5,6 @@
     <string name="nav_search">Search</string>
     <string name="nav_favorites">Favorites</string>
     <string name="nav_collections">Collections</string>
-    <string name="home_tagline">Find anything hidden inside your screenshots.</string>
     <string name="home_total">Screenshots</string>
     <string name="home_favorites">Favorites</string>
     <string name="home_search_hint">Search inside screenshots</string>
@@ -726,4 +725,10 @@
     <string name="select_all_but_best">Select all but the best</string>
     <string name="zoom_close">Close</string>
     <string name="statistics_after_text">Image recognition and comparison start once all text has been read.</string>
+    <string name="nav_vault">Vault</string>
+    <string name="home_photos">Photos</string>
+    <string name="home_analysed">Analysed</string>
+    <string name="home_backup_title">Back up</string>
+    <string name="home_backup_subtitle">Keep a safe copy</string>
+    <string name="home_albums">Albums</string>
 </resources>

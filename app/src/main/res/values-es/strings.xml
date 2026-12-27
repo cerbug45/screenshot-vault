@@ -6,7 +6,6 @@
     <string name="nav_search">Buscar</string>
     <string name="nav_favorites">Favoritos</string>
     <string name="nav_collections">Colecciones</string>
-    <string name="home_tagline">Encuentra lo que esconden tus capturas de pantalla.</string>
     <string name="home_total">Capturas</string>
     <string name="home_favorites">Favoritos</string>
     <string name="home_search_hint">Buscar dentro de las capturas</string>
@@ -734,4 +733,10 @@
     <string name="select_all_but_best">Todas menos las mejores</string>
     <string name="zoom_close">Cerrar</string>
     <string name="statistics_after_text">El reconocimiento y la comparación de imágenes empiezan al terminar de leer el texto.</string>
+    <string name="nav_vault">Bóveda</string>
+    <string name="home_photos">Fotos</string>
+    <string name="home_analysed">Analizadas</string>
+    <string name="home_backup_title">Copia de seguridad</string>
+    <string name="home_backup_subtitle">Guárdalo a salvo</string>
+    <string name="home_albums">Álbumes</string>
 </resources>

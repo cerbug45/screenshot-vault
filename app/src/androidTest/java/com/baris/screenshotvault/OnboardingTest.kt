@@ -1,7 +1,10 @@
 package com.baris.screenshotvault
 
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithTag
+import com.baris.screenshotvault.feature.home.TAG_HOME
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -32,14 +35,14 @@ class OnboardingTest {
         compose.waitForIdle()
         compose.onNodeWithText(text(R.string.intro_private_title)).assertExists()
         compose.onNodeWithText(text(R.string.intro_start)).performClick()
-        compose.onNodeWithText(text(R.string.home_tagline)).assertExists()
+        compose.onNodeWithTag(TAG_HOME).assertExists()
     }
 
     @Test
     fun skippingOpensHomeAndSettingsIsReachable() {
         compose.onNodeWithText(text(R.string.intro_skip)).performClick()
-        compose.onNodeWithText(text(R.string.home_tagline)).assertExists()
-        compose.onNodeWithContentDescription(text(R.string.settings)).performClick()
+        compose.onNodeWithTag(TAG_HOME).assertExists()
+        compose.onNode(hasText(text(R.string.settings)) and hasClickAction()).performClick()
         compose.onNodeWithText(text(R.string.theme_dark)).performClick()
         compose.onNodeWithText(text(R.string.settings_privacy)).assertExists()
     }

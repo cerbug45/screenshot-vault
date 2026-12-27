@@ -6,7 +6,6 @@
     <string name="nav_search">Cari</string>
     <string name="nav_favorites">Favorit</string>
     <string name="nav_collections">Koleksi</string>
-    <string name="home_tagline">Temukan apa pun yang tersembunyi di tangkapan layar Anda.</string>
     <string name="home_total">Tangkapan layar</string>
     <string name="home_favorites">Favorit</string>
     <string name="home_search_hint">Cari di dalam tangkapan layar</string>
@@ -705,4 +704,10 @@
     <string name="select_all_but_best">Pilih semua kecuali terbaik</string>
     <string name="zoom_close">Tutup</string>
     <string name="statistics_after_text">Pengenalan dan perbandingan gambar dimulai setelah semua teks dibaca.</string>
+    <string name="nav_vault">Brankas</string>
+    <string name="home_photos">Foto</string>
+    <string name="home_analysed">Dianalisis</string>
+    <string name="home_backup_title">Cadangkan</string>
+    <string name="home_backup_subtitle">Simpan dengan aman</string>
+    <string name="home_albums">Album</string>
 </resources>
