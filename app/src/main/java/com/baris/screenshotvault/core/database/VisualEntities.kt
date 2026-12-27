@@ -39,4 +39,6 @@ data class SearchMeta(
     val tagKeys: String?,
     /** Names of the user's own tags, one per line. */
     val tagNames: String?,
+    /** Those of [tagKeys] that the user decided on. */
+    val ownTagKeys: String? = null,
 )

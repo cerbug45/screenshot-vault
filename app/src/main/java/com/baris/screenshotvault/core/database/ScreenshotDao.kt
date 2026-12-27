@@ -372,13 +372,13 @@ interface ScreenshotDao {
     )
     fun searchIds(match: String): Flow<List<Long>>
 
+    /** One pass over the tags for the whole library. A removed tag is left out; group_concat skips nulls. */
     @Query(
         "SELECT s.id, s.categoryId, s.subcategoryId, s.categoryIsManual, s.contentFormat, s.dateAdded, " +
-            "(SELECT group_concat(t.`key`, ' ') FROM screenshot_tag l JOIN tag t ON t.id = l.tagId " +
-            "WHERE l.screenshotId = s.id AND l.isRemoved = 0) AS tagKeys, " +
-            "(SELECT group_concat(t.customName, char(10)) FROM screenshot_tag l JOIN tag t ON t.id = l.tagId " +
-            "WHERE l.screenshotId = s.id AND l.isRemoved = 0) AS tagNames " +
-            "FROM screenshot s",
+            "group_concat(t.`key`, ' ') AS tagKeys, group_concat(t.customName, char(10)) AS tagNames, " +
+            "group_concat(CASE WHEN l.source = 'USER' THEN t.`key` END, ' ') AS ownTagKeys " +
+            "FROM screenshot s LEFT JOIN screenshot_tag l ON l.screenshotId = s.id AND l.isRemoved = 0 " +
+            "LEFT JOIN tag t ON t.id = l.tagId GROUP BY s.id",
     )
     fun observeSearchMeta(): Flow<List<SearchMeta>>
 

@@ -10,6 +10,8 @@ data class SearchConcept(
     val categories: Set<CatalogCategory> = emptySet(),
     val subcategories: Set<Subcategory> = emptySet(),
     val tags: Set<String> = emptySet(),
+    /** Something many images merely contain, such as a date. It says little about what they are. */
+    val incidental: Boolean = false,
 )
 
 data class ParsedQuery(
@@ -19,14 +21,29 @@ data class ParsedQuery(
     val screenshotsOnly: Boolean,
     /** Words that are not understood; they have to be in the image's text. */
     val rest: List<String>,
+    /** Photos are asked for, so screenshots come last. */
+    val photos: Boolean = false,
+    /** [tokens] without those that only say "picture" or "screenshot". */
+    val words: List<String> = tokens,
+    /** Quoted, so no other form of a word will do. */
+    val literal: Boolean = false,
 ) {
     val understood: Boolean get() = concepts.isNotEmpty() || screenshotsOnly
 }
 
-/** Turkish and English words for what analysis stores. Nothing is guessed: only stored results can match. */
+/** One way to understand a query. [restHits] are the images whose text has the words it does not understand. */
+class Reading(val query: ParsedQuery, restHits: List<Long>) {
+    val restHits: Set<Long> = restHits.toHashSet()
+}
+
+/**
+ * Turkish and English words for what analysis stores, and the names the app itself shows. Nothing is guessed: only
+ * stored results can match.
+ */
 object SmartSearch {
     private val vocabulary: List<Pair<List<String>, SearchConcept>> = listOf(
-        listOf("yemek", "food") to SearchConcept(setOf(CatalogCategory.FOOD), tags = setOf("visual_food", "topic_food")),
+        listOf("yemek", "yemeg", "food") to
+            SearchConcept(setOf(CatalogCategory.FOOD), tags = setOf("visual_food", "topic_food")),
         listOf("kedi", "cat") to SearchConcept(tags = setOf("visual_cat")),
         listOf("kopek", "kopeg", "dog") to SearchConcept(tags = setOf("visual_dog")),
         listOf("hayvan", "animal", "pet") to SearchConcept(
@@ -59,79 +76,146 @@ object SmartSearch {
         listOf("sosyal", "social") to SearchConcept(setOf(CatalogCategory.SOCIAL), tags = setOf("topic_social")),
     )
 
-    private val endings = setOf("", "s", "es", "ler", "lar", "leri", "lari", "i", "u", "si", "su", "lerim", "larim")
+    // Each language's endings fit its own words only: "çatı" (roof) is not "cat" + "ı", nor "doğu" (east) "dog" + "u".
+    private val english = setOf(
+        "food", "cat", "dog", "animal", "pet", "selfie", "people", "person", "landscape", "nature", "plant", "flower",
+        "receipt", "invoice", "bill", "document", "shopping", "social",
+    )
+    private val englishEndings = setOf("", "s", "es")
+
+    /** Looks like "kişi" with an ending, but is "kısım" (part). */
+    private const val NOT_A_PERSON = "kisim"
+
+    /** What a screenshot is called, as the beginnings of its words. */
+    private val screenshotNames = listOf(
+        listOf("screenshot"), listOf("screen", "shot"), listOf("ekran", "goruntu"), listOf("ekran", "resm"),
+        listOf("ekran", "resim"), listOf("ekran", "foto"), listOf("ekran", "alinti"), listOf("bildschirmfoto"),
+        listOf("captura", "de", "pantalla"), listOf("captura", "de", "tela"), listOf("captura", "de", "ecra"),
+        listOf("capture", "d", "ecran"), listOf("tangkapan", "layar"), listOf("cuplikan", "layar"),
+    )
+
     private val fillers = listOf("foto", "gorsel", "resim", "resm", "photo", "picture", "image")
 
-    fun parse(query: String): ParsedQuery {
+    /** They begin like a filler and still mean something: "resmi belge" is an official document, not any document. */
+    private val notFillers = listOf("resmen", "resmiyet", "fotokop", "fotosentez", "fotovolt", "foton", "photosho", "photosy")
+
+    private const val OWN_TAG = 0
+    private const val CHOSEN_CATEGORY = 1
+    private const val ANALYSIS = 2
+    private const val TEXT = 3
+    private const val WEAK = 4
+
+    /** With [names], the app's own names are understood too. They may be stricter than what is meant without them. */
+    fun parse(query: String, names: NameBook = NameBook.EMPTY): ParsedQuery {
         val tokens = SearchText.tokenize(query)
         // A quoted phrase is meant literally.
-        if (query.any { it in "\"“”„«»「」" }) return ParsedQuery(tokens, emptyList(), false, tokens)
+        if (query.any { it in "\"“”„«»「」" }) return ParsedQuery(tokens, emptyList(), false, tokens, literal = true)
         val concepts = mutableListOf<SearchConcept>()
         val rest = mutableListOf<String>()
+        val words = mutableListOf<String>()
         var screenshots = false
+        var photos = false
         var index = 0
         while (index < tokens.size) {
-            val token = tokens[index++]
-            val next = tokens.getOrNull(index).orEmpty()
-            if ((token == "ekran" && next.startsWith("goruntu")) || (token == "screen" && next.startsWith("shot"))) {
+            val token = tokens[index]
+            val screenshot = screenshotNames.firstOrNull { name ->
+                name.indices.all { tokens.getOrNull(index + it)?.startsWith(name[it]) == true }
+            }
+            if (screenshot != null) {
                 screenshots = true
-                index++
+                index += screenshot.size
                 continue
             }
-            if (token.startsWith("screenshot")) {
-                screenshots = true
-                continue
-            }
-            val concept = vocabulary.firstOrNull { (words, _) ->
-                words.any { token.startsWith(it) && token.substring(it.length) in endings }
-            }?.second
+            val longName = names.nameAt(tokens, index, severalWords = true)
+            val concept = if (longName == null) conceptOf(token) else null
+            val name = longName ?: if (concept == null) names.nameAt(tokens, index, severalWords = false) else null
+            val taken = name?.size ?: 1
             when {
+                name != null -> concepts += name.concept
                 concept != null -> concepts += concept
-                fillers.any { token.startsWith(it) } -> Unit
+                isFiller(token) -> {
+                    if (token.startsWith("foto") || token.startsWith("photo")) photos = true
+                    index++
+                    continue
+                }
                 else -> rest += token
             }
+            words += tokens.subList(index, index + taken)
+            index += taken
         }
-        return ParsedQuery(tokens, concepts, screenshots, rest)
+        return ParsedQuery(tokens, concepts, screenshots, rest, photos, words)
     }
+
+    private fun conceptOf(token: String): SearchConcept? = vocabulary.firstOrNull { (words, _) ->
+        token != NOT_A_PERSON &&
+            words.any { word -> hasEnding(token, word, if (word in english) englishEndings else SearchText.TURKISH_ENDINGS) }
+    }?.second
+
+    private fun hasEnding(token: String, word: String, endings: Set<String>) =
+        token.startsWith(word) && token.substring(word.length) in endings
+
+    private fun isFiller(token: String) =
+        token != "resmi" && fillers.any { token.startsWith(it) } && notFillers.none { token.startsWith(it) }
 
     /**
      * Ids in the order to show them: the user's own tags, then categories the user chose, then analysis results,
-     * then plain text matches. [textHits] match the whole query, [restHits] only the words not understood.
+     * then plain text matches, then what only a weak sign speaks for. An image takes its best place among the
+     * [readings]. [textHits] match the whole query.
      */
-    fun rank(query: ParsedQuery, images: List<SearchMeta>, textHits: List<Long>, restHits: List<Long>): List<Long> {
+    fun rank(readings: List<Reading>, images: List<SearchMeta>, textHits: List<Long>): List<Long> {
         val textRank = textHits.withIndex().associate { it.value to it.index }
-        val rest = restHits.toHashSet()
         return images.mapNotNull { image ->
-            val tier = when {
-                matchesOwnTags(query, image) -> 0
-                matchesConcepts(query, image, rest) -> if (image.categoryIsManual && query.concepts.isNotEmpty()) 1 else 2
-                image.id in textRank -> 3
-                else -> return@mapNotNull null
-            }
-            tier to image
+            val ownWords = image.tagNames?.let { SearchText.tokenize(it) }.orEmpty()
+            val best = readings.mapNotNull { place(it, image, ownWords) }.minOrNull()
+            val place = if (image.id in textRank && (best == null || best > TEXT)) TEXT else best
+            place?.let { it to image }
         }.sortedWith(
             compareBy<Pair<Int, SearchMeta>> { it.first }
-                .thenBy { if (it.first == 3) textRank.getValue(it.second.id) else 0 }
+                .thenBy { if (it.first == TEXT) textRank.getValue(it.second.id) else 0 }
                 .thenByDescending { it.second.dateAdded }
                 .thenByDescending { it.second.id },
         ).map { it.second.id }
     }
 
-    private fun matchesOwnTags(query: ParsedQuery, image: SearchMeta): Boolean {
-        val names = image.tagNames ?: return false
-        val words = SearchText.tokenize(names)
-        return query.tokens.isNotEmpty() && query.tokens.all { token -> words.any { it.startsWith(token) } }
+    /** Null if neither the user's tags nor the analysis answer the query. [ownWords] are those of the user's tags. */
+    private fun place(reading: Reading, image: SearchMeta, ownWords: List<String>): Int? {
+        val query = reading.query
+        fun own(words: List<String>) = words.all { isOwn(it, ownWords, query.literal) }
+        if (query.tokens.isNotEmpty() && own(query.tokens)) return OWN_TAG
+        if (query.screenshotsOnly && image.contentFormat != ContentFormat.SCREENSHOT) return null
+        if (query.words.isNotEmpty() && own(query.words)) return OWN_TAG
+        if (!query.understood) return null
+        if (image.id !in reading.restHits && !own(query.rest)) return null
+        val tags = image.tagKeys?.split(' ').orEmpty()
+        val analysed = query.concepts.all { concept -> isFiledUnder(concept, image) || tags.any { it in concept.tags } }
+        if (!analysed) return null
+        val ownKeys = image.ownTagKeys?.split(' ').orEmpty()
+        return when {
+            query.concepts.isEmpty() -> ANALYSIS
+            query.rest.isEmpty() && query.concepts.all { concept -> ownKeys.any { it in concept.tags } } -> OWN_TAG
+            query.concepts.all { it.incidental } -> WEAK
+            query.photos && !query.screenshotsOnly && image.contentFormat == ContentFormat.SCREENSHOT -> WEAK
+            !image.categoryIsManual -> ANALYSIS
+            query.concepts.any { isFiledUnder(it, image) } -> CHOSEN_CATEGORY
+            // An automatic tag left over from before must not put it first.
+            query.concepts.any { isFiledElsewhere(it, image) } -> WEAK
+            else -> ANALYSIS
+        }
     }
 
-    private fun matchesConcepts(query: ParsedQuery, image: SearchMeta, restHits: Set<Long>): Boolean {
-        if (!query.understood) return false
-        if (query.screenshotsOnly && image.contentFormat != ContentFormat.SCREENSHOT) return false
-        if (query.rest.isNotEmpty() && image.id !in restHits) return false
-        val category = CatalogCategory.fromId(image.categoryId)
-        val subcategory = Subcategory.fromId(image.subcategoryId)
-        val tags = image.tagKeys?.split(' ').orEmpty()
-        return query.concepts.all { concept ->
-            category in concept.categories || subcategory in concept.subcategories || tags.any { it in concept.tags }
-        }
+    /** "ked" and "kediler" both mean the user's tag "kedi". */
+    private fun isOwn(word: String, ownWords: List<String>, literal: Boolean) = ownWords.any { own ->
+        own.startsWith(word) || (!literal && own.length >= 3 &&
+            (hasEnding(word, own, SearchText.TURKISH_ENDINGS) || hasEnding(word, own, englishEndings)))
+    }
+
+    private fun isFiledUnder(concept: SearchConcept, image: SearchMeta) =
+        CatalogCategory.fromId(image.categoryId) in concept.categories ||
+            Subcategory.fromId(image.subcategoryId) in concept.subcategories
+
+    /** A cat has no category of its own, so it is not out of place anywhere. */
+    private fun isFiledElsewhere(concept: SearchConcept, image: SearchMeta): Boolean {
+        val homes = concept.categories + concept.subcategories.map { it.category }
+        return homes.isNotEmpty() && CatalogCategory.fromId(image.categoryId) !in homes
     }
 }

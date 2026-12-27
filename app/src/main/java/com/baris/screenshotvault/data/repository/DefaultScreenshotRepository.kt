@@ -10,6 +10,9 @@ import com.baris.screenshotvault.domain.model.Subcategory
 import com.baris.screenshotvault.core.database.STORAGE_COPY
 import com.baris.screenshotvault.core.database.ScreenshotDao
 import com.baris.screenshotvault.core.database.ScreenshotEntity
+import com.baris.screenshotvault.core.text.NameBook
+import com.baris.screenshotvault.core.text.Reading
+import com.baris.screenshotvault.core.text.SearchNames
 import com.baris.screenshotvault.core.text.SearchText
 import com.baris.screenshotvault.core.text.SmartSearch
 import com.baris.screenshotvault.data.image.ImageInfo
@@ -50,6 +53,7 @@ class DefaultScreenshotRepository @Inject constructor(
     private val dao: ScreenshotDao,
     private val store: ImageStore,
     private val ocr: OcrScheduler,
+    private val names: SearchNames = SearchNames { NameBook.EMPTY },
 ) : ScreenshotRepository {
     // Serialises check-then-write, so parallel imports cannot create duplicates or be cleaned up as orphans.
     private val writes = Mutex()
@@ -58,28 +62,51 @@ class DefaultScreenshotRepository @Inject constructor(
         dao.observeAll(favoritesOnly, sort == SortOrder.NEWEST, category?.id ?: 0).map { rows -> rows.map { it.toModel() } }
             .distinctUntilChanged()
 
-    override fun observeTags(id: Long): Flow<List<ImageTag>> = dao.observeTags(id).distinctUntilChanged()
+    override fun observeTags(id: Long): Flow<List<ImageTag>> =
+        dao.observeTags(id).map { it.oncePerName() }.distinctUntilChanged()
+
+    /** Of a tag the user typed and an automatic one shown under the same name, only one is listed: the user's first. */
+    private fun List<ImageTag>.oncePerName(): List<ImageTag> {
+        val hidden = filter { it.customName != null }.flatMap { typed ->
+            val keys = names.book().tagsNamed(typed.customName.orEmpty())
+            (listOf(typed) + filter { it.key in keys }).sortedBy { it.isRemoved }.drop(1)
+        }
+        return this - hidden.toSet()
+    }
 
     override suspend fun addTag(id: Long, name: String) {
         val clean = name.trim().replace(Regex("\\s+"), " ").take(MAX_TAG_NAME).trim()
-        if (clean.isNotEmpty()) dao.addUserTag(id, clean)
+        if (clean.isEmpty()) return
+        // An automatic tag shown under this very name becomes the user's, instead of standing there twice.
+        val keys = names.book().tagsNamed(clean)
+        val shown = dao.imageTags(id).firstOrNull { it.key != null && it.key in keys }
+        if (shown != null) dao.setTagState(id, shown.tagId, false) else dao.addUserTag(id, clean)
     }
 
-    override suspend fun removeTag(id: Long, tagId: Long) = dao.setTagState(id, tagId, true)
+    override suspend fun removeTag(id: Long, tagId: Long) {
+        val tags = dao.imageTags(id)
+        // An automatic tag hidden behind it goes as well, or the same word would come right back.
+        val keys = tags.firstOrNull { it.tagId == tagId }?.customName?.let { names.book().tagsNamed(it) }.orEmpty()
+        tags.filter { it.tagId == tagId || it.key in keys }.forEach { dao.setTagState(id, it.tagId, true) }
+    }
 
     override suspend fun restoreTag(id: Long, tagId: Long) = dao.setTagState(id, tagId, false)
 
     override fun observeById(id: Long): Flow<Screenshot?> = dao.observeById(id).map { it?.toModel() }
 
     override fun search(query: String, limit: Int): Flow<List<Screenshot>> {
-        val match = SearchText.matchQuery(query) ?: return flowOf(emptyList())
-        val parsed = SmartSearch.parse(query)
-        val rest = parsed.rest.takeIf { parsed.understood }?.let { SearchText.matchQuery(it.joinToString(" ")) }
-        return combine(
-            dao.searchIds(match),
-            if (rest == null) flowOf(emptyList()) else dao.searchIds(rest),
-            dao.observeSearchMeta(),
-        ) { textHits, restHits, images -> SmartSearch.rank(parsed, images, textHits, restHits).take(limit) }
+        val book = names.book()
+        val match = SearchText.matchQuery(query, book.turkish) ?: return flowOf(emptyList())
+        // The app's own names are the second reading, so they can only add to what the first one finds.
+        val readings = listOf(SmartSearch.parse(query), SmartSearch.parse(query, book)).distinct()
+        val rests = readings.map { reading ->
+            reading.rest.takeIf { reading.understood }?.let { SearchText.matchQuery(it.joinToString(" "), book.turkish) }
+        }
+        val textSearches = (listOf(match) + rests).map { if (it == null) flowOf(emptyList<Long>()) else dao.searchIds(it) }
+        return combine(combine(textSearches) { it.toList() }, dao.observeSearchMeta()) { hits, images ->
+            val understood = readings.mapIndexed { index, reading -> Reading(reading, hits[index + 1]) }
+            SmartSearch.rank(understood, images, hits[0]).take(limit)
+        }
             .map { ids ->
                 val rows = if (ids.isEmpty()) emptyMap() else dao.findByIds(ids).associateBy { it.id }
                 ids.mapNotNull { rows[it]?.toModel() }

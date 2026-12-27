@@ -1,14 +1,21 @@
 package com.baris.screenshotvault
 
+import com.baris.screenshotvault.core.database.TagOnImage
+import com.baris.screenshotvault.core.text.NameBook
+import com.baris.screenshotvault.core.text.SearchConcept
+import com.baris.screenshotvault.core.text.SearchName
 import com.baris.screenshotvault.data.repository.DefaultScreenshotRepository
 import com.baris.screenshotvault.domain.model.ImportError
 import com.baris.screenshotvault.domain.model.ImportResult
 import com.baris.screenshotvault.domain.model.SortOrder
+import com.baris.screenshotvault.domain.model.TagKind
+import com.baris.screenshotvault.domain.model.TagSource
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -78,6 +85,42 @@ class ScreenshotRepositoryTest {
         assertEquals(listOf(id), repository.observe(true, SortOrder.NEWEST).first().map { it.id })
         repository.setFavorite(id, false)
         assertTrue(repository.observe(true, SortOrder.NEWEST).first().isEmpty())
+    }
+
+    private val cat = TagOnImage("visual_cat", null, TagKind.TOPIC, TagSource.AUTO, 0.9f, false)
+    private val namesOnScreen =
+        NameBook(listOf(SearchName("Kedi", SearchConcept(tags = setOf("visual_cat")))), turkish = true)
+    private val named = DefaultScreenshotRepository(dao, store, FakeScheduler(), names = { namesOnScreen })
+
+    @Test
+    fun anAutomaticTagTypedByTheUserBecomesTheirs() = runTest {
+        named.importImage("content://a/1")
+        val id = all().single().id
+        dao.mergeTags(id, listOf(cat))
+
+        named.addTag(id, " kedi ")
+        val tag = named.observeTags(id).first().single()
+        assertEquals("visual_cat", tag.key)
+        assertEquals(TagSource.USER, tag.source)
+
+        named.addTag(id, "Kedi Pamuk")
+        assertEquals(2, named.observeTags(id).first().size)
+    }
+
+    @Test
+    fun aTagTypedBeforeItIsFoundIsListedOnce() = runTest {
+        named.importImage("content://a/1")
+        val id = all().single().id
+        named.addTag(id, "Kedi")
+        dao.mergeTags(id, listOf(cat))
+        suspend fun shown() = named.observeTags(id).first().single()
+        assertEquals("Kedi", shown().customName)
+
+        named.removeTag(id, shown().tagId)
+        assertTrue(shown().isRemoved)
+        assertTrue(dao.imageTags(id).all { it.isRemoved })
+        named.restoreTag(id, shown().tagId)
+        assertFalse(shown().isRemoved)
     }
 
     @Test

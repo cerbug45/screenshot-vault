@@ -22,6 +22,7 @@ import com.baris.screenshotvault.data.vision.visualLabel
 import com.baris.screenshotvault.domain.model.ContentFormat
 import com.baris.screenshotvault.domain.model.Subcategory
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -123,6 +124,24 @@ class VisualDatabaseTest {
         assertTrue(dao.applyAnalysis(id, "", AnalysisResult(null, null, null, ContentFormat.UNKNOWN, emptyList(), 1)))
         assertEquals(ContentFormat.SCREENSHOT, dao.findById(id)!!.contentFormat)
         assertNull(dao.findById(id)!!.categoryId)
+    }
+
+    @Test
+    fun searchKnowsWhichTagsAreTheUsers() = runBlocking {
+        val id = add(picture("visual-m.png"))
+        processor.run(10)
+        dao.addUserTag(id, "Pamuk")
+        suspend fun meta() = dao.observeSearchMeta().first().single()
+        assertEquals("visual_cat", meta().tagKeys)
+        assertEquals("Pamuk", meta().tagNames)
+        assertNull(meta().ownTagKeys)
+
+        val cat = dao.imageTags(id).single { it.key == "visual_cat" }
+        dao.setTagState(id, cat.tagId, false)
+        assertEquals("visual_cat", meta().ownTagKeys)
+        dao.setTagState(id, cat.tagId, true)
+        assertNull(meta().tagKeys)
+        assertNull(meta().ownTagKeys)
     }
 
     @Test

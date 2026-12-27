@@ -322,6 +322,9 @@ object CategoryClassifier {
         "has_date" to Regex("""\b(?:(?:0?[1-9]|[12]\d|3[01])[./-](?:0?[1-9]|1[0-2])[./-](?:19|20)\d\d|(?:19|20)\d\d-\d\d-\d\d)\b"""),
     )
 
+    /** Keys of the tags for what a text contains, whatever it is about. */
+    val ATTRIBUTE_TAGS: List<String> get() = attributes.map { it.first }
+
     fun classify(text: String): TextClassification {
         val limited = text.take(MAX_CHARS)
         val found = attributes.filter { it.second.containsMatchIn(limited) }

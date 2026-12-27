@@ -19,6 +19,7 @@ import com.baris.screenshotvault.core.database.MIGRATION_5_6
 import com.baris.screenshotvault.core.database.ImportDao
 import com.baris.screenshotvault.core.database.ScreenshotDao
 import com.baris.screenshotvault.core.database.VaultDatabase
+import com.baris.screenshotvault.core.text.SearchNames
 import com.baris.screenshotvault.data.image.AndroidImageStore
 import com.baris.screenshotvault.data.image.ImageStore
 import com.baris.screenshotvault.data.importing.FolderAccess
@@ -35,6 +36,7 @@ import com.baris.screenshotvault.data.repository.DefaultScreenshotRepository
 import com.baris.screenshotvault.data.repository.RoomLibraryRepository
 import com.baris.screenshotvault.domain.repository.LibraryRepository
 import com.baris.screenshotvault.domain.repository.ScreenshotRepository
+import com.baris.screenshotvault.feature.search.ResourceSearchNames
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -98,6 +100,9 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindVisualSwitch(impl: PrefsVisualSwitch): VisualSwitch
+
+    @Binds
+    abstract fun bindSearchNames(impl: ResourceSearchNames): SearchNames
 
     @Binds
     abstract fun bindOcrScheduler(impl: WorkManagerOcrScheduler): OcrScheduler

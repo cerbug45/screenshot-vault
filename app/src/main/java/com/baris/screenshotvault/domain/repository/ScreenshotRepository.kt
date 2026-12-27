@@ -26,10 +26,10 @@ interface ScreenshotRepository {
     suspend fun recalculateCategory(id: Long)
     fun observeById(id: Long): Flow<Screenshot?>
 
-    /** Every tag of the image, removed ones included. */
+    /** Every tag of the image, removed ones included. A name both typed by the user and found is listed once. */
     fun observeTags(id: Long): Flow<List<ImageTag>>
 
-    /** Ignores a blank name. */
+    /** Ignores a blank name. The name of an automatic tag the image already has makes that tag the user's. */
     suspend fun addTag(id: Long, name: String)
 
     suspend fun removeTag(id: Long, tagId: Long)

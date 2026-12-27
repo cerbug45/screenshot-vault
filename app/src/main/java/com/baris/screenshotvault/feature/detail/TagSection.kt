@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.feature.detail
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -98,24 +99,28 @@ internal fun TagSection(
 private fun tagLabel(tag: ImageTag): String {
     tag.customName?.let { return it }
     val key = tag.key.orEmpty()
-    val resource = when (key) {
-        "visual_food" -> R.string.tag_visual_food
-        "visual_selfie" -> R.string.tag_visual_selfie
-        "visual_person" -> R.string.tag_visual_person
-        "visual_cat" -> R.string.tag_visual_cat
-        "visual_dog" -> R.string.tag_visual_dog
-        "visual_pet" -> R.string.tag_visual_pet
-        "visual_animal" -> R.string.tag_visual_animal
-        "visual_landscape" -> R.string.tag_visual_landscape
-        "visual_plant" -> R.string.tag_visual_plant
-        "visual_document" -> R.string.tag_visual_document
-        "has_link" -> R.string.tag_has_link
-        "has_email" -> R.string.tag_has_email
-        "has_iban" -> R.string.tag_has_iban
-        "has_phone" -> R.string.tag_has_phone
-        "has_amount" -> R.string.tag_has_amount
-        "has_date" -> R.string.tag_has_date
-        else -> if (key.startsWith("topic_")) CatalogCategory.fromKey(key.removePrefix("topic_"))?.label else null
-    }
+    val resource = tagLabelResource(key)
     return if (resource != null) stringResource(resource) else stringResource(R.string.tag_unknown, key)
+}
+
+/** The name of a built-in tag, or null if this version does not know it. Search understands the same names. */
+@StringRes
+internal fun tagLabelResource(key: String): Int? = when (key) {
+    "visual_food" -> R.string.tag_visual_food
+    "visual_selfie" -> R.string.tag_visual_selfie
+    "visual_person" -> R.string.tag_visual_person
+    "visual_cat" -> R.string.tag_visual_cat
+    "visual_dog" -> R.string.tag_visual_dog
+    "visual_pet" -> R.string.tag_visual_pet
+    "visual_animal" -> R.string.tag_visual_animal
+    "visual_landscape" -> R.string.tag_visual_landscape
+    "visual_plant" -> R.string.tag_visual_plant
+    "visual_document" -> R.string.tag_visual_document
+    "has_link" -> R.string.tag_has_link
+    "has_email" -> R.string.tag_has_email
+    "has_iban" -> R.string.tag_has_iban
+    "has_phone" -> R.string.tag_has_phone
+    "has_amount" -> R.string.tag_has_amount
+    "has_date" -> R.string.tag_has_date
+    else -> if (key.startsWith("topic_")) CatalogCategory.fromKey(key.removePrefix("topic_"))?.label else null
 }
