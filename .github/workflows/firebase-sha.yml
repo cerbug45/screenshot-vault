@@ -23,11 +23,8 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Make Gradle wrapper executable
-        run: chmod +x ./gradlew
-
-      - name: Print debug signing fingerprints only
+      - name: Print signing variant and fingerprints
         run: |
+          chmod +x ./gradlew
           ./gradlew :app:signingReport --no-daemon --console=plain |
-            sed -n '/Variant: debug/,/Variant: /p' |
-            grep -E 'Variant: debug|SHA1:|SHA-256:|Config:'
+            grep -E 'Variant:|SHA1:|SHA-256:'
