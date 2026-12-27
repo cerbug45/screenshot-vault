@@ -26,22 +26,18 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Create the standard debug keystore if there is none
+      - name: Restore the debug keystore
         shell: bash
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
         run: |
           set -euo pipefail
-          keystore="$ANDROID_USER_HOME/debug.keystore"
-          if [ -f "$keystore" ]; then
-            echo "Using the existing debug keystore: $keystore"
-          else
-            mkdir -p "$ANDROID_USER_HOME"
-            # Android's published debug alias and password; they are not secrets.
-            keytool -genkeypair -keystore "$keystore" -storetype PKCS12 \
-              -alias androiddebugkey -storepass android -keypass android \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
-            echo "Created a NEW debug keystore for this run only: its fingerprints differ on every run."
+          # Fingerprints of a key made just for this run would be of no use to Firebase.
+          if [ -z "$DEBUG_KEYSTORE_BASE64" ]; then
+            echo "::error::Add the DEBUG_KEYSTORE_BASE64 secret first"
+            exit 1
           fi
+          bash .github/scripts/restore-debug-keystore.sh
 
       - name: Gradle signing report (full output)
         shell: bash
