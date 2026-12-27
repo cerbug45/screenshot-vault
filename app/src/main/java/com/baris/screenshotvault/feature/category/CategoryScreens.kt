@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.feature.category
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
@@ -184,7 +185,9 @@ fun CategoryTiles(categories: List<Pair<CatalogCategory, Int>>, onOpen: (Catalog
 @Composable
 fun <T> TileGrid(entries: List<T>, onOpen: (T) -> Unit, modifier: Modifier = Modifier, tile: @Composable (T) -> Unit) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val columns = ((maxWidth + TILE_GAP) / (TILE_WIDTH + TILE_GAP)).toInt().coerceAtLeast(1)
+        // Larger type needs wider tiles, or the names would break in the middle of a word.
+        val width = TILE_ICON + TILE_NAME * LocalDensity.current.fontScale
+        val columns = ((maxWidth + TILE_GAP) / (width + TILE_GAP)).toInt().coerceAtLeast(1)
         Column(verticalArrangement = Arrangement.spacedBy(TILE_GAP)) {
             entries.chunked(columns).forEach { row ->
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(TILE_GAP)) {
@@ -201,7 +204,9 @@ fun <T> TileGrid(entries: List<T>, onOpen: (T) -> Unit, modifier: Modifier = Mod
     }
 }
 
-private val TILE_WIDTH = 150.dp
+/** The icon and the space around it, and room for a name at the normal type size. */
+private val TILE_ICON = 62.dp
+private val TILE_NAME = 88.dp
 private val TILE_GAP = 12.dp
 
 @Composable

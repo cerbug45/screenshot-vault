@@ -11,6 +11,7 @@ enum class Tool(val route: String, @StringRes val label: Int, @DrawableRes val i
     PRODUCTS("products", R.string.products_title, R.drawable.ic_product),
     TRIPS("trips", R.string.trips_title, R.drawable.ic_trip),
     REMINDERS("reminders", R.string.reminders_title, R.drawable.ic_bell),
+    STATISTICS("statistics", R.string.statistics_title, R.drawable.ic_chart),
     VAULT("vault", R.string.vault_title, R.drawable.ic_vault),
     STORAGE("storage", R.string.storage_title, R.drawable.ic_storage),
 }

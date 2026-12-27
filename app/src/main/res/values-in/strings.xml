@@ -655,4 +655,28 @@
     <string name="backup_step_restoring">Memulihkan gambar</string>
     <string name="backup_interrupted">Pencadangan terakhir terputus. Hapus file yang belum selesai dan mulai lagi.</string>
     <string name="backup_restore_interrupted">Pemulihan terakhir terputus. Aman untuk dimulai lagi: tidak ada yang ditambahkan dua kali.</string>
+    <string name="statistics_title">Statistik</string>
+    <string name="statistics_empty">Setelah Anda menambahkan gambar, di sini terlihat bagaimana arsip Anda berkembang.</string>
+    <string name="statistics_analysed">Dianalisis</string>
+    <string name="statistics_waiting">Menunggu analisis</string>
+    <string name="statistics_analysis">Analisis</string>
+    <string name="statistics_text">Pengenalan teks</string>
+    <string name="statistics_picture">Pengenalan gambar</string>
+    <string name="statistics_documents">Dibaca sebagai dokumen</string>
+    <string name="statistics_compared">Dibandingkan untuk mencari salinan</string>
+    <string name="statistics_of">%1$s dari %2$s</string>
+    <string name="statistics_failed">%1$s gagal</string>
+    <string name="statistics_archive">Gambar dari waktu ke waktu</string>
+    <string name="statistics_uncategorised">Tanpa kategori</string>
+    <string name="statistics_copies">Salinan dan gambar serupa</string>
+    <string name="statistics_comparing">Gambar masih dibandingkan.</string>
+    <plurals name="statistics_trips">
+        <item quantity="other">%1$d perjalanan</item>
+    </plurals>
+    <string name="home_glance">Sekilas</string>
+    <string name="home_spent">Pengeluaran bulan ini</string>
+    <string name="statistics_space">Ruang terpakai</string>
+    <string name="finance_spent_year">Pengeluaran tahun ini</string>
+    <string name="intro_order_title">Tertata dengan sendirinya</string>
+    <string name="intro_order_text">Struk menjadi pengeluaran, tiket menjadi perjalanan. Salinan ditemukan, dan Anda yang menentukan pengingat tagihan dan garansi.</string>
 </resources>

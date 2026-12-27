@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.feature.reminder
 
+import android.content.pm.PackageManager
 import android.Manifest
 import android.content.Intent
 import android.os.Build
@@ -300,7 +301,7 @@ fun ReminderEditor(draft: ReminderDraft, onDismiss: () -> Unit, onSave: (Reminde
     EditDialog(
         stringResource(if (draft.id == 0L) R.string.reminder_add else R.string.reminder_edit), onDismiss, canSave = title.isNotBlank() && (at.isAfter(LocalDateTime.now()) || rule != RepeatRule.NONE),
         onSave = {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != 0) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                 ask.launch(Manifest.permission.POST_NOTIFICATIONS)
             } else {
                 onSave(draft.copy(title = title, at = at, rule = rule))

@@ -49,6 +49,7 @@ import kotlinx.coroutines.launch
 private enum class Page(@StringRes val title: Int, @StringRes val text: Int, val picture: @Composable () -> Unit) {
     Add(R.string.intro_import_title, R.string.intro_import_text, { AddPicture() }),
     Find(R.string.intro_search_title, R.string.intro_search_text, { FindPicture() }),
+    Order(R.string.intro_order_title, R.string.intro_order_text, { OrderPicture() }),
     Private(R.string.intro_private_title, R.string.intro_private_text, { PrivatePicture() }),
 }
 

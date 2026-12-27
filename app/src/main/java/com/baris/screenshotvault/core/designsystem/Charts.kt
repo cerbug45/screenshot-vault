@@ -41,7 +41,7 @@ fun BarList(bars: List<Bar>) {
                     Text(bar.value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Box(Modifier.fillMaxWidth().height(8.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)) {
-                    Box(Modifier.fillMaxWidth(bar.share.coerceIn(0.01f, 1f)).fillMaxHeight().background(MaterialTheme.colorScheme.primary, CircleShape))
+                    if (bar.share > 0) Box(Modifier.fillMaxWidth(bar.share.coerceIn(0.01f, 1f)).fillMaxHeight().background(MaterialTheme.colorScheme.primary, CircleShape))
                 }
             }
         }

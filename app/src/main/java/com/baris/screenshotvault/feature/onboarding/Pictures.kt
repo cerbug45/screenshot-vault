@@ -64,6 +64,38 @@ internal fun FindPicture() = Stage {
     }
 }
 
+/** What comes out of the images: a trip, a sum of money, a day to remember. */
+@Composable
+internal fun OrderPicture() = Stage {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Finding(R.drawable.ic_trip, 74.dp, 46.dp, Modifier.offset(x = (-14).dp))
+        Finding(R.drawable.ic_finance, 58.dp, 70.dp, Modifier.offset(x = 14.dp))
+        Finding(R.drawable.ic_bell, 80.dp, 38.dp, Modifier.offset(x = (-14).dp))
+    }
+}
+
+@Composable
+private fun Finding(@DrawableRes icon: Int, title: Dp, text: Dp, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier.size(216.dp, 64.dp),
+        shape = RoundedCornerShape(20.dp),
+        color = colors.surfaceBright,
+        border = BorderStroke(1.dp, colors.outlineVariant),
+        shadowElevation = 4.dp,
+    ) {
+        Row(Modifier.padding(horizontal = 14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            Box(Modifier.size(38.dp).background(colors.primary, CircleShape), Alignment.Center) {
+                Icon(painterResource(icon), contentDescription = null, Modifier.size(20.dp), tint = colors.onPrimary)
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Line(title, colors.onSurface.copy(alpha = 0.32f))
+                Line(text, colors.onSurface.copy(alpha = 0.14f))
+            }
+        }
+    }
+}
+
 @Composable
 internal fun PrivatePicture() = Stage {
     Surface(

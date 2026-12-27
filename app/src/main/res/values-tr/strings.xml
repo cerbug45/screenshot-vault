@@ -675,4 +675,29 @@
     <string name="backup_step_restoring">Görüntüler geri yükleniyor</string>
     <string name="backup_interrupted">Son yedekleme yarıda kaldı. Yarım kalan dosyayı silip yeniden başlatın.</string>
     <string name="backup_restore_interrupted">Son geri yükleme yarıda kaldı. Güvenle yeniden başlatabilirsiniz; hiçbir şey iki kez eklenmez.</string>
+    <string name="statistics_title">İstatistikler</string>
+    <string name="statistics_empty">Görsel eklediğinizde arşivinizin nasıl büyüdüğünü burada görürsünüz.</string>
+    <string name="statistics_analysed">Analiz edilen</string>
+    <string name="statistics_waiting">Analiz bekleyen</string>
+    <string name="statistics_analysis">Analiz durumu</string>
+    <string name="statistics_text">Metin okuma</string>
+    <string name="statistics_picture">Görsel tanıma</string>
+    <string name="statistics_documents">Belge olarak okunan</string>
+    <string name="statistics_compared">Benzerleriyle karşılaştırılan</string>
+    <string name="statistics_of">%1$s / %2$s</string>
+    <string name="statistics_failed">%1$s başarısız</string>
+    <string name="statistics_archive">Zaman içinde görseller</string>
+    <string name="statistics_uncategorised">Kategorisiz</string>
+    <string name="statistics_copies">Kopya ve benzer görseller</string>
+    <string name="statistics_comparing">Görseller hâlâ karşılaştırılıyor.</string>
+    <plurals name="statistics_trips">
+        <item quantity="one">%1$d gezi</item>
+        <item quantity="other">%1$d gezi</item>
+    </plurals>
+    <string name="home_glance">Bir bakışta</string>
+    <string name="home_spent">Bu ay harcanan</string>
+    <string name="statistics_space">Kapladığı alan</string>
+    <string name="finance_spent_year">Bu yıl harcanan</string>
+    <string name="intro_order_title">Kendiliğinden düzene girer</string>
+    <string name="intro_order_text">Fişler harcamalara, biletler gezilere dönüşür. Kopyalar bulunur; fatura ve garanti hatırlatıcılarına siz karar verirsiniz.</string>
 </resources>

@@ -676,4 +676,29 @@
     <string name="backup_step_restoring">Bilder werden wiederhergestellt</string>
     <string name="backup_interrupted">Die letzte Sicherung wurde unterbrochen. Löschen Sie die unfertige Datei und beginnen Sie neu.</string>
     <string name="backup_restore_interrupted">Die letzte Wiederherstellung wurde unterbrochen. Sie können sie gefahrlos neu starten: Nichts wird doppelt hinzugefügt.</string>
+    <string name="statistics_title">Statistik</string>
+    <string name="statistics_empty">Sobald Sie Bilder hinzugefügt haben, sehen Sie hier, wie Ihr Archiv wächst.</string>
+    <string name="statistics_analysed">Analysiert</string>
+    <string name="statistics_waiting">Warten auf Analyse</string>
+    <string name="statistics_analysis">Analyse</string>
+    <string name="statistics_text">Texterkennung</string>
+    <string name="statistics_picture">Bilderkennung</string>
+    <string name="statistics_documents">Als Dokumente gelesen</string>
+    <string name="statistics_compared">Auf Kopien geprüft</string>
+    <string name="statistics_of">%1$s von %2$s</string>
+    <string name="statistics_failed">%1$s fehlgeschlagen</string>
+    <string name="statistics_archive">Bilder im Zeitverlauf</string>
+    <string name="statistics_uncategorised">Ohne Kategorie</string>
+    <string name="statistics_copies">Kopien und ähnliche Bilder</string>
+    <string name="statistics_comparing">Die Bilder werden noch verglichen.</string>
+    <plurals name="statistics_trips">
+        <item quantity="one">%1$d Reise</item>
+        <item quantity="other">%1$d Reisen</item>
+    </plurals>
+    <string name="home_glance">Auf einen Blick</string>
+    <string name="home_spent">Diesen Monat ausgegeben</string>
+    <string name="statistics_space">Belegter Speicher</string>
+    <string name="finance_spent_year">Dieses Jahr ausgegeben</string>
+    <string name="intro_order_title">Ordnet sich von selbst</string>
+    <string name="intro_order_text">Aus Belegen werden Ausgaben, aus Tickets Reisen. Kopien werden gefunden, und über Erinnerungen an Rechnungen und Garantien entscheiden Sie.</string>
 </resources>

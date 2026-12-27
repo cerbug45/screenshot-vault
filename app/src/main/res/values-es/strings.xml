@@ -683,4 +683,29 @@
     <string name="backup_step_restoring">Restaurando imágenes</string>
     <string name="backup_interrupted">La última copia se interrumpió. Borra el archivo incompleto y empieza de nuevo.</string>
     <string name="backup_restore_interrupted">La última restauración se interrumpió. Puedes iniciarla de nuevo sin riesgo: nada se añade dos veces.</string>
+    <string name="statistics_title">Estadísticas</string>
+    <string name="statistics_empty">Cuando hayas añadido imágenes, aquí verás cómo crece tu archivo.</string>
+    <string name="statistics_analysed">Analizadas</string>
+    <string name="statistics_waiting">Pendientes de análisis</string>
+    <string name="statistics_analysis">Análisis</string>
+    <string name="statistics_text">Reconocimiento de texto</string>
+    <string name="statistics_picture">Reconocimiento de imagen</string>
+    <string name="statistics_documents">Leídas como documentos</string>
+    <string name="statistics_compared">Comparadas en busca de copias</string>
+    <string name="statistics_of">%1$s de %2$s</string>
+    <string name="statistics_failed">%1$s con error</string>
+    <string name="statistics_archive">Imágenes a lo largo del tiempo</string>
+    <string name="statistics_uncategorised">Sin categoría</string>
+    <string name="statistics_copies">Copias e imágenes parecidas</string>
+    <string name="statistics_comparing">Las imágenes aún se están comparando.</string>
+    <plurals name="statistics_trips">
+        <item quantity="one">%1$d viaje</item>
+        <item quantity="other">%1$d viajes</item>
+    </plurals>
+    <string name="home_glance">De un vistazo</string>
+    <string name="home_spent">Gastado este mes</string>
+    <string name="statistics_space">Espacio ocupado</string>
+    <string name="finance_spent_year">Gastado este año</string>
+    <string name="intro_order_title">Se ordena solo</string>
+    <string name="intro_order_text">Los recibos se convierten en gastos y los billetes en viajes. Se encuentran copias, y tú decides sobre los recordatorios de facturas y garantías.</string>
 </resources>

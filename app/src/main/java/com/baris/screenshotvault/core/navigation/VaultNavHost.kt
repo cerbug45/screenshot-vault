@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.core.navigation
 
+import com.baris.screenshotvault.feature.statistics.StatisticsRoute
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.LaunchedEffect
 import com.baris.screenshotvault.feature.reminder.RemindersRoute
@@ -105,7 +106,7 @@ enum class TopDestination(
     Collections(
         "collections", R.string.nav_collections, R.drawable.ic_collections, R.drawable.ic_collections_filled,
         setOf(FAVORITES_ROUTE, ALBUMS_ROUTE, REVIEW_ROUTE, CATEGORY_ROUTE, TAGS_ROUTE, TAG_ROUTE, SMART_ROUTE, SMART_ALBUM_ROUTE, CLEANUP_ROUTE, PRODUCT_ROUTE, TRIP_ROUTE,
-            Tool.STORAGE.route, Tool.FINANCE.route, Tool.PRODUCTS.route, Tool.TRIPS.route, Tool.REMINDERS.route),
+            Tool.STORAGE.route, Tool.FINANCE.route, Tool.PRODUCTS.route, Tool.TRIPS.route, Tool.REMINDERS.route, Tool.STATISTICS.route),
     ),
 }
 
@@ -154,7 +155,7 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
                             focusSearch = true
                             navController.openTopLevel(TopDestination.Search)
                         },
-                        onAssistant = { navController.open(Tool.ASSISTANT.route) },
+                        onTool = { navController.open(it.route) },
                         onSettings = { navController.open(SETTINGS_ROUTE) },
                         onGallery = { navController.openTopLevel(TopDestination.Gallery) },
                         onFavorites = { navController.open(FAVORITES_ROUTE) },
@@ -228,6 +229,9 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
             composable(Tool.TRIPS.route) { TripsRoute(onBack = { navController.popBackStack() }, onTrip = { navController.open("trip/$it") }) }
             composable(TRIP_ROUTE, arguments = idArgument) { TripRoute(onBack = { navController.popBackStack(TRIP_ROUTE, inclusive = true) }, onOpen = openDetail) }
             composable(Tool.REMINDERS.route) { RemindersRoute(onBack = { navController.popBackStack() }, onOpen = openDetail) }
+            composable(Tool.STATISTICS.route) {
+                StatisticsRoute(onBack = { navController.popBackStack() }, onTool = { navController.open(it.route) }, onTags = { navController.open(TAGS_ROUTE) })
+            }
             composable(Tool.ASSISTANT.route) { AssistantRoute(onBack = { navController.popBackStack() }, onOpen = openDetail) }
             composable(DETAIL_ROUTE, arguments = idArgument) {
                 DetailRoute(

@@ -683,4 +683,29 @@
     <string name="backup_step_restoring">Restauration des images</string>
     <string name="backup_interrupted">La dernière sauvegarde a été interrompue. Supprimez le fichier incomplet et recommencez.</string>
     <string name="backup_restore_interrupted">La dernière restauration a été interrompue. Vous pouvez la relancer sans risque : rien n’est ajouté deux fois.</string>
+    <string name="statistics_title">Statistiques</string>
+    <string name="statistics_empty">Dès que vous aurez ajouté des images, vous verrez ici votre archive grandir.</string>
+    <string name="statistics_analysed">Analysées</string>
+    <string name="statistics_waiting">En attente d’analyse</string>
+    <string name="statistics_analysis">Analyse</string>
+    <string name="statistics_text">Reconnaissance de texte</string>
+    <string name="statistics_picture">Reconnaissance d’image</string>
+    <string name="statistics_documents">Lues comme documents</string>
+    <string name="statistics_compared">Comparées pour trouver les copies</string>
+    <string name="statistics_of">%1$s sur %2$s</string>
+    <string name="statistics_failed">%1$s en échec</string>
+    <string name="statistics_archive">Images au fil du temps</string>
+    <string name="statistics_uncategorised">Sans catégorie</string>
+    <string name="statistics_copies">Copies et images similaires</string>
+    <string name="statistics_comparing">Les images sont encore en cours de comparaison.</string>
+    <plurals name="statistics_trips">
+        <item quantity="one">%1$d voyage</item>
+        <item quantity="other">%1$d voyages</item>
+    </plurals>
+    <string name="home_glance">En bref</string>
+    <string name="home_spent">Dépensé ce mois-ci</string>
+    <string name="statistics_space">Espace occupé</string>
+    <string name="finance_spent_year">Dépensé cette année</string>
+    <string name="intro_order_title">Tout se range tout seul</string>
+    <string name="intro_order_text">Les reçus deviennent des dépenses, les billets des voyages. Les copies sont repérées, et c’est vous qui décidez des rappels de factures et de garanties.</string>
 </resources>

@@ -30,15 +30,11 @@ internal fun SummarySection(item: Screenshot, visual: VisualAnalysisEntity?) {
         summary.seen.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.summary_seen, it.joinToString(", ")) },
         summary.maybe.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.summary_maybe, it.joinToString(", ")) },
     )
-    Group {
-        GroupRow(
-            title = item.format.label?.let { stringResource(it) } ?: stringResource(R.string.summary_title),
-            icon = R.drawable.ic_eye,
-            text = when {
-                lines.isNotEmpty() -> lines.joinToString("\n")
-                visual == null || visual.state != "DONE" -> stringResource(R.string.summary_pending)
-                else -> stringResource(R.string.summary_nothing)
-            },
-        )
+    val text = when {
+        lines.isNotEmpty() -> lines.joinToString("\n")
+        visual == null || visual.state != "DONE" -> stringResource(R.string.summary_pending)
+        else -> stringResource(R.string.summary_nothing)
     }
+    val format = item.format.label?.let { stringResource(it) }
+    Group { GroupRow(format ?: text, icon = R.drawable.ic_eye, text = text.takeIf { format != null }) }
 }

@@ -683,4 +683,29 @@
     <string name="backup_step_restoring">Restaurando imagens</string>
     <string name="backup_interrupted">O último backup foi interrompido. Exclua o arquivo incompleto e comece de novo.</string>
     <string name="backup_restore_interrupted">A última restauração foi interrompida. Você pode recomeçar com segurança: nada é adicionado duas vezes.</string>
+    <string name="statistics_title">Estatísticas</string>
+    <string name="statistics_empty">Quando você adicionar imagens, verá aqui como seu arquivo cresce.</string>
+    <string name="statistics_analysed">Analisadas</string>
+    <string name="statistics_waiting">Aguardando análise</string>
+    <string name="statistics_analysis">Análise</string>
+    <string name="statistics_text">Reconhecimento de texto</string>
+    <string name="statistics_picture">Reconhecimento de imagem</string>
+    <string name="statistics_documents">Lidas como documentos</string>
+    <string name="statistics_compared">Comparadas em busca de cópias</string>
+    <string name="statistics_of">%1$s de %2$s</string>
+    <string name="statistics_failed">%1$s com falha</string>
+    <string name="statistics_archive">Imagens ao longo do tempo</string>
+    <string name="statistics_uncategorised">Sem categoria</string>
+    <string name="statistics_copies">Cópias e imagens parecidas</string>
+    <string name="statistics_comparing">As imagens ainda estão sendo comparadas.</string>
+    <plurals name="statistics_trips">
+        <item quantity="one">%1$d viagem</item>
+        <item quantity="other">%1$d viagens</item>
+    </plurals>
+    <string name="home_glance">Resumo</string>
+    <string name="home_spent">Gasto neste mês</string>
+    <string name="statistics_space">Espaço ocupado</string>
+    <string name="finance_spent_year">Gasto neste ano</string>
+    <string name="intro_order_title">Tudo se organiza sozinho</string>
+    <string name="intro_order_text">Recibos viram gastos e passagens viram viagens. Cópias são encontradas, e você decide sobre lembretes de contas e garantias.</string>
 </resources>

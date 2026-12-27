@@ -54,6 +54,15 @@ class InsightDatabaseTest {
     private val receipt = "MIGROS TİCARET A.Ş.\nTARİH: 14.11.2026 SAAT: 18:42\nFİŞ NO: 0042\nSÜT 1L *32,50\nTOPKDV *3,20\nTOPLAM *32,50 TL"
 
     @Test
+    fun imagesAreCountedByTheMonthTheyAreFrom() = runBlocking {
+        fun day(text: String) = LocalDate.parse(text).atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        listOf("2026-11-03", "2026-11-20", "2025-02-28").forEach { dao.insert(imageRow(it, 1).copy(dateModified = day(it), dateAdded = day("2026-12-24"))) }
+        // Without a date of its own an image counts for the day it was added.
+        dao.insert(imageRow("none", 1).copy(dateModified = 0, dateAdded = day("2026-12-24")))
+        assertEquals(listOf("2025-02" to 1, "2026-11" to 2, "2026-12" to 1), insights.observeMonths().first().map { it.name to it.images })
+    }
+
+    @Test
     fun textsAreReadOnceAndCorrectionsStay() = runBlocking {
         val id = add("a", receipt)
         val plain = add("b", "Merhaba, nasılsın?")

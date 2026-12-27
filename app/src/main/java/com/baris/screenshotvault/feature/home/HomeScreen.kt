@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.feature.home
 
+import com.baris.screenshotvault.feature.collections.Tool
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,7 +59,7 @@ private val THUMBNAIL_HEIGHT = 144.dp
 /** Where Home leads. Each is a tab or a screen that also exists elsewhere; Home only makes it one tap away. */
 class HomeActions(
     val onSearch: () -> Unit,
-    val onAssistant: () -> Unit,
+    val onTool: (Tool) -> Unit,
     val onSettings: () -> Unit,
     val onGallery: () -> Unit,
     val onFavorites: () -> Unit,
@@ -73,7 +74,7 @@ fun HomeRoute(actions: HomeActions, viewModel: HomeViewModel = hiltViewModel()) 
     val state by viewModel.state.collectAsStateWithLifecycle()
     val importState by viewModel.imports.state.collectAsStateWithLifecycle()
     val pick = rememberImagePicker { viewModel.imports.import(it) }
-    HomeScreen(state, actions, onImport = pick) {
+    HomeScreen(state, actions, onImport = pick, glance = { Glance(actions.onTool) }) {
         ImportBanner(
             importState,
             onCancel = viewModel.imports::cancel,
@@ -86,7 +87,13 @@ fun HomeRoute(actions: HomeActions, viewModel: HomeViewModel = hiltViewModel()) 
 }
 
 @Composable
-internal fun HomeScreen(state: HomeState?, actions: HomeActions, onImport: () -> Unit, importStatus: @Composable () -> Unit) {
+internal fun HomeScreen(
+    state: HomeState?,
+    actions: HomeActions,
+    onImport: () -> Unit,
+    glance: @Composable () -> Unit = {},
+    importStatus: @Composable () -> Unit,
+) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = ScreenEdge, end = 8.dp),
@@ -107,13 +114,13 @@ internal fun HomeScreen(state: HomeState?, actions: HomeActions, onImport: () ->
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.padding(start = ScreenEdge, top = 8.dp, end = ScreenEdge, bottom = 20.dp),
         )
-        SearchBar(actions.onSearch, actions.onAssistant)
+        SearchBar(actions.onSearch) { actions.onTool(Tool.ASSISTANT) }
         Spacer(Modifier.height(16.dp))
         importStatus()
         when {
             state == null -> Unit // Only for a moment, so nothing is drawn that would then jump.
             state.stats.total == 0 -> Welcome(onImport, actions.onAlbums)
-            else -> Library(state, actions, onImport)
+            else -> Library(state, actions, onImport, glance)
         }
     }
 }
@@ -170,7 +177,7 @@ private fun Welcome(onImport: () -> Unit, onAlbums: () -> Unit) {
 }
 
 @Composable
-private fun Library(state: HomeState, actions: HomeActions, onImport: () -> Unit) {
+private fun Library(state: HomeState, actions: HomeActions, onImport: () -> Unit, glance: @Composable () -> Unit) {
     Row(
         Modifier.padding(start = ScreenEdge, top = 8.dp, end = ScreenEdge).height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -178,9 +185,10 @@ private fun Library(state: HomeState, actions: HomeActions, onImport: () -> Unit
         Stat(state.stats.total, stringResource(R.string.home_total), actions.onGallery, Modifier.weight(1f).fillMaxHeight())
         Stat(state.stats.favorites, stringResource(R.string.home_favorites), actions.onFavorites, Modifier.weight(1f).fillMaxHeight())
     }
+    glance()
     SectionTitle(
         stringResource(R.string.home_recent),
-        Modifier.padding(start = ScreenEdge, top = 20.dp, end = 8.dp),
+        Modifier.padding(start = ScreenEdge, top = 12.dp, end = 8.dp),
         action = stringResource(R.string.see_all),
         onAction = actions.onGallery,
     )

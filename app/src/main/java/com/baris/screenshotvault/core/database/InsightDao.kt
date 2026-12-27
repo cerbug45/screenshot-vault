@@ -140,6 +140,13 @@ interface InsightDao {
     )
     fun observeStored(): Flow<List<StoredRow>>
 
+    /** Images by the month they are from, as "2026-12". */
+    @Query(
+        "SELECT COALESCE(strftime('%Y-%m', (CASE WHEN dateModified > 0 THEN dateModified ELSE dateAdded END) / 1000, 'unixepoch', 'localtime'), '') AS name, " +
+            "COUNT(*) AS images FROM screenshot GROUP BY name ORDER BY name",
+    )
+    fun observeMonths(): Flow<List<NameCount>>
+
     // Searches the user has made.
 
     @Query("SELECT `query` FROM search_history ORDER BY searchedAt DESC, id DESC LIMIT :limit")

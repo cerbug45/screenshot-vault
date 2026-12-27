@@ -675,4 +675,29 @@
     <string name="backup_step_restoring">Restoring images</string>
     <string name="backup_interrupted">The last backup was interrupted. Delete the unfinished file and start again.</string>
     <string name="backup_restore_interrupted">The last restore was interrupted. It is safe to start it again: nothing is added twice.</string>
+    <string name="statistics_title">Statistics</string>
+    <string name="statistics_empty">Once you have added images, this is where you see how your archive grows.</string>
+    <string name="statistics_analysed">Analysed</string>
+    <string name="statistics_waiting">Waiting for analysis</string>
+    <string name="statistics_analysis">Analysis</string>
+    <string name="statistics_text">Text recognition</string>
+    <string name="statistics_picture">Picture recognition</string>
+    <string name="statistics_documents">Read as documents</string>
+    <string name="statistics_compared">Compared for copies</string>
+    <string name="statistics_of">%1$s of %2$s</string>
+    <string name="statistics_failed">%1$s failed</string>
+    <string name="statistics_archive">Images over time</string>
+    <string name="statistics_uncategorised">Without a category</string>
+    <string name="statistics_copies">Copies and similar images</string>
+    <string name="statistics_comparing">The images are still being compared.</string>
+    <plurals name="statistics_trips">
+        <item quantity="one">%1$d trip</item>
+        <item quantity="other">%1$d trips</item>
+    </plurals>
+    <string name="home_glance">At a glance</string>
+    <string name="home_spent">Spent this month</string>
+    <string name="statistics_space">Space taken</string>
+    <string name="finance_spent_year">Spent this year</string>
+    <string name="intro_order_title">It sorts itself out</string>
+    <string name="intro_order_text">Receipts become spending, tickets become trips. Copies are found, and you decide about reminders for bills and warranties.</string>
 </resources>
