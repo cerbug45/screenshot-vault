@@ -1,5 +1,11 @@
 package com.baris.screenshotvault.di
 
+import com.baris.screenshotvault.data.analysis.AnalysisControl
+import com.baris.screenshotvault.data.analysis.AnalysisSettings
+import com.baris.screenshotvault.data.analysis.AnalysisWork
+import com.baris.screenshotvault.data.analysis.AndroidDeviceState
+import com.baris.screenshotvault.data.analysis.DeviceState
+import com.baris.screenshotvault.data.analysis.PrefsAnalysisSettings
 import com.baris.screenshotvault.core.database.BackupDao
 import com.baris.screenshotvault.core.database.ReminderDao
 import com.baris.screenshotvault.data.reminder.ReminderAlarm
@@ -15,7 +21,6 @@ import com.baris.screenshotvault.data.vault.AndroidDeviceKeys
 import com.baris.screenshotvault.data.vault.PrefsVaultHeader
 import com.baris.screenshotvault.data.vision.MlKitVisualAnalyzer
 import com.baris.screenshotvault.data.vision.VisualAnalyzer
-import com.baris.screenshotvault.data.vision.VisualProcessor
 import com.baris.screenshotvault.data.vision.VisualScheduler
 import com.baris.screenshotvault.data.vision.VisualSwitch
 import com.baris.screenshotvault.data.vision.PrefsVisualSwitch
@@ -47,7 +52,6 @@ import com.baris.screenshotvault.data.importing.ImportScheduler
 import com.baris.screenshotvault.data.importing.WorkManagerImportScheduler
 import com.baris.screenshotvault.data.ocr.MlKitOcrEngine
 import com.baris.screenshotvault.data.ocr.OcrEngine
-import com.baris.screenshotvault.data.ocr.OcrProcessor
 import com.baris.screenshotvault.data.ocr.OcrScheduler
 import com.baris.screenshotvault.data.ocr.WorkManagerOcrScheduler
 import com.baris.screenshotvault.data.repository.DefaultScreenshotRepository
@@ -138,6 +142,12 @@ abstract class RepositoryModule {
     abstract fun bindVisualSwitch(impl: PrefsVisualSwitch): VisualSwitch
 
     @Binds
+    abstract fun bindAnalysisSettings(impl: PrefsAnalysisSettings): AnalysisSettings
+
+    @Binds
+    abstract fun bindDeviceState(impl: AndroidDeviceState): DeviceState
+
+    @Binds
     abstract fun bindDeviceKeys(impl: AndroidDeviceKeys): DeviceKeys
 
     @Binds
@@ -180,19 +190,13 @@ interface RepositoryEntryPoint {
     fun backupManager(): com.baris.screenshotvault.data.backup.BackupManager
 }
 
-/** WorkManager creates the worker itself, so the worker asks for its dependencies here. */
+/** WorkManager creates the workers itself, and Android the receiver, so they ask for their dependencies here. */
 @EntryPoint
 @InstallIn(SingletonComponent::class)
-interface OcrEntryPoint {
-    fun ocrProcessor(): OcrProcessor
+interface AnalysisEntryPoint {
+    fun analysisWork(): AnalysisWork
+    fun analysisControl(): AnalysisControl
     fun ocrScheduler(): OcrScheduler
-    fun visualScheduler(): VisualScheduler
-}
-
-@EntryPoint
-@InstallIn(SingletonComponent::class)
-interface VisualEntryPoint {
-    fun visualProcessor(): VisualProcessor
     fun visualScheduler(): VisualScheduler
 }
 

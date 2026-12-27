@@ -1,5 +1,9 @@
 package com.baris.screenshotvault
 
+import com.baris.screenshotvault.data.ocr.OcrScript
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import android.Manifest
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
@@ -22,7 +26,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class OcrEngineTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val engine = MlKitOcrEngine(AndroidImageStore(context))
+    private val engine = MlKitOcrEngine(AndroidImageStore(context), FixedAnalysis())
 
     private fun read(uri: String, label: String): String = runBlocking {
         val start = System.currentTimeMillis()
@@ -52,6 +56,29 @@ class OcrEngineTest {
             val network = connectivity.activeNetwork
             assertNull("still online: ${network?.let(connectivity::getNetworkCapabilities)}", network)
         }
+    }
+
+    /** Models that look at a picture side by side must not change what is read, also with several pictures open. */
+    @Test
+    fun readingSeveralAtOnceGivesTheSameTexts() = runBlocking {
+        val images = listOf(
+            listOf("Order number 48213", "Teşekkür ederiz"), listOf("今天北京天气很好"), listOf("Schöne Grüße aus München"), listOf("서울 날씨 정보"),
+        ).mapIndexed { index, lines -> textImage(context, "several-$index.png", lines) }
+        engine.prepare(1)
+        val alone = images.map { engine.recognize(it) }
+        engine.prepare(4)
+        assertEquals(alone, images.map { async(Dispatchers.Default) { engine.recognize(it) } }.awaitAll())
+        engine.release()
+        // The recognizers come back by themselves.
+        assertEquals(alone[0], engine.recognize(images[0]))
+    }
+
+    @Test
+    fun onlyTheChosenScriptsAreLookedFor() = runBlocking {
+        val latin = MlKitOcrEngine(AndroidImageStore(context), FixedAnalysis(setOf(OcrScript.LATIN)))
+        assertTrue("48213" in latin.recognize(textImage(context, "latin-only.png", listOf("Order number 48213"))))
+        assertTrue(latin.recognize(textImage(context, "latin-only-ko.png", listOf("서울 날씨 정보"))).none { it in '가'..'힣' })
+        latin.release()
     }
 
     @Test

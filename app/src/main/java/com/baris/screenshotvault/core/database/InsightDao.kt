@@ -128,6 +128,9 @@ interface InsightDao {
     )
     suspend fun savePrint(id: Long, version: Int, state: String, hash: Long?, crops: String?, color: Long?, sharpness: Float?)
 
+    @Transaction
+    suspend fun savePrints(prints: List<ImagePrintEntity>) = prints.forEach { savePrint(it.screenshotId, it.version, it.state, it.hash, it.crops, it.color, it.sharpness) }
+
     /** What was out of reach gets another chance. */
     @Query("UPDATE image_print SET version = 0 WHERE state = 'DEFERRED'")
     suspend fun retryDeferredPrints()

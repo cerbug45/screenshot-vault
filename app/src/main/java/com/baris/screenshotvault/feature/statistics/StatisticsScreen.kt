@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.feature.statistics
 
+import com.baris.screenshotvault.data.analysis.AnalysisControl
 import android.text.format.Formatter
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -83,7 +84,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transform
@@ -118,7 +118,12 @@ class StatisticsViewModel @Inject constructor(
     organizer: OrganizerDao,
     life: LifeDao,
     storage: StorageAnalyzer,
+    private val control: AnalysisControl,
 ) : ViewModel() {
+    val choices = control.choices
+
+    fun resume() = control.resume()
+
     private val progress = combine(
         screenshots.observeOcrCounts(), screenshots.observeVisualCounts(VisualMapper.VERSION), insights.observeUnreadCount(DocumentReader.VERSION),
         insights.observeUnprintedCount(com.baris.screenshotvault.core.vision.Prints.VERSION), ::Progress,
@@ -139,7 +144,6 @@ class StatisticsViewModel @Inject constructor(
 
     /** Null until the database has answered. While analysis runs, the numbers are brought up to date once a second. */
     val state: StateFlow<Statistics?> = combine(progress, shares, lifeSummary, storage.report, ::Statistics)
-        .conflate()
         .transform {
             emit(it)
             delay(REFRESH_MS)
@@ -158,6 +162,7 @@ class StatisticsViewModel @Inject constructor(
 @Composable
 fun StatisticsRoute(onBack: () -> Unit, onTool: (Tool) -> Unit, onTags: () -> Unit, viewModel: StatisticsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val choices by viewModel.choices.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(stringResource(R.string.statistics_title), onBack)
         val current = state ?: return@Column Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
@@ -167,7 +172,7 @@ fun StatisticsRoute(onBack: () -> Unit, onTool: (Tool) -> Unit, onTags: () -> Un
             Arrangement.spacedBy(8.dp),
         ) {
             Totals(current)
-            Analysis(current.progress)
+            Analysis(current.progress, choices.paused, viewModel::resume)
             Archive(current.shares.months)
             Distribution(current, onTags)
             Copies(current.storage) { onTool(Tool.STORAGE) }
@@ -215,14 +220,17 @@ private fun Card(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Analysis(progress: Progress) {
+private fun Analysis(progress: Progress, paused: Boolean, onResume: () -> Unit) {
     val total = progress.texts.total
     @Composable
     fun bar(name: Int, done: Int, failed: Int): Bar {
         val value = stringResource(R.string.statistics_of, shown(done), shown(total))
         return Bar(stringResource(name), if (failed == 0) value else value + " · " + stringResource(R.string.statistics_failed, shown(failed)), done.toFloat() / total)
     }
-    SectionTitle(stringResource(R.string.statistics_analysis))
+    SectionTitle(
+        stringResource(if (paused) R.string.analysis_paused else R.string.statistics_analysis),
+        action = if (paused) stringResource(R.string.analysis_resume) else null, onAction = onResume,
+    )
     Card {
         BarList(
             listOf(

@@ -267,7 +267,6 @@
     <string name="tag_visual_landscape">Landscape</string>
     <string name="tag_visual_plant">Plant</string>
     <string name="tag_visual_document">Paper or receipt</string>
-    <string name="visual_title">Picture analysis</string>
     <string name="visual_switch">Recognise what pictures show, on this device</string>
     <string name="visual_progress">Analysed: %1$d of %2$d. Failed: %3$d</string>
     <string name="tag_visual_receipt">Receipt</string>
@@ -700,4 +699,26 @@
     <string name="finance_spent_year">Spent this year</string>
     <string name="intro_order_title">It sorts itself out</string>
     <string name="intro_order_text">Receipts become spending, tickets become trips. Copies are found, and you decide about reminders for bills and warranties.</string>
+    <string name="analysis_title">Analysis</string>
+    <string name="analysis_reading">Reading texts</string>
+    <string name="analysis_looking">Recognising pictures</string>
+    <string name="analysis_paused">Analysis is paused</string>
+    <string name="analysis_pause">Pause</string>
+    <string name="analysis_resume">Resume</string>
+    <string name="analysis_background">Continue in the background</string>
+    <string name="analysis_background_text">Works to the end while the app is closed. A notification shows how far it is and lets you pause it.</string>
+    <string name="pace_title">Speed and battery</string>
+    <string name="pace_saving">Only while charging</string>
+    <string name="pace_saving_text">One image at a time</string>
+    <string name="pace_balanced">Balanced</string>
+    <string name="pace_balanced_text">Several at once if the device can take it</string>
+    <string name="pace_fast">Fast</string>
+    <string name="pace_fast_text">Uses more cores and more battery; slows down when the device gets warm</string>
+    <string name="scripts_title">Scripts to look for</string>
+    <string name="scripts_text">Every script makes reading an image take longer. A change only counts for images that have not been read yet.</string>
+    <string name="script_latin">Latin</string>
+    <string name="script_chinese">Chinese</string>
+    <string name="script_japanese">Japanese</string>
+    <string name="script_korean">Korean</string>
+    <string name="script_devanagari">Devanagari</string>
 </resources>

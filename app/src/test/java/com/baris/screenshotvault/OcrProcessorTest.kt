@@ -1,5 +1,6 @@
 package com.baris.screenshotvault
 
+import kotlinx.coroutines.delay
 import com.baris.screenshotvault.data.HeavyWorkGate
 import com.baris.screenshotvault.data.image.ImageStoreException
 import com.baris.screenshotvault.data.ocr.OcrProcessor
@@ -102,6 +103,73 @@ class OcrProcessorTest {
 
         assertFalse(processor.run(10))
         assertEquals(3, engine.calls.size)
+    }
+
+    @Test
+    fun severalImagesAreReadAtOnceButEachOnlyOnce() = runTest {
+        repeat(10) { repository.importImage("content://a/$it") }
+        var open = 0
+        var most = 0
+        engine.during = {
+            most = maxOf(most, ++open)
+            delay(10)
+            open--
+        }
+        assertFalse(processor.run(100, workers = { 3 }))
+        assertEquals(3, most)
+        assertEquals(10, engine.calls.toSet().size)
+        assertEquals(10, engine.calls.size)
+        assertTrue(dao.rows.value.all { it.ocrStatus == "COMPLETED" && it.ocrAttempts == 1 })
+    }
+
+    /** As when the device gets warm: what has been begun is finished, and then there is only one at a time. */
+    @Test
+    fun fewerWorkersOnTheWayAreRespected() = runTest {
+        repeat(12) { repository.importImage("content://a/$it") }
+        var open = 0
+        var mostLater = 0
+        engine.during = {
+            open++
+            if (engine.calls.size > 5) mostLater = maxOf(mostLater, open)
+            delay(10)
+            open--
+        }
+        assertFalse(processor.run(100, workers = { if (engine.calls.size < 3) 3 else 1 }))
+        assertEquals(1, mostLater)
+        assertEquals(12, engine.calls.size)
+    }
+
+    @Test
+    fun allImagesBeingReadGoBackWhenTheWorkIsStopped() = runTest {
+        repeat(5) { repository.importImage("content://a/$it") }
+        engine.during = { awaitCancellation() }
+        val job = launch { processor.run(100, workers = { 3 }) }
+        while (engine.calls.size < 3) yield()
+        job.cancelAndJoin()
+        assertTrue(dao.rows.value.all { it.ocrStatus == "PENDING" && it.ocrAttempts == 0 })
+        // Nothing holds the gate any longer, and the images are read the next time.
+        engine.during = {}
+        assertFalse(processor.run(100, workers = { 3 }))
+        assertTrue(dao.rows.value.all { it.ocrStatus == "COMPLETED" })
+    }
+
+    @Test
+    fun oneBadImageDoesNotStopTheOthers() = runTest {
+        repeat(6) { repository.importImage("content://a/$it") }
+        engine.failures["content://a/3"] = OutOfMemoryError()
+        assertFalse(processor.run(100, workers = { 3 }))
+        assertEquals(5, dao.rows.value.count { it.ocrStatus == "COMPLETED" })
+        assertEquals(1, dao.rows.value.count { it.ocrStatus == "FAILED" })
+    }
+
+    @Test
+    fun theModelsStayWhileMoreIsWaitingAndGoAtTheEnd() = runTest {
+        repeat(3) { repository.importImage("content://a/$it") }
+        assertTrue(processor.run(2))
+        assertEquals(0, engine.releases)
+        assertEquals(1, engine.rests)
+        assertFalse(processor.run(2))
+        assertEquals(1, engine.releases)
     }
 
     @Test

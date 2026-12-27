@@ -261,7 +261,6 @@
     <string name="tag_visual_landscape">Pemandangan</string>
     <string name="tag_visual_plant">Tanaman</string>
     <string name="tag_visual_document">Kertas atau struk</string>
-    <string name="visual_title">Analisis gambar</string>
     <string name="visual_switch">Kenali isi gambar di perangkat ini</string>
     <string name="visual_progress">Dianalisis: %1$d dari %2$d. Gagal: %3$d</string>
     <string name="tag_visual_receipt">Struk</string>
@@ -679,4 +678,26 @@
     <string name="finance_spent_year">Pengeluaran tahun ini</string>
     <string name="intro_order_title">Tertata dengan sendirinya</string>
     <string name="intro_order_text">Struk menjadi pengeluaran, tiket menjadi perjalanan. Salinan ditemukan, dan Anda yang menentukan pengingat tagihan dan garansi.</string>
+    <string name="analysis_title">Analisis</string>
+    <string name="analysis_reading">Membaca teks</string>
+    <string name="analysis_looking">Mengenali gambar</string>
+    <string name="analysis_paused">Analisis dijeda</string>
+    <string name="analysis_pause">Jeda</string>
+    <string name="analysis_resume">Lanjutkan</string>
+    <string name="analysis_background">Lanjutkan di latar belakang</string>
+    <string name="analysis_background_text">Bekerja sampai selesai saat aplikasi ditutup. Notifikasi menampilkan kemajuan dan bisa dijeda dari sana.</string>
+    <string name="pace_title">Kecepatan dan baterai</string>
+    <string name="pace_saving">Hanya saat mengisi daya</string>
+    <string name="pace_saving_text">Satu gambar setiap kali</string>
+    <string name="pace_balanced">Seimbang</string>
+    <string name="pace_balanced_text">Beberapa sekaligus jika perangkat sanggup</string>
+    <string name="pace_fast">Cepat</string>
+    <string name="pace_fast_text">Memakai lebih banyak inti dan baterai; melambat saat perangkat hangat</string>
+    <string name="scripts_title">Aksara yang dicari</string>
+    <string name="scripts_text">Setiap aksara membuat pembacaan gambar lebih lama. Perubahan hanya berlaku untuk gambar yang belum dibaca.</string>
+    <string name="script_latin">Latin</string>
+    <string name="script_chinese">Tionghoa</string>
+    <string name="script_japanese">Jepang</string>
+    <string name="script_korean">Korea</string>
+    <string name="script_devanagari">Dewanagari</string>
 </resources>

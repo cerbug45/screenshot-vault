@@ -307,6 +307,13 @@ interface ScreenshotDao {
     )
     fun observeOcrCounts(): Flow<OcrCounts>
 
+    @Query(
+        "SELECT COUNT(*) AS total, " +
+            "COALESCE(SUM(ocrStatus = 'COMPLETED'), 0) AS completed, " +
+            "COALESCE(SUM(ocrStatus = 'FAILED'), 0) AS failed FROM screenshot",
+    )
+    suspend fun ocrCounts(): OcrCounts
+
     // Visual analysis. Its queue is every read (or unreadable) screenshot without a current result.
 
     @Query(
@@ -421,6 +428,14 @@ interface ScreenshotDao {
             "FROM screenshot s LEFT JOIN visual_analysis v ON v.screenshotId = s.id",
     )
     fun observeVisualCounts(version: Int): Flow<VisualCounts>
+
+    @Query(
+        "SELECT COUNT(*) AS total, " +
+            "COALESCE(SUM(v.state = 'DONE' AND v.version >= :version), 0) AS done, " +
+            "COALESCE(SUM(v.state IN ('FAILED', 'DEFERRED')), 0) AS failed " +
+            "FROM screenshot s LEFT JOIN visual_analysis v ON v.screenshotId = s.id",
+    )
+    suspend fun visualCounts(version: Int): VisualCounts
 
     // Search.
 

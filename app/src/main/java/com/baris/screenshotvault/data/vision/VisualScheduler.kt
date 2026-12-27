@@ -1,15 +1,15 @@
 package com.baris.screenshotvault.data.vision
 
 import android.content.Context
-import androidx.work.Constraints
 import androidx.work.CoroutineWorker
-import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.baris.screenshotvault.data.isTooHot
-import com.baris.screenshotvault.data.retryingSoon
-import com.baris.screenshotvault.di.VisualEntryPoint
+import com.baris.screenshotvault.data.analysis.AnalysisOutcome
+import com.baris.screenshotvault.data.analysis.AnalysisSettings
+import com.baris.screenshotvault.data.analysis.AnalysisStep
+import com.baris.screenshotvault.data.analysis.enqueueAnalysis
+import com.baris.screenshotvault.di.AnalysisEntryPoint
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -31,26 +31,21 @@ class PrefsVisualSwitch @Inject constructor(@ApplicationContext context: Context
 }
 
 interface VisualScheduler {
-    /** Safe to call as often as needed. Does nothing while analysis is turned off. */
+    /** Safe to call as often as needed. Does nothing while analysis is turned off or paused. */
     fun schedule()
 
     fun cancel()
 }
 
 private const val WORK_NAME = "visual"
-private const val BATCH_SIZE = 10
 
 class WorkManagerVisualScheduler @Inject constructor(
     @ApplicationContext private val context: Context,
     private val switch: VisualSwitch,
+    private val settings: AnalysisSettings,
 ) : VisualScheduler {
     override fun schedule() {
-        if (!switch.enabled) return
-        val request = OneTimeWorkRequestBuilder<VisualWorker>()
-            .setConstraints(Constraints.Builder().setRequiresBatteryNotLow(true).build())
-            .retryingSoon()
-            .build()
-        WorkManager.getInstance(context).enqueueUniqueWork(WORK_NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+        if (switch.enabled) WorkManager.getInstance(context).enqueueAnalysis(WORK_NAME, OneTimeWorkRequestBuilder<VisualWorker>(), settings)
     }
 
     override fun cancel() {
@@ -58,14 +53,15 @@ class WorkManagerVisualScheduler @Inject constructor(
     }
 }
 
-/** Short batches. A hot device backs off and tries later. */
+/** Looks at pictures. A hot device backs off and tries later. */
 class VisualWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
-        val dependencies = EntryPointAccessors.fromApplication(applicationContext, VisualEntryPoint::class.java)
-        if (applicationContext.isTooHot()) return Result.retry()
+        val dependencies = EntryPointAccessors.fromApplication(applicationContext, AnalysisEntryPoint::class.java)
         return try {
-            if (dependencies.visualProcessor().run(BATCH_SIZE, applicationContext::isTooHot)) {
-                dependencies.visualScheduler().schedule()
+            when (dependencies.analysisWork().run(this, applicationContext, AnalysisStep.PICTURES)) {
+                AnalysisOutcome.HOT -> return Result.retry()
+                AnalysisOutcome.MORE -> dependencies.visualScheduler().schedule()
+                AnalysisOutcome.DONE -> Unit
             }
             Result.success()
         } catch (e: CancellationException) {

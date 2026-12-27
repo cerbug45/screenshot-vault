@@ -33,6 +33,7 @@ import com.baris.screenshotvault.data.importing.FolderImage
 import com.baris.screenshotvault.data.importing.ImportProcessor
 import com.baris.screenshotvault.data.importing.ImportScheduler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import com.baris.screenshotvault.data.ocr.OcrEngine
@@ -189,6 +190,8 @@ class FakeDao : ScreenshotDao {
         }
     }
 
+    override suspend fun ocrCounts() = observeOcrCounts().first()
+    override suspend fun visualCounts(version: Int) = observeVisualCounts(version).first()
     override fun observeOcrCounts() = rows.map { list ->
         OcrCounts(list.size, list.count { it.ocrStatus == "COMPLETED" }, list.count { it.ocrStatus == "FAILED" })
     }
@@ -381,7 +384,11 @@ class FakeEngine : OcrEngine {
     var during: suspend (String) -> Unit = {}
     var releases = 0
 
+    var rests = 0
+
     override fun release() { releases++ }
+
+    override fun rest() { rests++ }
 
     /** Runs after the whole image has been read, before the result is returned. */
     var afterRead: suspend (String) -> Unit = {}

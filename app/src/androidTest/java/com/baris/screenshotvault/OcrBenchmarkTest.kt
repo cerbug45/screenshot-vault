@@ -1,5 +1,15 @@
 package com.baris.screenshotvault
 
+import androidx.room3.Room
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.baris.screenshotvault.core.database.VaultDatabase
+import com.baris.screenshotvault.data.HeavyWorkGate
+import com.baris.screenshotvault.data.image.AndroidImageStore
+import com.baris.screenshotvault.data.ocr.MlKitOcrEngine
+import com.baris.screenshotvault.data.ocr.OcrProcessor
+import com.baris.screenshotvault.data.ocr.OcrScript
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -18,7 +28,9 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Measurements only, printed for the report: time per model and the share of characters lost when shrinking. */
+private const val IMAGES = 8
+
+/** Measurements only, printed for the report: time per model and image, and the share of characters lost when shrinking. */
 @RunWith(AndroidJUnit4::class)
 class OcrBenchmarkTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -63,6 +75,29 @@ class OcrBenchmarkTest {
             }
             recognizer.close()
             full.recycle()
+        }
+    }
+
+    /** The whole way of an image through the queue, for the choices the settings offer. On an emulator, so only good for comparing. */
+    @Test
+    fun timePerImageByScriptsAndWorkers() = runBlocking {
+        val images = (1..IMAGES).map { index ->
+            textImage(context, "bench-queue-$index.png", (1..14).map { "Fatura no ${index * 1000 + it} toplam ${it * 37},50 TL" }, height = 2340)
+        }
+        for ((name, scripts) in listOf("all scripts" to OcrScript.entries.toSet(), "latin only" to setOf(OcrScript.LATIN))) {
+            for (workers in 1..3) {
+                val database = Room.inMemoryDatabaseBuilder<VaultDatabase>(context).setDriver(BundledSQLiteDriver()).build()
+                images.forEach { database.screenshotDao().insert(imageRow("bench", 1).copy(uri = it)) }
+                val engine = MlKitOcrEngine(AndroidImageStore(context), FixedAnalysis(scripts))
+                // Loading the models is measured above.
+                engine.recognize(images[0])
+                val start = System.currentTimeMillis()
+                OcrProcessor(database.screenshotDao(), engine, HeavyWorkGate(database.importDao())).run(IMAGES, { workers })
+                val time = System.currentTimeMillis() - start
+                assertEquals(IMAGES, database.screenshotDao().ocrCounts().completed)
+                log("queue $name workers=$workers cores=${Runtime.getRuntime().availableProcessors()} ${time / IMAGES} ms per image")
+                database.close()
+            }
         }
     }
 

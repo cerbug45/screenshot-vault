@@ -275,7 +275,6 @@
     <string name="tag_visual_landscape">Paysage</string>
     <string name="tag_visual_plant">Plante</string>
     <string name="tag_visual_document">Papier ou reçu</string>
-    <string name="visual_title">Analyse des images</string>
     <string name="visual_switch">Reconnaître le contenu des images sur cet appareil</string>
     <string name="visual_progress">Analysées : %1$d sur %2$d. Échecs : %3$d</string>
     <string name="tag_visual_receipt">Ticket de caisse</string>
@@ -708,4 +707,26 @@
     <string name="finance_spent_year">Dépensé cette année</string>
     <string name="intro_order_title">Tout se range tout seul</string>
     <string name="intro_order_text">Les reçus deviennent des dépenses, les billets des voyages. Les copies sont repérées, et c’est vous qui décidez des rappels de factures et de garanties.</string>
+    <string name="analysis_title">Analyse</string>
+    <string name="analysis_reading">Lecture des textes</string>
+    <string name="analysis_looking">Reconnaissance des images</string>
+    <string name="analysis_paused">Analyse en pause</string>
+    <string name="analysis_pause">Suspendre</string>
+    <string name="analysis_resume">Reprendre</string>
+    <string name="analysis_background">Continuer en arrière-plan</string>
+    <string name="analysis_background_text">Travaille jusqu’au bout, même application fermée. Une notification montre l’avancement et permet de suspendre.</string>
+    <string name="pace_title">Vitesse et batterie</string>
+    <string name="pace_saving">Seulement en charge</string>
+    <string name="pace_saving_text">Une image à la fois</string>
+    <string name="pace_balanced">Équilibré</string>
+    <string name="pace_balanced_text">Plusieurs à la fois si l’appareil le permet</string>
+    <string name="pace_fast">Rapide</string>
+    <string name="pace_fast_text">Utilise plus de cœurs et de batterie ; ralentit si l’appareil chauffe</string>
+    <string name="scripts_title">Écritures à lire</string>
+    <string name="scripts_text">Chaque écriture allonge la lecture d’une image. Un changement ne vaut que pour les images pas encore lues.</string>
+    <string name="script_latin">Latine</string>
+    <string name="script_chinese">Chinoise</string>
+    <string name="script_japanese">Japonaise</string>
+    <string name="script_korean">Coréenne</string>
+    <string name="script_devanagari">Devanagari</string>
 </resources>

@@ -18,7 +18,8 @@ class VisualSchedulerTest {
     private val switch = object : VisualSwitch {
         override var enabled = true
     }
-    private val scheduler = WorkManagerVisualScheduler(context, switch)
+    private val settings = FixedAnalysis()
+    private val scheduler = WorkManagerVisualScheduler(context, switch, settings)
 
     private fun work() = WorkManager.getInstance(context).getWorkInfosForUniqueWork("visual").get()
 
@@ -30,6 +31,14 @@ class VisualSchedulerTest {
 
         val before = work().map { it.id }.toSet()
         switch.enabled = false
+        scheduler.schedule()
+        assertTrue(before.containsAll(work().map { it.id }))
+    }
+
+    @Test
+    fun pausedWorkIsNotAskedFor() {
+        val before = work().map { it.id }.toSet()
+        settings.paused = true
         scheduler.schedule()
         assertTrue(before.containsAll(work().map { it.id }))
     }

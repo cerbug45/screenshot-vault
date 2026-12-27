@@ -15,12 +15,16 @@ import com.baris.screenshotvault.domain.model.TagSource
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** Looks at the queued images one at a time, never at the same moment as text recognition or an import. */
+/** Looks at the queued images, as many at a time as the device can take, never while texts are read or images imported. */
 @Singleton
 class VisualProcessor @Inject constructor(
     private val dao: ScreenshotDao,
@@ -33,27 +37,46 @@ class VisualProcessor @Inject constructor(
     private val running = Mutex()
     private var resumed = false
 
-    /** Processes up to [limit] images, fewer if [shouldPause] says so. True if untried ones are still waiting. */
-    suspend fun run(limit: Int, shouldPause: () -> Boolean = { false }): Boolean = running.withLock {
+    /**
+     * Processes up to [limit] images, fewer if [shouldPause] says so, [workers] at once. True if untried ones are still
+     * waiting.
+     */
+    suspend fun run(limit: Int, workers: () -> Int = { 1 }, shouldPause: () -> Boolean = { false }): Boolean = running.withLock {
+        var more = false
         try {
-            dao.recoverInterruptedVisual(MAX_ATTEMPTS)
-            // Images that were out of reach get one new chance after each start of the app.
-            if (!resumed) dao.resumeDeferredVisual()
-            resumed = true
-            for (id in dao.visualQueue(VisualMapper.VERSION, MAX_ATTEMPTS, limit)) {
-                if (!switch.enabled || gate.importRunning()) return false
-                // Text goes first. Its last batch asks for this work again.
-                if (dao.nextPendingId() != null) return false
-                // The rest is still waiting. The next work looks at the reason for the pause before it starts.
-                if (shouldPause()) return true
-                gate.exclusive { process(id) }
-            }
-            if (!switch.enabled || gate.importRunning()) return false
-            if (dao.untriedVisualCount(VisualMapper.VERSION) > 0) return true
-            prints.run(limit * PRINTS_PER_IMAGE, shouldPause)
+            more = work(limit, workers, shouldPause)
+            more
         } finally {
-            analyzer.release()
+            if (more) analyzer.rest() else analyzer.release()
         }
+    }
+
+    private suspend fun work(limit: Int, workers: () -> Int, shouldPause: () -> Boolean): Boolean {
+        dao.recoverInterruptedVisual(MAX_ATTEMPTS)
+        // Images that were out of reach get one new chance after each start of the app.
+        if (!resumed) dao.resumeDeferredVisual()
+        resumed = true
+        val queue = dao.visualQueue(VisualMapper.VERSION, MAX_ATTEMPTS, limit)
+        val next = AtomicInteger()
+        val stopped = AtomicBoolean()
+        val together = gate.Shared()
+        coroutineScope {
+            repeat(workers().coerceIn(1, queue.size.coerceAtLeast(1))) { index ->
+                launch {
+                    while (index == 0 || index < workers()) {
+                        // Text goes first. Its last batch asks for this work again.
+                        if (!switch.enabled || gate.importRunning() || dao.nextPendingId() != null) stopped.set(true)
+                        // The rest is still waiting. The next work looks at the reason for the pause before it starts.
+                        if (stopped.get() || shouldPause()) break
+                        val id = queue.getOrNull(next.getAndIncrement()) ?: break
+                        together.enter { process(id) }
+                    }
+                }
+            }
+        }
+        if (stopped.get() || !switch.enabled || gate.importRunning()) return false
+        if (dao.untriedVisualCount(VisualMapper.VERSION) > 0) return true
+        return prints.run(limit * PRINTS_PER_IMAGE, workers, shouldPause)
     }
 
     private suspend fun process(id: Long) {

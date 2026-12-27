@@ -9,12 +9,15 @@ import com.baris.screenshotvault.domain.model.OcrError
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** Works through the pending screenshots one at a time. */
+/** Works through the pending screenshots, as many at a time as the device can take. */
 @Singleton
 class OcrProcessor @Inject constructor(
     private val dao: ScreenshotDao,
@@ -22,37 +25,72 @@ class OcrProcessor @Inject constructor(
     private val gate: HeavyWorkGate,
 ) {
     private val running = Mutex()
+    private val choosing = Mutex()
 
-    /** Processes up to [limit] images, fewer if [shouldPause] says so. True if more are still waiting. */
-    suspend fun run(limit: Int, shouldPause: () -> Boolean = { false }): Boolean = running.withLock {
+    /**
+     * Processes up to [limit] images, fewer if [shouldPause] says so. [workers] is how many at once; if it goes down on the
+     * way, the images already begun are finished first. True if more are still waiting.
+     */
+    suspend fun run(limit: Int, workers: () -> Int = { 1 }, shouldPause: () -> Boolean = { false }): Boolean = running.withLock {
+        var more = false
         try {
             dao.recoverInterrupted(MAX_ATTEMPTS)
-            repeat(limit) {
-                // Imports go first. The queue schedules recognition again when it stops.
-                if (gate.importRunning()) return false
-                val id = dao.nextPendingId() ?: return false
-                if (shouldPause()) return true
-                gate.exclusive { process(id) }
+            val left = AtomicInteger(limit)
+            val together = gate.Shared()
+            val count = workers().coerceAtLeast(1)
+            engine.prepare(parallel = if (count == 1) MODELS_FOR_ONE else count * MODELS_PER_WORKER)
+            coroutineScope {
+                repeat(count) { index ->
+                    launch {
+                        while (index == 0 || index < workers()) {
+                            // Imports go first. The queue schedules recognition again when it stops.
+                            if (gate.importRunning() || shouldPause() || left.getAndDecrement() <= 0) break
+                            if (!together.enter { next() }) break
+                        }
+                    }
+                }
             }
-            !gate.importRunning() && dao.nextPendingId() != null
+            more = !gate.importRunning() && dao.nextPendingId() != null
+            more
         } finally {
-            engine.release()
+            if (more) engine.rest() else engine.release()
         }
     }
 
-    private suspend fun process(id: Long) {
-        if (dao.claim(id) == 0) return
-        val uri = dao.findById(id)?.uri ?: return
+    /** One at a time, so that no two workers go for the same image. */
+    private suspend fun claimNext(): Long? = choosing.withLock {
+        var id = dao.nextPendingId()
+        while (id != null && dao.claim(id) == 0) id = dao.nextPendingId()
+        id
+    }
+
+    /** Reads one image. False if none is waiting. */
+    private suspend fun next(): Boolean {
+        // An image must not stay claimed when the work is stopped, at whatever point that happens.
+        var claimed: Long? = null
         var complete: String? = null
         try {
-            val text = engine.recognize(uri) { complete = it }
-            withContext(NonCancellable) { save(id, text) }
+            withContext(NonCancellable) { claimed = claimNext() }
+            val id = claimed ?: return false
+            val uri = dao.findById(id)?.uri ?: return true
+            read(id, uri) { complete = it }
         } catch (e: CancellationException) {
             // A fully read image is saved. An unfinished one goes back to the queue.
             withContext(NonCancellable) {
+                val id = claimed
                 val text = complete
-                if (text != null) save(id, text) else dao.release(id)
+                if (id != null) if (text != null) save(id, text) else dao.release(id)
             }
+            throw e
+        }
+        return true
+    }
+
+    private suspend fun read(id: Long, uri: String, onRead: (String) -> Unit) {
+        try {
+            val text = engine.recognize(uri, onRead)
+            withContext(NonCancellable) { save(id, text) }
+        } catch (e: CancellationException) {
             throw e
         } catch (e: ImageStoreException) {
             val error = if (e.error == ImportError.INACCESSIBLE) OcrError.INACCESSIBLE else OcrError.UNREADABLE
@@ -74,5 +112,9 @@ class OcrProcessor @Inject constructor(
 
     private companion object {
         const val MAX_ATTEMPTS = 3
+
+        /** Of the five models, how many may work at the same moment. They mostly wait for the same few fast cores. */
+        const val MODELS_FOR_ONE = 2
+        const val MODELS_PER_WORKER = 2
     }
 }

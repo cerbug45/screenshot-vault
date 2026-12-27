@@ -6,8 +6,9 @@
         removing the permission means this app cannot send anything anywhere.
     -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
-    <!-- WorkManager declares this for long-running work, which the app does not use. -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
+    <!-- Lets analysis go on while the app is not open. Only used after the user has turned that on in the settings. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
     <!-- For reminders. Asked for when the user saves the first one. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -45,6 +46,15 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
+
+        <!-- The button on the notification of analysis. -->
+        <receiver android:name=".data.analysis.AnalysisReceiver" android:exported="false" />
+
+        <!-- WorkManager's own service. The type is that for working through files on the device. -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
 
         <!-- Asks Google Play services to install the Photo Picker on older devices that lack it. -->
         <service

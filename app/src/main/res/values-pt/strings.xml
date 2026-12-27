@@ -275,7 +275,6 @@
     <string name="tag_visual_landscape">Paisagem</string>
     <string name="tag_visual_plant">Planta</string>
     <string name="tag_visual_document">Papel ou recibo</string>
-    <string name="visual_title">Análise de imagens</string>
     <string name="visual_switch">Reconhecer o conteúdo das imagens neste aparelho</string>
     <string name="visual_progress">Analisadas: %1$d de %2$d. Com falha: %3$d</string>
     <string name="tag_visual_receipt">Recibo</string>
@@ -708,4 +707,26 @@
     <string name="finance_spent_year">Gasto neste ano</string>
     <string name="intro_order_title">Tudo se organiza sozinho</string>
     <string name="intro_order_text">Recibos viram gastos e passagens viram viagens. Cópias são encontradas, e você decide sobre lembretes de contas e garantias.</string>
+    <string name="analysis_title">Análise</string>
+    <string name="analysis_reading">Lendo textos</string>
+    <string name="analysis_looking">Reconhecendo imagens</string>
+    <string name="analysis_paused">Análise pausada</string>
+    <string name="analysis_pause">Pausar</string>
+    <string name="analysis_resume">Retomar</string>
+    <string name="analysis_background">Continuar em segundo plano</string>
+    <string name="analysis_background_text">Trabalha até o fim com o app fechado. Uma notificação mostra o andamento e permite pausar.</string>
+    <string name="pace_title">Velocidade e bateria</string>
+    <string name="pace_saving">Só ao carregar</string>
+    <string name="pace_saving_text">Uma imagem por vez</string>
+    <string name="pace_balanced">Equilibrado</string>
+    <string name="pace_balanced_text">Várias ao mesmo tempo se o dispositivo permitir</string>
+    <string name="pace_fast">Rápido</string>
+    <string name="pace_fast_text">Usa mais núcleos e mais bateria; desacelera se o dispositivo esquentar</string>
+    <string name="scripts_title">Escritas a procurar</string>
+    <string name="scripts_text">Cada escrita torna a leitura de uma imagem mais demorada. A mudança só vale para imagens ainda não lidas.</string>
+    <string name="script_latin">Latina</string>
+    <string name="script_chinese">Chinesa</string>
+    <string name="script_japanese">Japonesa</string>
+    <string name="script_korean">Coreana</string>
+    <string name="script_devanagari">Devanágari</string>
 </resources>

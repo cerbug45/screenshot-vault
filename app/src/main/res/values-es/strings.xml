@@ -275,7 +275,6 @@
     <string name="tag_visual_landscape">Paisaje</string>
     <string name="tag_visual_plant">Planta</string>
     <string name="tag_visual_document">Papel o recibo</string>
-    <string name="visual_title">Análisis de imágenes</string>
     <string name="visual_switch">Reconocer el contenido de las imágenes en este dispositivo</string>
     <string name="visual_progress">Analizadas: %1$d de %2$d. Con error: %3$d</string>
     <string name="tag_visual_receipt">Recibo</string>
@@ -708,4 +707,26 @@
     <string name="finance_spent_year">Gastado este año</string>
     <string name="intro_order_title">Se ordena solo</string>
     <string name="intro_order_text">Los recibos se convierten en gastos y los billetes en viajes. Se encuentran copias, y tú decides sobre los recordatorios de facturas y garantías.</string>
+    <string name="analysis_title">Análisis</string>
+    <string name="analysis_reading">Leyendo textos</string>
+    <string name="analysis_looking">Reconociendo imágenes</string>
+    <string name="analysis_paused">Análisis en pausa</string>
+    <string name="analysis_pause">Pausar</string>
+    <string name="analysis_resume">Reanudar</string>
+    <string name="analysis_background">Continuar en segundo plano</string>
+    <string name="analysis_background_text">Trabaja hasta el final con la aplicación cerrada. Una notificación muestra el avance y permite pausarlo.</string>
+    <string name="pace_title">Velocidad y batería</string>
+    <string name="pace_saving">Solo durante la carga</string>
+    <string name="pace_saving_text">Una imagen cada vez</string>
+    <string name="pace_balanced">Equilibrado</string>
+    <string name="pace_balanced_text">Varias a la vez si el dispositivo lo permite</string>
+    <string name="pace_fast">Rápido</string>
+    <string name="pace_fast_text">Usa más núcleos y más batería; se frena si el dispositivo se calienta</string>
+    <string name="scripts_title">Escrituras que buscar</string>
+    <string name="scripts_text">Cada escritura alarga la lectura de una imagen. El cambio solo vale para las imágenes aún no leídas.</string>
+    <string name="script_latin">Latina</string>
+    <string name="script_chinese">China</string>
+    <string name="script_japanese">Japonesa</string>
+    <string name="script_korean">Coreana</string>
+    <string name="script_devanagari">Devanagari</string>
 </resources>

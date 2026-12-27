@@ -47,8 +47,8 @@ fun SettingsScreen(prefs: AppPrefs, onBack: () -> Unit) {
             ThemeChoice(prefs.theme) { prefs.theme = it }
             SettingsTitle(stringResource(R.string.lock_title))
             AppLockSection()
-            SettingsTitle(stringResource(R.string.visual_title))
-            VisualSection()
+            SettingsTitle(stringResource(R.string.analysis_title))
+            AnalysisSection()
             SettingsTitle(stringResource(R.string.backup_title))
             BackupSection()
             SettingsTitle(stringResource(R.string.settings_privacy))

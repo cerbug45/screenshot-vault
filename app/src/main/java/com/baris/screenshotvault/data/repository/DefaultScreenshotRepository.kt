@@ -60,6 +60,15 @@ import kotlinx.coroutines.withContext
 /** While analysis runs, open search results are worked out again this often at most. */
 private const val SEARCH_REFRESH_MS = 500L
 
+/** And lists this often. A touch of the user's own is shown at once unless something else has just changed. */
+private const val LIST_REFRESH_MS = 300L
+
+/** The database waits as well, so that a list of thousands is not read again for every image that has been analysed. */
+private fun <T> Flow<T>.paced(): Flow<T> = transform {
+    emit(it)
+    delay(LIST_REFRESH_MS)
+}
+
 /** Shorter words are too easily another word. */
 private const val MIN_CORRECTED = 4
 private const val PREFIX = 2
@@ -87,16 +96,16 @@ class DefaultScreenshotRepository @Inject constructor(
     private val writes = Mutex()
 
     override fun observe(favoritesOnly: Boolean, sort: SortOrder, category: CatalogCategory?): Flow<List<Screenshot>> =
-        dao.observeAll(favoritesOnly, sort == SortOrder.NEWEST, category?.id ?: 0).map { rows -> rows.map { it.toModel() } }
+        dao.observeAll(favoritesOnly, sort == SortOrder.NEWEST, category?.id ?: 0).paced().map { rows -> rows.map { it.toModel() } }
             .distinctUntilChanged()
 
     override fun observeRecent(limit: Int): Flow<List<Screenshot>> =
-        dao.observeRecent(limit).map { rows -> rows.map { it.toModel() } }.distinctUntilChanged()
+        dao.observeRecent(limit).paced().map { rows -> rows.map { it.toModel() } }.distinctUntilChanged()
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeByIds(ids: Flow<List<Long>>): Flow<List<Screenshot>> = ids.distinctUntilChanged().flatMapLatest { wanted ->
         if (wanted.isEmpty()) return@flatMapLatest flowOf(emptyList())
-        dao.observeByIds(wanted).map { rows ->
+        dao.observeByIds(wanted).paced().map { rows ->
             val found = rows.associateBy { it.id }
             wanted.mapNotNull { found[it]?.toModel() }
         }
@@ -249,7 +258,7 @@ class DefaultScreenshotRepository @Inject constructor(
     }
 
     override fun observeOcrProgress(): Flow<OcrProgress> =
-        dao.observeOcrCounts().map { OcrProgress(it.total, it.completed, it.failed) }.distinctUntilChanged()
+        dao.observeOcrCounts().paced().map { OcrProgress(it.total, it.completed, it.failed) }.distinctUntilChanged()
 
     override suspend fun retryOcr(id: Long) {
         dao.retry(id)
@@ -443,7 +452,7 @@ class DefaultScreenshotRepository @Inject constructor(
         )
     }
 
-    override fun observeCategoryCounts(): Flow<Map<CatalogCategory, Int>> = dao.observeCategoryCounts()
+    override fun observeCategoryCounts(): Flow<Map<CatalogCategory, Int>> = dao.observeCategoryCounts().paced()
         .map { rows -> rows.mapNotNull { row -> CatalogCategory.fromId(row.categoryId)?.let { it to row.count } }.toMap() }
         .distinctUntilChanged()
 

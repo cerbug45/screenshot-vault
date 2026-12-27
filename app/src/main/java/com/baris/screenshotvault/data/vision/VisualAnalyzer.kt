@@ -21,9 +21,13 @@ interface VisualAnalyzer {
     /**
      * Most confident first; empty if nothing is recognised. [bitmap] must already be upright, as the tiles of
      * ImageStore.forEachTile are. It is neither copied nor recycled here and must stay alive until this returns.
+     * May run for several images at once.
      */
     suspend fun analyze(bitmap: Bitmap): List<VisualLabel>
 
     /** Frees the model. Not to be called while [analyze] runs. */
     fun release()
+
+    /** More images are expected shortly: the model stays for a while and is freed if none come. */
+    fun rest() = release()
 }

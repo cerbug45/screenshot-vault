@@ -268,7 +268,6 @@
     <string name="tag_visual_landscape">Landschaft</string>
     <string name="tag_visual_plant">Pflanze</string>
     <string name="tag_visual_document">Papier oder Beleg</string>
-    <string name="visual_title">Bildanalyse</string>
     <string name="visual_switch">Bildinhalte auf diesem Gerät erkennen</string>
     <string name="visual_progress">Analysiert: %1$d von %2$d. Fehlgeschlagen: %3$d</string>
     <string name="tag_visual_receipt">Kassenbon</string>
@@ -701,4 +700,26 @@
     <string name="finance_spent_year">Dieses Jahr ausgegeben</string>
     <string name="intro_order_title">Ordnet sich von selbst</string>
     <string name="intro_order_text">Aus Belegen werden Ausgaben, aus Tickets Reisen. Kopien werden gefunden, und über Erinnerungen an Rechnungen und Garantien entscheiden Sie.</string>
+    <string name="analysis_title">Analyse</string>
+    <string name="analysis_reading">Texte werden gelesen</string>
+    <string name="analysis_looking">Bilder werden erkannt</string>
+    <string name="analysis_paused">Analyse ist angehalten</string>
+    <string name="analysis_pause">Anhalten</string>
+    <string name="analysis_resume">Fortsetzen</string>
+    <string name="analysis_background">Im Hintergrund fortsetzen</string>
+    <string name="analysis_background_text">Arbeitet auch bei geschlossener App bis zum Ende. Eine Benachrichtigung zeigt den Stand und lässt sich zum Anhalten nutzen.</string>
+    <string name="pace_title">Tempo und Akku</string>
+    <string name="pace_saving">Nur beim Laden</string>
+    <string name="pace_saving_text">Ein Bild nach dem anderen</string>
+    <string name="pace_balanced">Ausgewogen</string>
+    <string name="pace_balanced_text">Mehrere zugleich, wenn das Gerät es verträgt</string>
+    <string name="pace_fast">Schnell</string>
+    <string name="pace_fast_text">Nutzt mehr Kerne und mehr Akku; wird langsamer, wenn das Gerät warm wird</string>
+    <string name="scripts_title">Zu lesende Schriften</string>
+    <string name="scripts_text">Jede Schrift verlängert das Lesen eines Bildes. Eine Änderung gilt nur für Bilder, die noch nicht gelesen sind.</string>
+    <string name="script_latin">Lateinisch</string>
+    <string name="script_chinese">Chinesisch</string>
+    <string name="script_japanese">Japanisch</string>
+    <string name="script_korean">Koreanisch</string>
+    <string name="script_devanagari">Devanagari</string>
 </resources>
