@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.feature.finance
 
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,7 +54,6 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
-import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -107,8 +107,9 @@ fun FinanceRoute(onBack: () -> Unit, onOpen: (Long) -> Unit, viewModel: FinanceV
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton({ viewModel.move(-1) }) { Icon(painterResource(R.drawable.ic_backward), stringResource(R.string.finance_earlier)) }
+            val locale = LocalConfiguration.current.locales[0]
             Text(
-                if (current.wholeYear) "${current.month.year}" else current.month.format(DateTimeFormatter.ofPattern("LLLL yyyy")).replaceFirstChar { it.titlecase(Locale.getDefault()) },
+                if (current.wholeYear) "${current.month.year}" else current.month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)).replaceFirstChar { it.titlecase(locale) },
                 Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
             )
             IconButton({ viewModel.move(1) }) { Icon(painterResource(R.drawable.ic_chevron), stringResource(R.string.finance_later)) }
@@ -142,11 +143,12 @@ private fun Total(report: CurrencyReport) {
                 }
             }
             if (report.byMonth.isNotEmpty()) {
+                val locale = LocalConfiguration.current.locales[0]
                 val most = report.byMonth.max().coerceAtLeast(1)
                 Text(stringResource(R.string.finance_by_month), style = MaterialTheme.typography.titleSmall)
                 ColumnChart(
                     report.byMonth.mapIndexed { index, amount ->
-                        Bar(java.time.Month.of(index + 1).getDisplayName(TextStyle.NARROW_STANDALONE, Locale.getDefault()), shownMoney(amount, report.currency), amount.toFloat() / most)
+                        Bar(java.time.Month.of(index + 1).getDisplayName(TextStyle.NARROW_STANDALONE, locale), shownMoney(amount, report.currency), amount.toFloat() / most)
                     },
                 )
             }
