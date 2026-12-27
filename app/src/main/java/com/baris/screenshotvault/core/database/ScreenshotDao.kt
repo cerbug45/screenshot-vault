@@ -86,9 +86,11 @@ interface ScreenshotDao {
         val row = findById(id) ?: return false
         if (row.ocrStatus != "COMPLETED" || row.extractedText != text) return false
         val visual = visualResult(id)
+        // Looking at the picture may have shown more than its name does: a screenshot stays one.
+        val format = if (row.contentFormat == ContentFormat.UNKNOWN) result.format else row.contentFormat
         val fused = AnalysisFusion.fuse(
             FusedCategory(result.categoryId, result.subcategoryId, result.confidence),
-            visual?.subcategoryId, visual?.confidence, result.format,
+            visual?.subcategoryId, visual?.confidence, format,
         )
         writeAutomaticResult(id, fused.categoryId, fused.subcategoryId, fused.confidence)
         fillContentFormat(id, result.format)

@@ -5,8 +5,10 @@ import com.baris.screenshotvault.domain.model.ContentFormat
 
 /** How an image was made, from evidence only; without it the format is [ContentFormat.UNKNOWN]. */
 object FormatDetector {
-    private val screenshotNames =
-        listOf("screenshot", "ekrangoruntusu", "bildschirmfoto", "capturadepantalla", "capturedecran")
+    private val screenshotNames = listOf(
+        "screenshot", "ekrangoruntusu", "ekranresmi", "ekranalintisi", "bildschirmfoto", "capturadepantalla",
+        "capturedecran", "capturadetela", "capturadeecra", "tangkapanlayar", "cuplikanlayar",
+    )
     private val scanNames = setOf("scan", "tarama", "camscanner", "adobescan")
 
     /**

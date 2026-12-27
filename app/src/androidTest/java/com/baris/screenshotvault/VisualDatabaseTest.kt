@@ -7,6 +7,7 @@ import androidx.sqlite.execSQL
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.baris.screenshotvault.core.category.VisualMapper
+import com.baris.screenshotvault.core.database.AnalysisResult
 import com.baris.screenshotvault.core.database.BuiltInCategories
 import com.baris.screenshotvault.core.database.MIGRATION_5_6
 import com.baris.screenshotvault.core.database.ScreenshotEntity
@@ -112,11 +113,15 @@ class VisualDatabaseTest {
     @Test
     fun aPictureOfAScreenIsNotFiledByWhatItShows() = runBlocking {
         // The system's photo picker passes on a number instead of the name, so only the picture can tell.
-        val id = add(picture("visual-l.png"))
+        val id = add(picture("visual-l.png"), status = "COMPLETED")
         answer = { listOf(visualLabel("Screenshot", 0.93f, 121), visualLabel("Cat", 0.95f, 118)) }
         processor.run(10)
         assertEquals(ContentFormat.SCREENSHOT, dao.findById(id)!!.contentFormat)
         assertTrue(isLookedAt(id))
+
+        // Its text is analysed later, by the name alone. That must not turn it into a photo of a cat.
+        assertTrue(dao.applyAnalysis(id, "", AnalysisResult(null, null, null, ContentFormat.UNKNOWN, emptyList(), 1)))
+        assertEquals(ContentFormat.SCREENSHOT, dao.findById(id)!!.contentFormat)
         assertNull(dao.findById(id)!!.categoryId)
     }
 

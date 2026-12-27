@@ -72,9 +72,13 @@ class CategoryClassifierTest {
     }
 
     @Test
-    fun aScreenshotWithoutAUsefulNameIsRecognisedByItsLook() {
+    fun screenshotsAreRecognisedByNameOrByLook() {
         fun format(name: String, exif: Boolean = false, screen: Boolean = false) =
             FormatDetector.detect(name, "image/png", exif, screen)
+        listOf(
+            "Ekran Resmi 2026-12-26.png", "Ekran Alıntısı.PNG", "Captura de tela 1.png", "Captura de ecrã 1.png",
+            "Capture d’écran 1.png", "Tangkapan layar 1.png",
+        ).forEach { assertEquals(it, ContentFormat.SCREENSHOT, format(it)) }
         // The photo picker passes on a number instead of the name, so only the picture can tell.
         assertEquals(ContentFormat.UNKNOWN, format("1000012345.png"))
         assertEquals(ContentFormat.SCREENSHOT, format("1000012345.png", screen = true))
