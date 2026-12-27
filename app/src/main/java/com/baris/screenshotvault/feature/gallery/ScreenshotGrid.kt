@@ -1,10 +1,13 @@
 package com.baris.screenshotvault.feature.gallery
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -53,6 +56,7 @@ fun ScreenshotGrid(
     modifier: Modifier = Modifier,
     gridState: LazyGridState = rememberLazyGridState(),
     bottomSpace: Dp = 24.dp,
+    selection: Selection? = null,
     onEndReached: () -> Unit = {},
 ) {
     LazyVerticalGrid(
@@ -65,21 +69,42 @@ fun ScreenshotGrid(
     ) {
         items(items, key = { it.id }) { item ->
             if (item.id == items.last().id) LaunchedEffect(items.size) { onEndReached() }
-            ScreenshotThumbnail(item, onOpen, Modifier.testTag(TAG_CELL).aspectRatio(3f / 4f))
+            val cell = Modifier.testTag(TAG_CELL).aspectRatio(3f / 4f)
+            if (selection == null) {
+                ScreenshotThumbnail(item, onOpen, cell)
+            } else {
+                ScreenshotThumbnail(
+                    item, if (selection.active) selection::toggle else onOpen, cell, item.id in selection.ids, selection::toggle,
+                )
+            }
         }
     }
 }
 
-/** One screenshot in a grid or a row. Its file name is read out but not shown, as it says little about the image. */
+/**
+ * One screenshot in a grid or a row. Its file name is read out but not shown, as it says little about the image. With
+ * [onHold] it can be marked.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ScreenshotThumbnail(item: Screenshot, onOpen: (Long) -> Unit, modifier: Modifier = Modifier) {
+fun ScreenshotThumbnail(
+    item: Screenshot,
+    onOpen: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    onHold: ((Long) -> Unit)? = null,
+) {
     val shape = MaterialTheme.shapes.small
     Box(
         modifier.clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             // Most screenshots are white, or black, at the edges: without a line they would melt into the screen.
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-            .clickable { onOpen(item.id) },
+            .combinedClickable(
+                onLongClickLabel = if (onHold == null) null else stringResource(R.string.image_selected),
+                onLongClick = onHold?.let { { it(item.id) } },
+            ) { onOpen(item.id) }
+            .semantics { if (onHold != null) this.selected = selected },
     ) {
         var failed by remember(item.uri) { mutableStateOf(false) }
         // Coil decodes at the cell's size, never at the original resolution.
@@ -99,6 +124,16 @@ fun ScreenshotThumbnail(item: Screenshot, onOpen: (Long) -> Unit, modifier: Modi
                 contentDescription = stringResource(R.string.image_unavailable_short),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.Center),
+            )
+        }
+        if (selected) {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)))
+            Icon(
+                painterResource(R.drawable.ic_selected),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)
+                    .background(MaterialTheme.colorScheme.surface, CircleShape).size(24.dp),
             )
         }
         if (item.isFavorite) {
@@ -124,6 +159,8 @@ fun GridStateContent(
     @DrawableRes emptyIcon: Int = R.drawable.ic_gallery,
     gridState: LazyGridState = rememberLazyGridState(),
     bottomSpace: Dp = 24.dp,
+    selection: Selection? = null,
+    onEndReached: () -> Unit = {},
 ) {
     when (state) {
         GridState.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
@@ -133,7 +170,7 @@ fun GridStateContent(
         is GridState.Content -> if (state.items.isEmpty()) {
             EmptyState(emptyIcon, stringResource(emptyMessage))
         } else {
-            ScreenshotGrid(state.items, onOpen, gridState = gridState, bottomSpace = bottomSpace)
+            ScreenshotGrid(state.items, onOpen, gridState = gridState, bottomSpace = bottomSpace, selection = selection, onEndReached = onEndReached)
         }
     }
 }

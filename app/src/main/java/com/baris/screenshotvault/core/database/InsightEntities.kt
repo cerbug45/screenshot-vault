@@ -88,7 +88,7 @@ data class SensitiveFindingEntity(
 )
 
 /**
- * An album that fills itself: [rules] is the JSON of an AlbumRules.
+ * An album that fills itself: [rules] is what an AlbumRules has written.
  */
 @Entity(tableName = "smart_album")
 data class SmartAlbumEntity(

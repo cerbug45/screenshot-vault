@@ -1,5 +1,11 @@
 package com.baris.screenshotvault.core.designsystem
 
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -171,6 +177,18 @@ fun EmptyState(
                 textAlign = TextAlign.Center,
             )
             content()
+        }
+    }
+}
+
+/** The dots at the end of a header, for what is done rarely. */
+@Composable
+fun MoreMenu(vararg entries: Pair<String, () -> Unit>) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.more)) }
+        DropdownMenu(open, onDismissRequest = { open = false }) {
+            entries.forEach { (name, action) -> DropdownMenuItem(text = { Text(name) }, onClick = { open = false; action() }) }
         }
     }
 }

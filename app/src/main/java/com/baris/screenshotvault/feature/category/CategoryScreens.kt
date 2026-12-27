@@ -352,3 +352,10 @@ private fun <T> ChoiceDialog(
         },
     )
 }
+
+/** Lets the user file one image or several under a category. */
+@Composable
+fun CategoryPicker(selected: CatalogCategory?, onDismiss: () -> Unit, onSelect: (CatalogCategory) -> Unit) = ChoiceDialog(
+    title = R.string.category_change, options = CatalogCategory.sorted, selected = selected, label = { it.label },
+    onSelect = onSelect, onDismiss = onDismiss,
+)

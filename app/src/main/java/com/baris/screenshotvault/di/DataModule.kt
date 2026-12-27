@@ -19,6 +19,7 @@ import com.baris.screenshotvault.core.database.MIGRATION_5_6
 import com.baris.screenshotvault.core.database.MIGRATION_6_7
 import com.baris.screenshotvault.core.database.ImportDao
 import com.baris.screenshotvault.core.database.InsightDao
+import com.baris.screenshotvault.core.database.OrganizerDao
 import com.baris.screenshotvault.core.database.ScreenshotDao
 import com.baris.screenshotvault.core.database.VaultDatabase
 import com.baris.screenshotvault.core.text.SearchNames
@@ -75,6 +76,9 @@ object DatabaseModule {
 
     @Provides
     fun provideInsightDao(database: VaultDatabase): InsightDao = database.insightDao()
+
+    @Provides
+    fun provideOrganizerDao(database: VaultDatabase): OrganizerDao = database.organizerDao()
 }
 
 @Module

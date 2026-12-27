@@ -44,13 +44,14 @@ fun GalleryRoute(onOpen: (Long) -> Unit, viewModel: GalleryViewModel = hiltViewM
     val importState by viewModel.importState.collectAsStateWithLifecycle()
     val pick = rememberImagePicker(viewModel::import)
     val gridState = rememberLazyGridState()
+    val selection = rememberSelection()
     StartAtTopWhenChanged(gridState, grid, options)
     // The button steps back to its icon once the user is looking through the images.
     val atTop by remember { derivedStateOf { gridState.firstVisibleItemIndex == 0 } }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            ScreenHeader(stringResource(R.string.nav_gallery)) {
+            if (selection.active) SelectionHeader(selection) else ScreenHeader(stringResource(R.string.nav_gallery)) {
                 TextButton(onClick = viewModel::toggleSort) {
                     Icon(painterResource(R.drawable.ic_sort), contentDescription = null, Modifier.size(18.dp))
                     Text(
@@ -81,9 +82,11 @@ fun GalleryRoute(onOpen: (Long) -> Unit, viewModel: GalleryViewModel = hiltViewM
                 gridState = gridState,
                 // Leaves room for the button below, so that it never hides the last images.
                 bottomSpace = 96.dp,
+                selection = selection,
             )
         }
-        ExtendedFloatingActionButton(
+        SelectionBar(selection, Modifier.align(Alignment.BottomCenter))
+        if (!selection.active) ExtendedFloatingActionButton(
             onClick = pick,
             expanded = atTop,
             icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.import_images)) },

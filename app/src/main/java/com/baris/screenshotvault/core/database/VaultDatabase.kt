@@ -22,6 +22,7 @@ abstract class VaultDatabase : RoomDatabase() {
     abstract fun screenshotDao(): ScreenshotDao
     abstract fun importDao(): ImportDao
     abstract fun insightDao(): InsightDao
+    abstract fun organizerDao(): OrganizerDao
 }
 
 /** v1 -> v2: records who owns each file and indexes the gallery's sort column. Only adds; no data is touched. */

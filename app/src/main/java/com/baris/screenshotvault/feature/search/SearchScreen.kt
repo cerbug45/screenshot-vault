@@ -1,5 +1,10 @@
 package com.baris.screenshotvault.feature.search
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.baris.screenshotvault.feature.smart.AlbumRules
+import com.baris.screenshotvault.feature.smart.SaveAsAlbum
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,6 +81,7 @@ fun SearchRoute(
     val choices by viewModel.choices.collectAsStateWithLifecycle()
     val recent by viewModel.recent.collectAsStateWithLifecycle()
     val asGrid by viewModel.asGrid.collectAsStateWithLifecycle()
+    var saving by rememberSaveable { mutableStateOf(false) }
     val listen = rememberVoiceInput(viewModel::setQuery)
     val open: (Long) -> Unit = {
         viewModel.remember()
@@ -114,7 +120,14 @@ fun SearchRoute(
             }
             SearchState.NoResults -> EmptyState(R.drawable.ic_search, stringResource(R.string.search_no_results))
             is SearchState.Results -> {
-                ResultsHeader(current, asGrid, viewModel::showAsGrid)
+                ResultsHeader(current, asGrid, viewModel::showAsGrid) { saving = true }
+                if (saving) {
+                    SaveAsAlbum(
+                        query,
+                        AlbumRules(current.corrected ?: query, choices.category, choices.format, period = choices.period, favoritesOnly = choices.favoritesOnly),
+                        onDismiss = { saving = false },
+                    )
+                }
                 if (asGrid) {
                     ScreenshotGrid(current.items, open, onEndReached = viewModel::loadMore)
                 } else {

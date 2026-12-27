@@ -134,7 +134,7 @@ class SearchViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private fun SearchChoices.toFilters() =
-        SearchFilters(category, format, favoritesOnly, period?.of?.invoke(LocalDate.now()), sort)
+        SearchFilters(category, format, favoritesOnly, period?.of?.invoke(LocalDate.now()), sort = sort)
 
     private fun results(text: String, filters: SearchFilters): Flow<SearchState> = flow {
         emit(SearchState.Loading)

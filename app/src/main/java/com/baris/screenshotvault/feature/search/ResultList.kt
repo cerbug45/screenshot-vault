@@ -35,7 +35,7 @@ import com.baris.screenshotvault.feature.gallery.ScreenshotThumbnail
 import com.baris.screenshotvault.feature.gallery.TAG_CELL
 
 @Composable
-internal fun ResultsHeader(results: SearchState.Results, asGrid: Boolean, onGrid: (Boolean) -> Unit) {
+internal fun ResultsHeader(results: SearchState.Results, asGrid: Boolean, onGrid: (Boolean) -> Unit, onSave: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = ScreenEdge, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         val count = pluralStringResource(R.plurals.search_count, results.total, results.total)
         Text(
@@ -44,6 +44,7 @@ internal fun ResultsHeader(results: SearchState.Results, asGrid: Boolean, onGrid
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
+        IconButton(onClick = onSave) { Icon(painterResource(R.drawable.ic_smart), stringResource(R.string.smart_save_search)) }
         IconButton(onClick = { onGrid(!asGrid) }) {
             Icon(
                 painterResource(if (asGrid) R.drawable.ic_list else R.drawable.ic_grid),

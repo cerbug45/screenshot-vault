@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.feature.detail
 
+import com.baris.screenshotvault.feature.relation.RelatedSection
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -70,7 +71,12 @@ import java.text.DateFormat
 import java.util.Date
 
 @Composable
-fun DetailRoute(onBack: () -> Unit, viewModel: DetailViewModel = hiltViewModel()) {
+fun DetailRoute(
+    onBack: () -> Unit,
+    onOpen: (Long) -> Unit,
+    onRelations: (Long) -> Unit,
+    viewModel: DetailViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val deleted by viewModel.deleted.collectAsStateWithLifecycle()
     val failed by viewModel.actionFailed.collectAsStateWithLifecycle()
@@ -105,7 +111,10 @@ fun DetailRoute(onBack: () -> Unit, viewModel: DetailViewModel = hiltViewModel()
                         DocumentSection(it, viewModel::saveDocument)
                     }
                 },
-                tags = { TagSection(tags, viewModel::addTag, viewModel::removeTag, viewModel::restoreTag) },
+                tags = {
+                    TagSection(tags, viewModel::addTag, viewModel::removeTag, viewModel::restoreTag)
+                    RelatedSection(onOpen, onAll = { onRelations(item.id) })
+                },
                 onOutdated = viewModel::reportOutdatedSubcategory,
                 onOutdatedDismiss = viewModel::dismissOutdatedSubcategory,
                 modifier = Modifier.weight(1f),

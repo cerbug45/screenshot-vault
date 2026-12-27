@@ -195,7 +195,13 @@ class DefaultScreenshotRepository @Inject constructor(
 
     private fun SearchFilters.apply(images: List<SearchMeta>) = if (!choose) images else images.filter {
         (category == null || it.categoryId == category.id) && (format == null || it.contentFormat == format) &&
-            (!favoritesOnly || it.isFavorite) && (period == null || SmartSearch.dayOf(it) in period)
+            (!favoritesOnly || it.isFavorite) && (period == null || SmartSearch.dayOf(it) in period) &&
+            (document == null || it.docType == document.name) && (tags.isEmpty() || it.hasTags(tags))
+    }
+
+    private fun SearchMeta.hasTags(wanted: Set<String>): Boolean {
+        val here = tagKeys?.split(' ').orEmpty().map(SearchFilters::tagKey) + tagNames?.lines().orEmpty()
+        return wanted.all { it in here }
     }
 
     private fun SearchFilters.sort(images: List<SearchMeta>) = when (sort) {

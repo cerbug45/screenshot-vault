@@ -1,5 +1,10 @@
 package com.baris.screenshotvault.core.navigation
 
+import com.baris.screenshotvault.feature.relation.RelationsRoute
+import com.baris.screenshotvault.feature.smart.SmartAlbumRoute
+import com.baris.screenshotvault.feature.smart.SmartAlbumsRoute
+import com.baris.screenshotvault.feature.tags.TagRoute
+import com.baris.screenshotvault.feature.tags.TagsRoute
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.tween
@@ -52,6 +57,13 @@ private const val FAVORITES_ROUTE = "favorites"
 private const val ALBUMS_ROUTE = "albums"
 private const val REVIEW_ROUTE = "review"
 private const val CATEGORY_ROUTE = "category/{key}"
+private const val TAGS_ROUTE = "tags"
+private const val TAG_ROUTE = "tag/{id}"
+private const val SMART_ROUTE = "smart"
+private const val SMART_ALBUM_ROUTE = "smart/{id}"
+private const val RELATIONS_ROUTE = "relations/{id}"
+
+private val idArgument = listOf(navArgument("id") { type = NavType.LongType })
 
 /** Short, so that moving about feels immediate. */
 private const val FADE_MS = 160
@@ -69,7 +81,7 @@ enum class TopDestination(
     Search("search", R.string.nav_search, R.drawable.ic_search, R.drawable.ic_search),
     Collections(
         "collections", R.string.nav_collections, R.drawable.ic_collections, R.drawable.ic_collections_filled,
-        setOf(FAVORITES_ROUTE, ALBUMS_ROUTE, REVIEW_ROUTE, CATEGORY_ROUTE),
+        setOf(FAVORITES_ROUTE, ALBUMS_ROUTE, REVIEW_ROUTE, CATEGORY_ROUTE, TAGS_ROUTE, TAG_ROUTE, SMART_ROUTE, SMART_ALBUM_ROUTE),
     ),
 }
 
@@ -99,7 +111,7 @@ fun VaultNavHost(prefs: AppPrefs) {
     Scaffold(
         bottomBar = {
             val current = entry?.destination?.route
-            if (current != DETAIL_ROUTE) VaultBar(current) { navController.selectTab(it, current) }
+            if (current != DETAIL_ROUTE && current != RELATIONS_ROUTE) VaultBar(current) { navController.selectTab(it, current) }
         },
     ) { padding ->
         NavHost(
@@ -136,6 +148,8 @@ fun VaultNavHost(prefs: AppPrefs) {
                     onFavorites = { navController.open(FAVORITES_ROUTE) },
                     onAlbums = { navController.open(ALBUMS_ROUTE) },
                     onReview = { navController.open(REVIEW_ROUTE) },
+                    onTags = { navController.open(TAGS_ROUTE) },
+                    onSmart = { navController.open(SMART_ROUTE) },
                     onCategory = { navController.open("category/${it.key}") },
                 )
             }
@@ -157,8 +171,28 @@ fun VaultNavHost(prefs: AppPrefs) {
             composable(CATEGORY_ROUTE, arguments = listOf(navArgument("key") { type = NavType.StringType })) {
                 CategoryRoute(onBack = { navController.popBackStack() }, onOpen = openDetail)
             }
-            composable(DETAIL_ROUTE, arguments = listOf(navArgument("id") { type = NavType.LongType })) {
-                DetailRoute(onBack = { navController.popBackStack(DETAIL_ROUTE, inclusive = true) })
+            composable(TAGS_ROUTE) { TagsRoute(onBack = { navController.popBackStack() }, onTag = { navController.open("tag/$it") }) }
+            composable(TAG_ROUTE, arguments = idArgument) { TagRoute(onBack = { navController.popBackStack() }, onOpen = openDetail) }
+            composable(SMART_ROUTE) {
+                SmartAlbumsRoute(onBack = { navController.popBackStack() }, onAlbum = { navController.open("smart/$it") })
+            }
+            composable(SMART_ALBUM_ROUTE, arguments = idArgument) {
+                SmartAlbumRoute(onBack = { navController.popBackStack() }, onOpen = openDetail)
+            }
+            composable(DETAIL_ROUTE, arguments = idArgument) {
+                DetailRoute(
+                    onBack = { navController.popBackStack(DETAIL_ROUTE, inclusive = true) },
+                    // Not "single top": one image leads to another, and back again.
+                    onOpen = { id -> navController.navigate("detail/$id") },
+                    onRelations = { id -> navController.navigate("relations/$id") },
+                )
+            }
+            composable(RELATIONS_ROUTE, arguments = idArgument) {
+                RelationsRoute(
+                    onBack = { navController.popBackStack() },
+                    onOpen = { id -> navController.navigate("detail/$id") },
+                    onCenter = { id -> navController.navigate("relations/$id") },
+                )
             }
         }
     }
