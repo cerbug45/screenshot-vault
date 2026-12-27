@@ -11,6 +11,9 @@ jobs:
     name: Read debug SHA fingerprints
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # Where Gradle looks for the debug keystore; set so that keytool reads the very same file.
+      ANDROID_USER_HOME: /home/runner/.android
     steps:
       - name: Checkout faz-13
         uses: actions/checkout@v4
@@ -23,8 +26,55 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Print signing variant and fingerprints
+      - name: Create the standard debug keystore if there is none
+        shell: bash
         run: |
+          set -euo pipefail
+          keystore="$ANDROID_USER_HOME/debug.keystore"
+          if [ -f "$keystore" ]; then
+            echo "Using the existing debug keystore: $keystore"
+          else
+            mkdir -p "$ANDROID_USER_HOME"
+            # Android's published debug alias and password; they are not secrets.
+            keytool -genkeypair -keystore "$keystore" -storetype PKCS12 \
+              -alias androiddebugkey -storepass android -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+            echo "Created a NEW debug keystore for this run only: its fingerprints differ on every run."
+          fi
+
+      - name: Gradle signing report (full output)
+        shell: bash
+        run: |
+          set -euo pipefail
           chmod +x ./gradlew
-          ./gradlew :app:signingReport --no-daemon --console=plain |
-            grep -E 'Variant:|SHA1:|SHA-256:'
+          ./gradlew :app:signingReport --no-daemon --console=plain 2>&1 | tee "$RUNNER_TEMP/signing-report.txt"
+
+      - name: Debug keystore fingerprints (keytool)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # keytool writes its errors to standard output, so they are shown before failing.
+          if ! details=$(keytool -J-Duser.language=en -list -v -keystore "$ANDROID_USER_HOME/debug.keystore" \
+              -alias androiddebugkey -storepass android 2>&1); then
+            printf '%s\n' "$details"
+            exit 1
+          fi
+          # Only the fingerprints of the public certificate are printed.
+          sha1=$(printf '%s\n' "$details" | sed -nE 's/^[[:space:]]*SHA-?1: *//p')
+          sha256=$(printf '%s\n' "$details" | sed -nE 's/^[[:space:]]*SHA-?256: *//p')
+          if [ -z "$sha1" ] || [ -z "$sha256" ]; then
+            echo "::error::keytool printed no SHA-1 or SHA-256 fingerprint"
+            exit 1
+          fi
+          echo "Variant: debug"
+          echo "SHA1: $sha1"
+          echo "SHA-256: $sha256"
+
+          # Gradle succeeds even when it cannot read a keystore, so its report is checked here.
+          debug=$(awk '/^Variant: /{on = ($2 == "debug")} on' "$RUNNER_TEMP/signing-report.txt")
+          if ! grep -qF "SHA1: $sha1" <<<"$debug" || ! grep -qF "SHA-256: $sha256" <<<"$debug"; then
+            echo "::error::The Gradle report for the debug variant does not show these fingerprints"
+            exit 1
+          fi
+          echo "Gradle and keytool agree."
