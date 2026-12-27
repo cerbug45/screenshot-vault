@@ -10,8 +10,9 @@ Durum: Faz 1–3C tamamlandı. Faz 4'ün bir bölümü (kategori düzeltmesi, ay
 - Cihazda OCR ve görüntülerin içindeki yazıda arama.
 - Cihazda görsel analiz (yemek, kedi, manzara gibi); ayarlardan kapatılabilir. Ekrandaki kategori ve etiket adlarıyla da arama yapılabilir.
 - On dört kategori ve alt kategorileri, etiketler, elle kategori değiştirme, kategori ekranları.
+- Dört sekme: Ana sayfa (arama, son eklenenler, en dolu kategoriler), Galeri, Ara ve Koleksiyonlar (favoriler, klasörler, kategoriler).
 - Ayarlar: tema (sistem/açık/koyu), gizlilik bilgisi, sürüm, tanıtımı yeniden gösterme.
-- İlk açılışta atlanabilir üç sayfalık tanıtım.
+- İlk açılışta kaydırılarak geçilen ve atlanabilen üç sayfalık tanıtım.
 - ZIP ile yedekleme ve geri yükleme (aşağıda ayrıntılı).
 - İsteğe bağlı uygulama kilidi (biyometri veya cihazın ekran kilidi; varsayılan kapalı). Açıkken ekran görüntüsü ve son uygulamalar önizlemesi engellenir. Bu bir arayüz kilididir, veriyi şifrelemez (**derlenmedi, test edilmedi**).
 - Yedi dilde arayüz (EN, TR, ES, PT, DE, FR, ID; sistem dilini izler). ES, PT, DE, FR ve ID çevirileri ana dili konuşan biri tarafından kontrol edilmedi.
@@ -33,10 +34,19 @@ Tek modül (`app`), Kotlin ve Jetpack Compose, ViewModel + repository, Hilt ile 
 | `core/` | veritabanı, gezinme, tema, ayarlar, metin normalleştirme, sınıflandırıcı |
 | `data/` | görüntü saklama, içe aktarma, OCR kuyruğu, görsel analiz, kategorileme, repository uygulamaları |
 | `domain/` | modeller ve repository arayüzleri |
-| `feature/` | home, gallery, detail, search, favorites, category, settings, onboarding |
+| `feature/` | home, gallery, detail, search, collections, favorites, category, albums, settings, lock, onboarding |
 | `di/` | Hilt modülleri |
 
 Kullanılan başlıca teknolojiler: Room 3 (FTS5), ML Kit metin tanıma ve görsel etiketleme (APK içinde), WorkManager, Coil, Navigation Compose, Material 3.
+
+## Tasarım
+
+- Renk, yazı ve köşe ölçüleri `core/designsystem/Theme.kt` içindedir. Tek vurgu rengi uygulama simgesinin çivit rengidir; geri kalanı nötrdür. `values/themes.xml` ve `values-night/themes.xml` içindeki pencere rengi temanın arka planıyla aynı olmalıdır.
+- Ortak parçalar `Components.kt` içindedir (`ScreenHeader`, `SectionTitle`, `Group`, `GroupRow`, `ChoiceChip`, `EmptyState`). Yeni ekranlar bunlardan kurulur; kenar boşluğu `ScreenEdge` değeridir.
+- Bir sekmenin içinden açılan ekranlar `TopDestination.children` listesine yazılır; böylece alt çubukta sekme seçili kalır ve sekmeye dokunmak ilk ekrana döner.
+- Ayrıntı ekranında yapılabilecek işler (favori, metni kopyala, sil) alt çubuktadır.
+- Tanıtım çizimleri tema renkleriyle kodda çizilir (`Pictures.kt`); yere göre küçülür, yatay ekranda gösterilmez.
+- Simgeler Google'ın Material Symbols (Rounded) ailesindendir, Apache 2.0 lisanslıdır.
 
 ## Görüntü saklama stratejisi
 
