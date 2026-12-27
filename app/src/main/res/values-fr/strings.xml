@@ -276,7 +276,6 @@
     <string name="tag_visual_plant">Plante</string>
     <string name="tag_visual_document">Papier ou reçu</string>
     <string name="visual_switch">Reconnaître le contenu des images sur cet appareil</string>
-    <string name="visual_progress">Analysées : %1$d sur %2$d. Échecs : %3$d</string>
     <string name="tag_visual_receipt">Ticket de caisse</string>
     <string name="tag_visual_identity">Passeport</string>
     <string name="tag_visual_product">Produit</string>
@@ -729,4 +728,10 @@
     <string name="script_japanese">Japonaise</string>
     <string name="script_korean">Coréenne</string>
     <string name="script_devanagari">Devanagari</string>
+    <string name="analysis_counts">Terminées : %1$d / %2$d · En attente : %3$d · Échecs : %4$d</string>
+    <string name="select_all">Tout sélectionner</string>
+    <string name="select_none">Tout désélectionner</string>
+    <string name="select_all_but_best">Tout sauf les meilleures</string>
+    <string name="zoom_close">Fermer</string>
+    <string name="statistics_after_text">La reconnaissance et la comparaison des images commencent une fois tout le texte lu.</string>
 </resources>

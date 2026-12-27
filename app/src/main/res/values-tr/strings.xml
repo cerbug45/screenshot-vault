@@ -268,7 +268,6 @@
     <string name="tag_visual_plant">Bitki</string>
     <string name="tag_visual_document">Kâğıt veya fiş</string>
     <string name="visual_switch">Görsellerde ne olduğunu bu cihazda tanı</string>
-    <string name="visual_progress">Analiz edilen: %1$d / %2$d. Başarısız: %3$d</string>
     <string name="tag_visual_receipt">Fiş</string>
     <string name="tag_visual_identity">Pasaport</string>
     <string name="tag_visual_product">Ürün</string>
@@ -721,4 +720,10 @@
     <string name="script_japanese">Japonca</string>
     <string name="script_korean">Korece</string>
     <string name="script_devanagari">Devanagari</string>
+    <string name="analysis_counts">Tamamlanan: %1$d / %2$d · Bekleyen: %3$d · Başarısız: %4$d</string>
+    <string name="select_all">Tümünü seç</string>
+    <string name="select_none">Seçimi kaldır</string>
+    <string name="select_all_but_best">En iyiler hariç seç</string>
+    <string name="zoom_close">Kapat</string>
+    <string name="statistics_after_text">Görsel tanıma ve karşılaştırma, metin okuma bitince başlar.</string>
 </resources>

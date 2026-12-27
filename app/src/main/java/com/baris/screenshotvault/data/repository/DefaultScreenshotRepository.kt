@@ -105,7 +105,8 @@ class DefaultScreenshotRepository @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeByIds(ids: Flow<List<Long>>): Flow<List<Screenshot>> = ids.distinctUntilChanged().flatMapLatest { wanted ->
         if (wanted.isEmpty()) return@flatMapLatest flowOf(emptyList())
-        dao.observeByIds(wanted).paced().map { rows ->
+        // Older versions of SQLite take no more than 999 values in one question.
+        combine(wanted.chunked(900).map(dao::observeByIds)) { parts -> parts.flatMap { it } }.paced().map { rows ->
             val found = rows.associateBy { it.id }
             wanted.mapNotNull { found[it]?.toModel() }
         }

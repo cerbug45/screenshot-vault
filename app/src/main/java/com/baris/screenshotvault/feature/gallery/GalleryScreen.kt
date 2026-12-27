@@ -11,14 +11,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -42,12 +40,9 @@ fun GalleryRoute(onOpen: (Long) -> Unit, viewModel: GalleryViewModel = hiltViewM
     val options by viewModel.options.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val importState by viewModel.importState.collectAsStateWithLifecycle()
-    val pick = rememberImagePicker(viewModel::import)
     val gridState = rememberLazyGridState()
     val selection = rememberSelection()
     StartAtTopWhenChanged(gridState, grid, options)
-    // The button steps back to its icon once the user is looking through the images.
-    val atTop by remember { derivedStateOf { gridState.firstVisibleItemIndex == 0 } }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -80,21 +75,11 @@ fun GalleryRoute(onOpen: (Long) -> Unit, viewModel: GalleryViewModel = hiltViewM
                 onRetry = viewModel::retry,
                 onOpen = onOpen,
                 gridState = gridState,
-                // Leaves room for the button below, so that it never hides the last images.
-                bottomSpace = 96.dp,
+                bottomSpace = if (selection.active) 96.dp else 16.dp,
                 selection = selection,
             )
         }
         SelectionBar(selection, Modifier.align(Alignment.BottomCenter))
-        if (!selection.active) ExtendedFloatingActionButton(
-            onClick = pick,
-            expanded = atTop,
-            icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.import_images)) },
-            text = { Text(stringResource(R.string.import_images)) },
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-        )
     }
 }
 

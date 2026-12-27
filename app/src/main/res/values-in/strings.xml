@@ -262,7 +262,6 @@
     <string name="tag_visual_plant">Tanaman</string>
     <string name="tag_visual_document">Kertas atau struk</string>
     <string name="visual_switch">Kenali isi gambar di perangkat ini</string>
-    <string name="visual_progress">Dianalisis: %1$d dari %2$d. Gagal: %3$d</string>
     <string name="tag_visual_receipt">Struk</string>
     <string name="tag_visual_identity">Paspor</string>
     <string name="tag_visual_product">Produk</string>
@@ -700,4 +699,10 @@
     <string name="script_japanese">Jepang</string>
     <string name="script_korean">Korea</string>
     <string name="script_devanagari">Dewanagari</string>
+    <string name="analysis_counts">Selesai: %1$d / %2$d · Menunggu: %3$d · Gagal: %4$d</string>
+    <string name="select_all">Pilih semua</string>
+    <string name="select_none">Batalkan pilihan</string>
+    <string name="select_all_but_best">Pilih semua kecuali terbaik</string>
+    <string name="zoom_close">Tutup</string>
+    <string name="statistics_after_text">Pengenalan dan perbandingan gambar dimulai setelah semua teks dibaca.</string>
 </resources>

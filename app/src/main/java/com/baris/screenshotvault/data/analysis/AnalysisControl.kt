@@ -31,6 +31,9 @@ class AnalysisControl @Inject constructor(
 
     fun resume() = change { paused = false }
 
+    /** Starts the queue afresh, which also drops any waiting time the system or a hot device has added. */
+    fun restart() = change { }
+
     fun setPace(pace: Pace) = change { this.pace = pace }
 
     fun setInBackground(value: Boolean) = change { inBackground = value }

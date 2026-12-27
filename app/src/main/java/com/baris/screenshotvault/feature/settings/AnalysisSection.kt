@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.feature.settings
 
+import com.baris.screenshotvault.data.ocr.OcrScheduler
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -63,6 +64,7 @@ class AnalysisSettingsViewModel @Inject constructor(
     private val dao: ScreenshotDao,
     private val switch: VisualSwitch,
     private val scheduler: VisualScheduler,
+    private val reader: OcrScheduler,
     val control: AnalysisControl,
 ) : ViewModel() {
     var enabled by mutableStateOf(switch.enabled)
@@ -85,8 +87,10 @@ class AnalysisSettingsViewModel @Inject constructor(
     fun retryFailed() {
         viewModelScope.launch {
             try {
+                dao.retryAllFailed()
                 dao.retryFailedVisual()
-                scheduler.schedule()
+                // Once the texts are done, this asks for the pictures as well.
+                reader.schedule()
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -129,12 +133,12 @@ fun AnalysisSection(viewModel: AnalysisSettingsViewModel = hiltViewModel()) {
     val choices by viewModel.control.choices.collectAsStateWithLifecycle()
     var choosing by rememberSaveable { mutableStateOf(false) }
     Group {
-        val unread = texts?.let { it.total - it.completed - it.failed } ?: 0
-        if (choices.paused || unread > 0) {
-            GroupRow(
-                stringResource(if (choices.paused) R.string.analysis_paused else R.string.analysis_reading), icon = R.drawable.ic_text,
-                text = texts?.let { stringResource(R.string.visual_progress, it.completed, it.total, it.failed) },
-            ) {
+        GroupRow(
+            stringResource(if (choices.paused) R.string.analysis_paused else R.string.statistics_text), icon = R.drawable.ic_text,
+            text = texts?.let { counts(it.completed, it.total, it.failed) },
+        ) {
+            val unread = texts?.let { it.total - it.completed - it.failed } ?: 0
+            if (choices.paused || unread > 0) {
                 TextButton(if (choices.paused) viewModel.control::resume else viewModel.control::pause) {
                     Text(stringResource(if (choices.paused) R.string.analysis_resume else R.string.analysis_pause))
                 }
@@ -144,10 +148,9 @@ fun AnalysisSection(viewModel: AnalysisSettingsViewModel = hiltViewModel()) {
             stringResource(R.string.visual_switch),
             Modifier.toggleable(value = viewModel.enabled, role = Role.Switch, onValueChange = viewModel::set),
             icon = R.drawable.ic_eye,
-            text = pictures?.let { stringResource(R.string.visual_progress, it.done, it.total, it.failed) },
+            text = pictures?.let { counts(it.done, it.total, it.failed) },
         ) { Switch(checked = viewModel.enabled, onCheckedChange = null) }
-        val failed = pictures?.failed ?: 0
-        if (failed > 0 && viewModel.enabled) {
+        if ((texts?.failed ?: 0) > 0 || ((pictures?.failed ?: 0) > 0 && viewModel.enabled)) {
             TextButton(onClick = viewModel::retryFailed, Modifier.padding(horizontal = 8.dp)) {
                 Text(stringResource(R.string.retry))
             }
@@ -161,6 +164,10 @@ fun AnalysisSection(viewModel: AnalysisSettingsViewModel = hiltViewModel()) {
     }
     if (choosing) Scripts(choices.scripts, { choosing = false }) { choosing = false; viewModel.control.setScripts(it) }
 }
+
+@Composable
+private fun counts(done: Int, total: Int, failed: Int): String =
+    stringResource(R.string.analysis_counts, done, total, (total - done - failed).coerceAtLeast(0), failed)
 
 /** Works without the permission too, but then Android does not show the notification that goes with it. */
 @Composable

@@ -251,7 +251,7 @@ class CleanupViewModel @Inject constructor(
 
     private companion object {
         /** More than anyone looks through in one go. */
-        const val MOST = 1000
+        const val MOST = 20_000
     }
 }
 
@@ -276,6 +276,20 @@ fun CleanupRoute(onBack: () -> Unit, onOpen: (Long) -> Unit, onCompare: (List<Lo
     val chosen = current?.images.orEmpty().filter { it.id in selection.ids }
     Column(Modifier.fillMaxSize()) {
         if (selection.active) SelectionHeader(selection) else ScreenHeader(stringResource(viewModel.kind.label), onBack)
+        if (current != null && current.images.isNotEmpty()) {
+            val all = current.images.map { it.id }.toSet()
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp)) {
+                TextButton({ if (selection.ids.containsAll(all)) selection.clear() else selection.selectAll(all) }) {
+                    Text(stringResource(if (selection.ids.containsAll(all)) R.string.select_none else R.string.select_all))
+                }
+                // With copies, keeping the best of each group is the safe way.
+                if (current.groups.isNotEmpty()) {
+                    TextButton({ selection.selectAll(current.groups.flatMap { group -> group.images.drop(1).map { it.id } }) }) {
+                        Text(stringResource(R.string.select_all_but_best))
+                    }
+                }
+            }
+        }
         Box(Modifier.weight(1f)) {
             when {
                 current == null -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }

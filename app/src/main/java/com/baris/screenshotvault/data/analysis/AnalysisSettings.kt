@@ -36,7 +36,7 @@ class PrefsAnalysisSettings @Inject constructor(@ApplicationContext context: Con
         }
 
     override var inBackground: Boolean
-        get() = store.getBoolean("inBackground", false)
+        get() = store.getBoolean("inBackground", true)
         set(value) {
             store.edit().putBoolean("inBackground", value).commit()
         }

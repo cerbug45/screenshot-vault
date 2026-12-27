@@ -1,5 +1,9 @@
 package com.baris.screenshotvault
 
+import com.baris.screenshotvault.data.analysis.wakeAnalysis
+import com.baris.screenshotvault.data.analysis.AnalysisControl
+import kotlinx.coroutines.launch
+import androidx.lifecycle.lifecycleScope
 import android.content.Intent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +41,8 @@ import javax.inject.Inject
 /** A FragmentActivity because BiometricPrompt needs one. */
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
+    @Inject lateinit var analysisControl: AnalysisControl
+
     @Inject lateinit var appLock: AppLock
     @Inject lateinit var vault: Vault
     private lateinit var authenticator: DeviceAuthenticator
@@ -107,6 +113,7 @@ class MainActivity : FragmentActivity() {
         authenticator.refreshDeviceSecurity()
         super.onStart()
         if (!appLock.locked) contentView().visibility = View.VISIBLE
+        lifecycleScope.launch { runCatching { wakeAnalysis(applicationContext, analysisControl) } }
     }
 
     override fun onResume() {

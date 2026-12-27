@@ -1,5 +1,9 @@
 package com.baris.screenshotvault.feature.vault
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Button
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -134,8 +138,9 @@ private fun Found(found: SensitiveFound, onSave: (VaultEntry) -> Unit) {
     GroupRow(name, icon = R.drawable.ic_shield, text = found.value.ifEmpty { null }?.let(SensitiveScanner::masked)) {
         // A document or chat as a whole has no single value; it is moved as an image instead.
         if (found.value.isNotEmpty()) {
-            TextButton({ onSave(VaultEntry(kind = found.kind, title = name, value = found.value, createdAt = System.currentTimeMillis())) }) {
-                Text(stringResource(R.string.vault_save))
+            Button({ onSave(VaultEntry(kind = found.kind, title = name, value = found.value, createdAt = System.currentTimeMillis())) }) {
+                Icon(painterResource(R.drawable.ic_vault), null, Modifier.size(18.dp))
+                Text(stringResource(R.string.vault_save), Modifier.padding(start = 8.dp))
             }
         }
     }

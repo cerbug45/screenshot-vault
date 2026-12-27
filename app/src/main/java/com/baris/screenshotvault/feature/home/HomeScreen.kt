@@ -120,7 +120,7 @@ internal fun HomeScreen(
         when {
             state == null -> Unit // Only for a moment, so nothing is drawn that would then jump.
             state.stats.total == 0 -> Welcome(onImport, actions.onAlbums)
-            else -> Library(state, actions, onImport, glance)
+            else -> Library(state, actions, glance)
         }
     }
 }
@@ -177,7 +177,7 @@ private fun Welcome(onImport: () -> Unit, onAlbums: () -> Unit) {
 }
 
 @Composable
-private fun Library(state: HomeState, actions: HomeActions, onImport: () -> Unit, glance: @Composable () -> Unit) {
+private fun Library(state: HomeState, actions: HomeActions, glance: @Composable () -> Unit) {
     Row(
         Modifier.padding(start = ScreenEdge, top = 8.dp, end = ScreenEdge).height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -193,7 +193,6 @@ private fun Library(state: HomeState, actions: HomeActions, onImport: () -> Unit
         onAction = actions.onGallery,
     )
     LazyRow(contentPadding = PaddingValues(horizontal = ScreenEdge), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        item(key = "import") { ImportTile(onImport) }
         items(state.recent, key = { it.id }) {
             ScreenshotThumbnail(it, actions.onOpen, Modifier.size(THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT))
         }
@@ -215,23 +214,6 @@ private fun Stat(value: Int, label: String, onClick: () -> Unit, modifier: Modif
         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
             Text(NumberFormat.getIntegerInstance().format(value), style = MaterialTheme.typography.headlineSmall)
             Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-/** First in the row, so that adding more is always in the same place. */
-@Composable
-private fun ImportTile(onClick: () -> Unit) {
-    val label = stringResource(R.string.import_images)
-    Surface(
-        onClick = onClick,
-        shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        modifier = Modifier.size(THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT).semantics { contentDescription = label },
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(painterResource(R.drawable.ic_add), contentDescription = null, Modifier.size(28.dp))
         }
     }
 }

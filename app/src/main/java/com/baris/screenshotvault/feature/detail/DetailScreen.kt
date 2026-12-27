@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.feature.detail
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.FlowRow
 import com.baris.screenshotvault.feature.reminder.DocumentDates
 import com.baris.screenshotvault.feature.product.AddProductButton
@@ -99,50 +100,56 @@ fun DetailRoute(
     VaultNotices(onMoved = onBack)
 
     val item = (state as? DetailState.Content)?.screenshot
-    Column(Modifier.fillMaxSize()) {
-        ScreenHeader(item?.displayName.orEmpty(), onBack) {
-            if (item != null) MoreMenu(stringResource(R.string.vault_move) to { moving = true })
-        }
-        when (state) {
-            DetailState.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
-            DetailState.Missing -> EmptyState(R.drawable.ic_broken, stringResource(R.string.detail_missing))
-            is DetailState.Content -> Unit
-        }
-        if (item != null) {
-            Detail(
-                item,
-                onRetryOcr = viewModel::retryOcr,
-                onCategory = viewModel::setCategory,
-                onSubcategory = viewModel::setSubcategory,
-                onRecalculate = viewModel::recalculateCategory,
-                outdated = outdated,
-                summary = {
-                    SummarySection(item, visual)
-                    document?.let {
-                        SectionTitle(stringResource(R.string.doc_title), Modifier.padding(top = 8.dp))
-                        DocumentSection(it, viewModel::saveDocument)
-                        FlowRow {
-                            AddProductButton(it, item.text, onProduct)
-                            DocumentDates(it)
+    var zoomed by rememberSaveable { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            ScreenHeader(item?.displayName.orEmpty(), onBack) {
+                if (item != null) MoreMenu(stringResource(R.string.vault_move) to { moving = true })
+            }
+            when (state) {
+                DetailState.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
+                DetailState.Missing -> EmptyState(R.drawable.ic_broken, stringResource(R.string.detail_missing))
+                is DetailState.Content -> Unit
+            }
+            if (item != null) {
+                Detail(
+                    item,
+                    onRetryOcr = viewModel::retryOcr,
+                    onCategory = viewModel::setCategory,
+                    onSubcategory = viewModel::setSubcategory,
+                    onRecalculate = viewModel::recalculateCategory,
+                    outdated = outdated,
+                    summary = {
+                        SensitiveSection(item, document?.documentType ?: DocumentType.NONE, moving, { moving = false })
+                        SummarySection(item, visual)
+                        document?.let {
+                            SectionTitle(stringResource(R.string.doc_title), Modifier.padding(top = 8.dp))
+                            DocumentSection(it, viewModel::saveDocument)
+                            FlowRow {
+                                AddProductButton(it, item.text, onProduct)
+                                DocumentDates(it)
+                            }
                         }
-                    }
-                    SensitiveSection(item, document?.documentType ?: DocumentType.NONE, moving, { moving = false })
-                },
-                tags = {
-                    TagSection(tags, viewModel::addTag, viewModel::removeTag, viewModel::restoreTag)
-                    RelatedSection(onOpen, onAll = { onRelations(item.id) })
-                },
-                onOutdated = viewModel::reportOutdatedSubcategory,
-                onOutdatedDismiss = viewModel::dismissOutdatedSubcategory,
-                modifier = Modifier.weight(1f),
-            )
-            DetailBar(
-                item,
-                failed = failed,
-                onFavorite = { viewModel.setFavorite(!item.isFavorite) },
-                onDelete = { confirmDelete = true },
-            )
+                    },
+                    tags = {
+                        TagSection(tags, viewModel::addTag, viewModel::removeTag, viewModel::restoreTag)
+                        RelatedSection(onOpen, onAll = { onRelations(item.id) })
+                    },
+                    onZoom = { zoomed = true },
+                    onOutdated = viewModel::reportOutdatedSubcategory,
+                    onOutdatedDismiss = viewModel::dismissOutdatedSubcategory,
+                    modifier = Modifier.weight(1f),
+                )
+                DetailBar(
+                    item,
+                    failed = failed,
+                    onFavorite = { viewModel.setFavorite(!item.isFavorite) },
+                    onDelete = { confirmDelete = true },
+                )
+            }
         }
+
+        if (zoomed && item != null) ZoomViewer(item) { zoomed = false }
     }
 
     if (confirmDelete) {
@@ -173,6 +180,7 @@ internal fun Detail(
     onOutdated: () -> Unit,
     onOutdatedDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    onZoom: () -> Unit = {},
     summary: @Composable () -> Unit,
     tags: @Composable () -> Unit,
 ) {
@@ -182,7 +190,7 @@ internal fun Detail(
             .padding(start = ScreenEdge, end = ScreenEdge, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Picture(item)
+        Picture(item, onZoom)
         SectionTitle(stringResource(R.string.summary_title), Modifier.padding(top = 8.dp))
         summary()
         SectionTitle(stringResource(R.string.category_title), Modifier.padding(top = 8.dp))
@@ -208,12 +216,13 @@ private val PICTURE_HEIGHT = 432.dp
 
 /** As large as its shape allows, up to a height that still shows there is more below. */
 @Composable
-private fun Picture(item: Screenshot) {
+private fun Picture(item: Screenshot, onClick: () -> Unit) {
     var unavailable by remember(item.uri) { mutableStateOf(false) }
     val ratio = if (item.width > 0 && item.height > 0) item.width.toFloat() / item.height else 0.75f
     BoxWithConstraints(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow),
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .clickable(enabled = !unavailable, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         AsyncImage(

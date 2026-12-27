@@ -1,5 +1,27 @@
 package com.baris.screenshotvault.core.navigation
 
+import com.baris.screenshotvault.feature.gallery.rememberImagePicker
+import com.baris.screenshotvault.data.importing.ImportManager
+import javax.inject.Inject
+import dagger.hilt.android.lifecycle.HiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import com.baris.screenshotvault.feature.statistics.StatisticsRoute
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.LaunchedEffect
@@ -32,8 +54,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -134,10 +154,19 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
     // Set when Home's search bar is touched, so that the keyboard is ready without a second touch.
     var focusSearch by remember { mutableStateOf(false) }
 
+    val importer: ImportButtonViewModel = hiltViewModel()
+    val pick = rememberImagePicker { uris ->
+        if (uris.isNotEmpty()) {
+            importer.import(uris)
+            // The gallery shows how far it is.
+            navController.openTopLevel(TopDestination.Gallery)
+        }
+    }
+
     Scaffold(
         bottomBar = {
             val current = entry?.destination?.route
-            if (current !in fullScreen) VaultBar(current) { navController.selectTab(it, current) }
+            if (current !in fullScreen) VaultBar(current, pick) { navController.selectTab(it, current) }
         },
     ) { padding ->
         NavHost(
@@ -262,24 +291,46 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
 }
 
 @Composable
-private fun VaultBar(current: String?, onSelect: (TopDestination) -> Unit) {
-    Column {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-            TopDestination.entries.forEach { destination ->
-                val selected = current == destination.route || current in destination.children
-                NavigationBarItem(
-                    selected = selected,
-                    onClick = { onSelect(destination) },
-                    icon = {
-                        Icon(
-                            painterResource(if (selected) destination.selectedIcon else destination.icon),
-                            contentDescription = null,
+private fun VaultBar(current: String?, onImport: () -> Unit, onSelect: (TopDestination) -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.surface) {
+        Column {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Row(Modifier.fillMaxWidth().navigationBarsPadding().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+                TopDestination.entries.forEach { destination ->
+                    // Between the gallery and search.
+                    if (destination == TopDestination.Search) ImportButton(onImport, Modifier.weight(1f))
+                    val selected = current == destination.route || current in destination.children
+                    val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    Column(
+                        Modifier.weight(1f).heightIn(min = 52.dp).selectable(selected, role = Role.Tab) { onSelect(destination) }.padding(vertical = 6.dp),
+                        Arrangement.Center, Alignment.CenterHorizontally,
+                    ) {
+                        Icon(painterResource(if (selected) destination.selectedIcon else destination.icon), null, Modifier.size(22.dp), color)
+                        Text(
+                            stringResource(destination.label), color = color, style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
-                    },
-                    label = { Text(stringResource(destination.label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                )
+                    }
+                }
             }
         }
     }
+}
+
+@Composable
+private fun ImportButton(onClick: () -> Unit, modifier: Modifier) {
+    val label = stringResource(R.string.import_images)
+    Box(modifier, Alignment.Center) {
+        Surface(
+            onClick, Modifier.size(48.dp, 40.dp).semantics { contentDescription = label },
+            shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
+        ) {
+            Box(contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.ic_add), null) }
+        }
+    }
+}
+
+@HiltViewModel
+class ImportButtonViewModel @Inject constructor(private val imports: ImportManager) : ViewModel() {
+    fun import(uris: List<String>) = imports.import(uris)
 }

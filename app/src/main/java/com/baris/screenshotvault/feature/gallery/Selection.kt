@@ -62,6 +62,8 @@ class Selection(initial: Set<Long> = emptySet()) {
     fun toggle(id: Long) { ids = if (id in ids) ids - id else ids + id }
 
     fun clear() { ids = emptySet() }
+
+    fun selectAll(all: Collection<Long>) { ids = all.toSet() }
 }
 
 /** Going back first ends the selection. */

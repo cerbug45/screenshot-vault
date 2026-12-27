@@ -231,6 +231,12 @@ private fun Analysis(progress: Progress, paused: Boolean, onResume: () -> Unit) 
         stringResource(if (paused) R.string.analysis_paused else R.string.statistics_analysis),
         action = if (paused) stringResource(R.string.analysis_resume) else null, onAction = onResume,
     )
+    if (progress.texts.completed + progress.texts.failed < total) {
+        Text(
+            stringResource(R.string.statistics_after_text),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
     Card {
         BarList(
             listOf(

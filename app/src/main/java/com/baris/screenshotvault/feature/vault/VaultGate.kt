@@ -1,5 +1,8 @@
 package com.baris.screenshotvault.feature.vault
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -82,10 +85,26 @@ class VaultGateViewModel @Inject constructor(private val vault: Vault) : ViewMod
 
     init { viewModelScope.launch { countDown(vault.waitLeft()) } }
 
-    fun create(secret: String, kind: SecretKind) = work { vault.create(secret.toCharArray(), kind) }
+    fun create(secret: String, kind: SecretKind, fingerprint: BiometricGate? = null, title: String = "") = work {
+        vault.create(secret.toCharArray(), kind)
+        fingerprint?.let { enrol(it, title) }
+    }
 
-    fun unlock(secret: String) = work {
+    /** Ties the open vault to the fingerprint. Cancelling leaves the PIN or password as the only way in. */
+    private fun enrol(gate: BiometricGate, title: String) {
+        val cipher = try {
+            vault.cipherForSetup()
+        } catch (_: Exception) {
+            return
+        }
+        gate.release(cipher, title) { released ->
+            if (released != null) viewModelScope.launch { runCatching { vault.enableBiometrics(released) } }
+        }
+    }
+
+    fun unlock(secret: String, fingerprint: BiometricGate? = null, title: String = "") = work {
         val result = vault.unlock(secret.toCharArray())
+        if (result !is UnlockResult.Refused) fingerprint?.let { enrol(it, title) }
         if (result is UnlockResult.Refused) {
             mutableGate.update { it.copy(message = GateState.Message.WRONG) }
             viewModelScope.launch { countDown(result.waitMs) }
@@ -149,13 +168,17 @@ fun VaultGate(modifier: Modifier = Modifier, viewModel: VaultGateViewModel = hil
     ) {
         IconBadge(R.drawable.ic_vault)
         Column(Modifier.widthIn(max = 400.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
-            if (state == VaultState.NOT_SET) Setup(gate, viewModel::create) else Unlock(gate, viewModel)
+            if (state == VaultState.NOT_SET) Setup(gate, viewModel) else Unlock(gate, viewModel)
         }
     }
 }
 
 @Composable
-private fun Setup(gate: GateState, onCreate: (String, SecretKind) -> Unit) {
+private fun Setup(gate: GateState, viewModel: VaultGateViewModel) {
+    val biometrics = LocalLockController.current.biometrics
+    val title = stringResource(R.string.vault_open_biometric)
+    val canUseFinger = biometrics.isAvailable()
+    var useFinger by rememberSaveable { mutableStateOf(true) }
     var kind by rememberSaveable { mutableStateOf(SecretKind.PIN) }
     // Not saveable: a secret does not belong into the state Android writes to disk.
     var secret by remember { mutableStateOf("") }
@@ -170,8 +193,11 @@ private fun Setup(gate: GateState, onCreate: (String, SecretKind) -> Unit) {
         if (again.length >= secret.length && again != secret) stringResource(R.string.vault_different) else null,
     )
     Text(stringResource(R.string.vault_warning), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (canUseFinger) FingerprintChoice(useFinger) { useFinger = it }
     GateMessage(gate)
-    Submit(stringResource(R.string.vault_create), gate, kind.accepts(secret) && secret == again) { onCreate(secret, kind) }
+    Submit(stringResource(R.string.vault_create), gate, kind.accepts(secret) && secret == again) {
+        viewModel.create(secret, kind, biometrics.takeIf { canUseFinger && useFinger }, title)
+    }
 }
 
 @Composable
@@ -182,8 +208,15 @@ private fun Unlock(gate: GateState, viewModel: VaultGateViewModel) {
     var secret by remember { mutableStateOf("") }
     var forgot by rememberSaveable { mutableStateOf(false) }
     val ready = kind.accepts(secret) && gate.waitSeconds == 0L && !gate.busy
-    val open = { viewModel.unlock(secret); secret = "" }
     val byFinger = viewModel.hasBiometrics && biometrics.isAvailable()
+    // Offered to a vault that has no fingerprint yet: the next time, the finger is enough.
+    val canAdd = !viewModel.hasBiometrics && biometrics.isAvailable()
+    var add by rememberSaveable { mutableStateOf(true) }
+    val addTitle = stringResource(R.string.vault_open_biometric)
+    val open = {
+        viewModel.unlock(secret, biometrics.takeIf { canAdd && add }, addTitle)
+        secret = ""
+    }
     // Asks once when the vault is reached, and only again when the person wants it.
     var asked by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -193,6 +226,7 @@ private fun Unlock(gate: GateState, viewModel: VaultGateViewModel) {
         }
     }
     SecretField(stringResource(kind.label), secret, kind, { secret = it }, null) { if (ready) open() }
+    if (canAdd) FingerprintChoice(add) { add = it }
     GateMessage(gate)
     Submit(title, gate, ready, open)
     if (byFinger) {
@@ -207,6 +241,17 @@ private fun Unlock(gate: GateState, viewModel: VaultGateViewModel) {
             stringResource(R.string.vault_destroy), stringResource(R.string.vault_warning) + "\n\n" + stringResource(R.string.vault_destroy_text),
             stringResource(R.string.delete), { forgot = false }, viewModel::destroy,
         )
+    }
+}
+
+@Composable
+private fun FingerprintChoice(checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(checked, role = Role.Checkbox, onValueChange = onChange).padding(vertical = 8.dp),
+        Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+    ) {
+        Checkbox(checked, null)
+        Text(stringResource(R.string.vault_open_biometric))
     }
 }
 
