@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.core.navigation
 
+import com.baris.screenshotvault.feature.assistant.AssistantRoute
 import com.baris.screenshotvault.feature.storage.CleanupRoute
 import com.baris.screenshotvault.feature.storage.CompareRoute
 import com.baris.screenshotvault.feature.storage.StorageRoute
@@ -68,9 +69,10 @@ private const val RELATIONS_ROUTE = "relations/{id}"
 private const val STORAGE_ROUTE = "storage"
 private const val CLEANUP_ROUTE = "cleanup/{kind}"
 private const val COMPARE_ROUTE = "compare/{ids}"
+private const val ASSISTANT_ROUTE = "assistant"
 
 /** Screens that use the whole height and have a way back instead of the tabs. */
-private val fullScreen = setOf(DETAIL_ROUTE, RELATIONS_ROUTE, COMPARE_ROUTE)
+private val fullScreen = setOf(DETAIL_ROUTE, RELATIONS_ROUTE, COMPARE_ROUTE, ASSISTANT_ROUTE)
 
 private val idArgument = listOf(navArgument("id") { type = NavType.LongType })
 
@@ -138,6 +140,7 @@ fun VaultNavHost(prefs: AppPrefs) {
                             focusSearch = true
                             navController.openTopLevel(TopDestination.Search)
                         },
+                        onAssistant = { navController.open(ASSISTANT_ROUTE) },
                         onSettings = { navController.open(SETTINGS_ROUTE) },
                         onGallery = { navController.openTopLevel(TopDestination.Gallery) },
                         onFavorites = { navController.open(FAVORITES_ROUTE) },
@@ -199,6 +202,7 @@ fun VaultNavHost(prefs: AppPrefs) {
                 )
             }
             composable(COMPARE_ROUTE) { CompareRoute(onBack = { navController.popBackStack() }) }
+            composable(ASSISTANT_ROUTE) { AssistantRoute(onBack = { navController.popBackStack() }, onOpen = openDetail) }
             composable(DETAIL_ROUTE, arguments = idArgument) {
                 DetailRoute(
                     onBack = { navController.popBackStack(DETAIL_ROUTE, inclusive = true) },

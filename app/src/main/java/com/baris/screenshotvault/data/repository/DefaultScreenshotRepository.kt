@@ -165,6 +165,11 @@ class DefaultScreenshotRepository @Inject constructor(
         }.distinctUntilChanged().flowOn(searchContext)
     }
 
+    override suspend fun findIds(text: String, filters: SearchFilters): List<Long> = withContext(searchContext) {
+        if (text.isNotBlank()) return@withContext ranked(text, filters, LocalDate.now()).first().ids
+        filters.apply(dao.observeSearchMeta().first()).sortedByDescending { it.dateAdded }.let { filters.sort(it) }.map { it.id }
+    }
+
     private class Ranked(val ids: List<Long>, val readings: List<Reading>, val images: Map<Long, SearchMeta>, val textHits: Set<Long>)
 
     private fun ranked(query: String, filters: SearchFilters, today: LocalDate?): Flow<Ranked> {
@@ -178,9 +183,15 @@ class DefaultScreenshotRepository @Inject constructor(
         val rests = readings.map { reading ->
             reading.rest.takeIf { reading.understood }?.let { SearchText.matchQuery(it.joinToString(" "), book.turkish) }
         }
-        val textSearches = (listOf(match) + rests).map { if (it == null) flowOf(emptyList<Long>()) else dao.searchIds(it) }
+        // One word alone is the whole query, which is looked for in the texts anyway.
+        val conceptWords = readings.filter { it.words.size > 1 }.flatMap { it.conceptWords }.distinct()
+        val textSearches = (listOf(match) + rests + conceptWords.map { SearchText.matchQuery(it.joinToString(" "), book.turkish) })
+            .map { if (it == null) flowOf(emptyList<Long>()) else dao.searchIds(it) }
         return combine(combine(textSearches) { it.toList() }, dao.observeSearchMeta()) { hits, all ->
-            val understood = readings.mapIndexed { index, reading -> Reading(reading, hits[index + 1]) }
+            val named = conceptWords.indices.associate { conceptWords[it] to hits[1 + readings.size + it].toHashSet() }
+            val understood = readings.mapIndexed { index, reading ->
+                Reading(reading, hits[index + 1], reading.conceptWords.map { named[it].orEmpty() })
+            }
             val images = filters.apply(all)
             val byId = images.associateBy { it.id }
             val ranked = SmartSearch.rank(understood, images, hits[0].filter { it in byId })

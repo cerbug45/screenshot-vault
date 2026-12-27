@@ -472,4 +472,39 @@
     <string name="compare_size">Taille du fichier</string>
     <string name="compare_sharpness">Netteté</string>
     <string name="compare_hint">Pincez pour zoomer sur les deux à la fois.</string>
+    <string name="assistant_title">Assistant d’archive</string>
+    <string name="assistant_about">Posez des questions sur vos images. Les réponses reposent uniquement sur ce qui a été lu sur cet appareil et montrent leurs sources.</string>
+    <string name="assistant_hint">Posez une question</string>
+    <string name="assistant_send">Demander</string>
+    <string name="assistant_try_1">Combien ai-je dépensé le mois dernier ?</string>
+    <string name="assistant_try_2">Quand est mon dernier vol ?</string>
+    <string name="assistant_try_3">Combien de factures cette année ?</string>
+    <string name="assistant_try_4">Résume mes documents de voyage</string>
+    <plurals name="answer_images">
+        <item quantity="one">%1$d image trouvée.</item>
+        <item quantity="other">%1$d images trouvées.</item>
+    </plurals>
+    <plurals name="answer_total">
+        <item quantity="one">Total : %2$s, d’après %1$d document.</item>
+        <item quantity="other">Total : %2$s, d’après %1$d documents.</item>
+    </plurals>
+    <string name="answer_spending">Catégorie : %1$s</string>
+    <plurals name="answer_without_amount">
+        <item quantity="one">%1$d document n’a pas de montant lisible et n’est pas compté.</item>
+        <item quantity="other">%1$d documents n’ont pas de montant lisible et ne sont pas comptés.</item>
+    </plurals>
+    <plurals name="answer_counted_once">
+        <item quantity="one">%1$d image montre le même document et n’est comptée qu’une fois.</item>
+        <item quantity="other">%1$d images montrent les mêmes documents et ne sont comptées qu’une fois.</item>
+    </plurals>
+    <string name="answer_day">Date : %1$s</string>
+    <string name="answer_ends">Fin ou échéance : %1$s</string>
+    <string name="answer_span">Dates du %1$s au %2$s</string>
+    <string name="answer_left_out">Rien ne correspond à toute votre question. Ces résultats ignorent : %1$s</string>
+    <string name="answer_no_date">Aucune date lisible sur l’image la plus pertinente.</string>
+    <string name="answer_no_amount">Des images trouvées, mais aucune avec un montant lisible.</string>
+    <string name="answer_nothing">Rien trouvé à ce sujet dans l’archive.</string>
+    <string name="answer_not_understood">Impossible de savoir quoi chercher. Indiquez un magasin, un type de document, une date ou un élément de l’image.</string>
+    <string name="answer_sources">Sources</string>
+    <string name="answer_more">+%1$d autres</string>
 </resources>

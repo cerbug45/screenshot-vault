@@ -449,4 +449,35 @@
     <string name="compare_size">Ukuran file</string>
     <string name="compare_sharpness">Ketajaman</string>
     <string name="compare_hint">Cubit untuk memperbesar keduanya sekaligus.</string>
+    <string name="assistant_title">Asisten arsip</string>
+    <string name="assistant_about">Tanyakan tentang gambar Anda. Jawaban hanya memakai yang dibaca di perangkat ini dan selalu menampilkan sumbernya.</string>
+    <string name="assistant_hint">Ajukan pertanyaan</string>
+    <string name="assistant_send">Tanya</string>
+    <string name="assistant_try_1">Berapa total pengeluaran bulan lalu?</string>
+    <string name="assistant_try_2">Kapan penerbangan terakhir saya?</string>
+    <string name="assistant_try_3">Berapa struk tahun ini?</string>
+    <string name="assistant_try_4">Ringkasan perjalanan saya</string>
+    <plurals name="answer_images">
+        <item quantity="other">Ditemukan %1$d gambar.</item>
+    </plurals>
+    <plurals name="answer_total">
+        <item quantity="other">Total: %2$s, dari %1$d dokumen.</item>
+    </plurals>
+    <string name="answer_spending">Kategori: %1$s</string>
+    <plurals name="answer_without_amount">
+        <item quantity="other">%1$d dokumen tidak memiliki jumlah yang terbaca dan tidak dihitung.</item>
+    </plurals>
+    <plurals name="answer_counted_once">
+        <item quantity="other">%1$d gambar menampilkan dokumen yang sama dan dihitung sekali.</item>
+    </plurals>
+    <string name="answer_day">Tanggal: %1$s</string>
+    <string name="answer_ends">Berakhir atau jatuh tempo: %1$s</string>
+    <string name="answer_span">Tanggal dari %1$s sampai %2$s</string>
+    <string name="answer_left_out">Tidak ada yang cocok dengan seluruh pertanyaan. Hasil ini mengabaikan: %1$s</string>
+    <string name="answer_no_date">Tidak ada tanggal yang terbaca di gambar yang paling sesuai.</string>
+    <string name="answer_no_amount">Gambar ditemukan, tetapi tidak ada jumlah yang terbaca.</string>
+    <string name="answer_nothing">Tidak ditemukan apa pun tentang ini di arsip.</string>
+    <string name="answer_not_understood">Tidak jelas apa yang harus dicari. Sebutkan toko, jenis dokumen, waktu, atau sesuatu di gambar.</string>
+    <string name="answer_sources">Sumber</string>
+    <string name="answer_more">+%1$d lagi</string>
 </resources>

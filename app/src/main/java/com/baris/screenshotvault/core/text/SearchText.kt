@@ -21,12 +21,19 @@ object SearchText {
     internal val TURKISH_ENDINGS = setOf(
         "", "ler", "lar", "leri", "lari", "lerim", "larim", "lerimi", "larimi", "lerin", "larin",
         "i", "u", "si", "su", "yi", "yu", "im", "um", "m", "imi", "umu", "mi", "mu", "in", "un", "nin", "nun",
+        // in, from, and "the one in"
+        "de", "da", "te", "ta", "den", "dan", "ten", "tan", "deki", "daki", "teki", "taki", "nde", "nda", "nden", "ndan", "ndeki", "ndaki",
     )
 
     /** Only plurals are cut off for a text search: "toplum" cut to "topl" would also find "toplam". */
     private val TURKISH_PLURALS =
         TURKISH_ENDINGS.filter { it.startsWith("ler") || it.startsWith("lar") }.sortedByDescending { it.length }
     private const val MIN_STEM = 4
+
+    /** Whose it is and where: "ayakkabının" and "ayakkabıda" mean the "ayakkabı" in a receipt. Short words are left alone. */
+    private val TURKISH_CASES =
+        listOf("ndaki", "ndeki", "daki", "deki", "taki", "teki", "ndan", "nden", "nin", "nun", "dan", "den", "tan", "ten", "nda", "nde", "da", "de", "ta", "te")
+    private const val MIN_CASE_STEM = 5
 
     fun normalize(text: String): String {
         val decomposed = Normalizer.normalize(Normalizer.normalize(text, Normalizer.Form.NFKC), Normalizer.Form.NFD)
@@ -143,7 +150,8 @@ object SearchText {
     private fun turkishForms(token: String): List<String> {
         val stem = TURKISH_PLURALS.firstOrNull { token.endsWith(it) && token.length - it.length >= MIN_STEM }
             ?.let { token.removeSuffix(it) }
-        val forms = listOfNotNull(token, stem)
+        val bare = TURKISH_CASES.firstOrNull { token.endsWith(it) && token.length - it.length >= MIN_CASE_STEM }?.let { token.removeSuffix(it) }
+        val forms = listOfNotNull(token, stem, bare).distinct()
         val softened = forms.filter { it.length >= MIN_STEM }.mapNotNull { form ->
             val last = when (form.last()) {
                 'p' -> 'b'

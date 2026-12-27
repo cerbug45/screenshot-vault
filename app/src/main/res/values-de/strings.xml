@@ -465,4 +465,39 @@
     <string name="compare_size">Dateigröße</string>
     <string name="compare_sharpness">Schärfe</string>
     <string name="compare_hint">Mit zwei Fingern beide gleichzeitig zoomen.</string>
+    <string name="assistant_title">Archiv-Assistent</string>
+    <string name="assistant_about">Frag nach deinen Bildern. Antworten beruhen nur auf dem, was auf diesem Gerät gelesen wurde, und zeigen immer ihre Quellen.</string>
+    <string name="assistant_hint">Frage stellen</string>
+    <string name="assistant_send">Fragen</string>
+    <string name="assistant_try_1">Wie viel habe ich letzten Monat ausgegeben?</string>
+    <string name="assistant_try_2">Wann ist mein letzter Flug?</string>
+    <string name="assistant_try_3">Wie viele Belege gibt es dieses Jahr?</string>
+    <string name="assistant_try_4">Zusammenfassung meiner Reise</string>
+    <plurals name="answer_images">
+        <item quantity="one">%1$d Bild gefunden.</item>
+        <item quantity="other">%1$d Bilder gefunden.</item>
+    </plurals>
+    <plurals name="answer_total">
+        <item quantity="one">Summe: %2$s aus %1$d Dokument.</item>
+        <item quantity="other">Summe: %2$s aus %1$d Dokumenten.</item>
+    </plurals>
+    <string name="answer_spending">Kategorie: %1$s</string>
+    <plurals name="answer_without_amount">
+        <item quantity="one">Bei %1$d Dokument war kein Betrag lesbar; es fehlt in der Summe.</item>
+        <item quantity="other">Bei %1$d Dokumenten war kein Betrag lesbar; sie fehlen in der Summe.</item>
+    </plurals>
+    <plurals name="answer_counted_once">
+        <item quantity="one">%1$d Bild zeigt dasselbe Dokument und zählt nur einmal.</item>
+        <item quantity="other">%1$d Bilder zeigen dieselben Dokumente und zählen nur einmal.</item>
+    </plurals>
+    <string name="answer_day">Datum: %1$s</string>
+    <string name="answer_ends">Endet oder fällig: %1$s</string>
+    <string name="answer_span">Daten vom %1$s bis %2$s</string>
+    <string name="answer_left_out">Nichts passt ganz zu deiner Frage. Diese Ergebnisse lassen weg: %1$s</string>
+    <string name="answer_no_date">Im passendsten Bild war kein Datum lesbar.</string>
+    <string name="answer_no_amount">Bilder gefunden, aber keines mit lesbarem Betrag.</string>
+    <string name="answer_nothing">Dazu wurde im Archiv nichts gefunden.</string>
+    <string name="answer_not_understood">Es ist nicht klar, wonach gesucht werden soll. Nenne ein Geschäft, eine Dokumentart, eine Zeit oder etwas im Bild.</string>
+    <string name="answer_sources">Quellen</string>
+    <string name="answer_more">+%1$d weitere</string>
 </resources>

@@ -464,4 +464,39 @@
     <string name="compare_size">File size</string>
     <string name="compare_sharpness">Sharpness</string>
     <string name="compare_hint">Pinch to zoom both at once.</string>
+    <string name="assistant_title">Archive assistant</string>
+    <string name="assistant_about">Ask about your images. Answers only use what was read on this device and always show their sources.</string>
+    <string name="assistant_hint">Ask a question</string>
+    <string name="assistant_send">Ask</string>
+    <string name="assistant_try_1">How much did I spend last month?</string>
+    <string name="assistant_try_2">When is my latest flight?</string>
+    <string name="assistant_try_3">How many receipts are there this year?</string>
+    <string name="assistant_try_4">Summarize my travel documents</string>
+    <plurals name="answer_images">
+        <item quantity="one">Found %1$d image.</item>
+        <item quantity="other">Found %1$d images.</item>
+    </plurals>
+    <plurals name="answer_total">
+        <item quantity="one">Total: %2$s, from %1$d document.</item>
+        <item quantity="other">Total: %2$s, from %1$d documents.</item>
+    </plurals>
+    <string name="answer_spending">Category: %1$s</string>
+    <plurals name="answer_without_amount">
+        <item quantity="one">%1$d document has no readable amount and is not included.</item>
+        <item quantity="other">%1$d documents have no readable amount and are not included.</item>
+    </plurals>
+    <plurals name="answer_counted_once">
+        <item quantity="one">%1$d image shows the same document and was counted once.</item>
+        <item quantity="other">%1$d images show the same documents and were counted once.</item>
+    </plurals>
+    <string name="answer_day">Date: %1$s</string>
+    <string name="answer_ends">Ends or due: %1$s</string>
+    <string name="answer_span">Dates from %1$s to %2$s</string>
+    <string name="answer_left_out">Nothing fits everything you asked. These results leave out: %1$s</string>
+    <string name="answer_no_date">No date could be read in the image that fits best.</string>
+    <string name="answer_no_amount">I found images, but none with a readable amount.</string>
+    <string name="answer_nothing">I found nothing about this in the archive.</string>
+    <string name="answer_not_understood">I could not tell what to look for. Name a shop, a kind of document, a time or something in the picture.</string>
+    <string name="answer_sources">Sources</string>
+    <string name="answer_more">+%1$d more</string>
 </resources>

@@ -42,6 +42,8 @@ class NameBook(names: List<SearchName>, val turkish: Boolean) {
         }
         .sortedByDescending { it.size }
 
+    private val widening = entries.filter { it.concept.labels.isNotEmpty() || it.concept.documents.isNotEmpty() }
+
     /** Every word of every name, for finding out what a mistyped one was meant to be. */
     internal val words: Set<String> = entries.flatMap { it.forms.map { forms -> forms.first() } }.toSet()
 
@@ -49,12 +51,18 @@ class NameBook(names: List<SearchName>, val turkish: Boolean) {
         .groupBy({ SearchText.tokenize(it.text) }, { it.concept.tags })
         .mapValues { (_, keys) -> keys.flatten().toSet() }
 
-    /** The name that [tokens] spell from [index] on, if there is one. */
-    internal fun nameAt(tokens: List<String>, index: Int, severalWords: Boolean): Name? = entries.firstOrNull { name ->
-        (name.size > 1) == severalWords && name.forms.indices.all { at ->
+    /**
+     * The name that [tokens] spell from [index] on, if there is one. What the wide book adds is joined: "receipts" is a
+     * category and, but for its ending, a kind of document as well.
+     */
+    internal fun nameAt(tokens: List<String>, index: Int, severalWords: Boolean): Name? {
+        fun fits(name: Name) = (name.size > 1) == severalWords && name.forms.indices.all { at ->
             val token = tokens.getOrNull(index + at) ?: return@all false
             name.forms[at].any { isForm(token, it) }
         }
+        val first = entries.firstOrNull(::fits) ?: return null
+        val wide = widening.filter { it !== first && it.size == first.size && fits(it) }
+        return if (wide.isEmpty()) first else Name(first.forms, merge(listOf(first.concept) + wide.map { SearchConcept(labels = it.concept.labels, documents = it.concept.documents) }))
     }
 
     /** A very short word has to be exact: "isim" (name) is not "iş" (work) with an ending. */

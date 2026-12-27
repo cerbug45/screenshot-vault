@@ -74,6 +74,12 @@ interface InsightDao {
     @Query("SELECT * FROM document WHERE screenshotId = :id")
     fun observeDocument(id: Long): Flow<DocumentEntity?>
 
+    @Query("SELECT * FROM document WHERE screenshotId IN (:ids)")
+    suspend fun documentsOf(ids: List<Long>): List<DocumentEntity>
+
+    @Query("SELECT * FROM document WHERE type IN (:types)")
+    suspend fun documentsOfTypes(types: List<String>): List<DocumentEntity>
+
     // Prints, for finding copies.
 
     @Query(

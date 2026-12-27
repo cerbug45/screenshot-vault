@@ -51,6 +51,9 @@ interface ScreenshotRepository {
      * finger. Without [text] the [filters] alone decide.
      */
     fun find(text: String, filters: SearchFilters, limit: Int): Flow<SearchOutcome>
+
+    /** Everything [find] would return right now, without loading it. */
+    suspend fun findIds(text: String, filters: SearchFilters = SearchFilters()): List<Long>
     fun observeOcrProgress(): Flow<OcrProgress>
     suspend fun retryOcr(id: Long)
     suspend fun retryFailedOcr()

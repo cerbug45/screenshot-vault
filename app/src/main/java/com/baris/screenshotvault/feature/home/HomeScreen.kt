@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.feature.home
 
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,6 +58,7 @@ private val THUMBNAIL_HEIGHT = 144.dp
 /** Where Home leads. Each is a tab or a screen that also exists elsewhere; Home only makes it one tap away. */
 class HomeActions(
     val onSearch: () -> Unit,
+    val onAssistant: () -> Unit,
     val onSettings: () -> Unit,
     val onGallery: () -> Unit,
     val onFavorites: () -> Unit,
@@ -105,7 +107,7 @@ internal fun HomeScreen(state: HomeState?, actions: HomeActions, onImport: () ->
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.padding(start = ScreenEdge, top = 8.dp, end = ScreenEdge, bottom = 20.dp),
         )
-        SearchBar(actions.onSearch)
+        SearchBar(actions.onSearch, actions.onAssistant)
         Spacer(Modifier.height(16.dp))
         importStatus()
         when {
@@ -118,7 +120,7 @@ internal fun HomeScreen(state: HomeState?, actions: HomeActions, onImport: () ->
 
 /** Looks like the field on the search screen, and opens it. */
 @Composable
-private fun SearchBar(onClick: () -> Unit) {
+private fun SearchBar(onClick: () -> Unit, onAssistant: () -> Unit) {
     Surface(
         onClick = onClick,
         shape = CircleShape,
@@ -126,7 +128,7 @@ private fun SearchBar(onClick: () -> Unit) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenEdge),
     ) {
         Row(
-            Modifier.heightIn(min = 56.dp).padding(horizontal = 16.dp),
+            Modifier.heightIn(min = 56.dp).padding(start = 16.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -136,7 +138,9 @@ private fun SearchBar(onClick: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
+            FilledIconButton(onAssistant) { Icon(painterResource(R.drawable.ic_assistant), stringResource(R.string.assistant_title)) }
         }
     }
 }

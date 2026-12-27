@@ -472,4 +472,39 @@
     <string name="compare_size">Tamaño</string>
     <string name="compare_sharpness">Nitidez</string>
     <string name="compare_hint">Pellizca para ampliar ambas a la vez.</string>
+    <string name="assistant_title">Asistente del archivo</string>
+    <string name="assistant_about">Pregunta sobre tus imágenes. Las respuestas solo usan lo leído en este dispositivo y siempre muestran sus fuentes.</string>
+    <string name="assistant_hint">Haz una pregunta</string>
+    <string name="assistant_send">Preguntar</string>
+    <string name="assistant_try_1">¿Cuánto gasté el mes pasado?</string>
+    <string name="assistant_try_2">¿Cuándo es mi último vuelo?</string>
+    <string name="assistant_try_3">¿Cuántos recibos hay este año?</string>
+    <string name="assistant_try_4">Resumen de mis viajes: viaje</string>
+    <plurals name="answer_images">
+        <item quantity="one">Encontré %1$d imagen.</item>
+        <item quantity="other">Encontré %1$d imágenes.</item>
+    </plurals>
+    <plurals name="answer_total">
+        <item quantity="one">Total: %2$s, de %1$d documento.</item>
+        <item quantity="other">Total: %2$s, de %1$d documentos.</item>
+    </plurals>
+    <string name="answer_spending">Categoría: %1$s</string>
+    <plurals name="answer_without_amount">
+        <item quantity="one">%1$d documento no tiene un importe legible y no se incluye.</item>
+        <item quantity="other">%1$d documentos no tienen un importe legible y no se incluyen.</item>
+    </plurals>
+    <plurals name="answer_counted_once">
+        <item quantity="one">%1$d imagen muestra el mismo documento y se contó una vez.</item>
+        <item quantity="other">%1$d imágenes muestran los mismos documentos y se contaron una vez.</item>
+    </plurals>
+    <string name="answer_day">Fecha: %1$s</string>
+    <string name="answer_ends">Termina o vence: %1$s</string>
+    <string name="answer_span">Fechas del %1$s al %2$s</string>
+    <string name="answer_left_out">Nada coincide con todo lo que preguntaste. Estos resultados omiten: %1$s</string>
+    <string name="answer_no_date">No se pudo leer una fecha en la imagen más adecuada.</string>
+    <string name="answer_no_amount">Encontré imágenes, pero ninguna con un importe legible.</string>
+    <string name="answer_nothing">No encontré nada sobre esto en el archivo.</string>
+    <string name="answer_not_understood">No entendí qué buscar. Nombra una tienda, un tipo de documento, una fecha o algo de la imagen.</string>
+    <string name="answer_sources">Fuentes</string>
+    <string name="answer_more">+%1$d más</string>
 </resources>

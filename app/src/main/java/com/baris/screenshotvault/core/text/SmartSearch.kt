@@ -40,6 +40,8 @@ data class ParsedQuery(
     val literal: Boolean = false,
     /** When it was: the day of the document, or else of the image. */
     val period: Period? = null,
+    /** The words that stand for each of [concepts]. */
+    val conceptWords: List<List<String>> = emptyList(),
 ) {
     val understood: Boolean get() = concepts.isNotEmpty() || screenshotsOnly || period != null
 }
@@ -58,8 +60,11 @@ sealed interface MatchReason {
     data object InText : MatchReason
 }
 
-/** One way to understand a query. [restHits] are the images whose text has the words it does not understand. */
-class Reading(val query: ParsedQuery, restHits: List<Long>) {
+/**
+ * One way to understand a query. [restHits] are the images whose text has the words it does not understand. For each
+ * concept, [conceptHits] are those that name it in their text: a receipt for shoes says so and shows none.
+ */
+class Reading(val query: ParsedQuery, restHits: List<Long>, val conceptHits: List<Set<Long>> = emptyList()) {
     val restHits: Set<Long> = restHits.toHashSet()
 }
 
@@ -143,6 +148,7 @@ object SmartSearch {
         val concepts = mutableListOf<SearchConcept>()
         val rest = mutableListOf<String>()
         val words = mutableListOf<String>()
+        val conceptWords = mutableListOf<List<String>>()
         val skipped = mutableListOf<String>()
         var period: Period? = null
         var screenshots = false
@@ -186,11 +192,12 @@ object SmartSearch {
                 else -> rest += token
             }
             words += tokens.subList(index, index + taken)
+            if (concepts.size > conceptWords.size) conceptWords += tokens.subList(index, index + taken).toList()
             index += taken
         }
         // "ve" alone is meant as a word after all.
         if (concepts.isEmpty() && !screenshots && period == null) rest += skipped
-        return ParsedQuery(tokens, concepts, screenshots, rest, photos, words, period = period)
+        return ParsedQuery(tokens, concepts, screenshots, rest, photos, words, period = period, conceptWords = conceptWords)
     }
 
     private fun conceptOf(token: String): SearchConcept? = vocabulary.firstOrNull { (words, _) ->
@@ -250,13 +257,14 @@ object SmartSearch {
                     category != null && category in concept.categories -> MatchReason.InCategory(category)
                     label != null -> MatchReason.Seen(label)
                     tag != null -> MatchReason.Tag(tag)
-                    else -> return@forEach
+                    else -> MatchReason.InText
                 }
             }
             if (query.period != null) reasons += MatchReason.On(dayOf(image))
         }
         if (textHit || (query != null && query.rest.isNotEmpty())) reasons += MatchReason.InText
-        return reasons.distinct()
+        // Where it stands is the least telling and comes last.
+        return reasons.distinct().sortedBy { it == MatchReason.InText }
     }
 
     /** Null if neither the user's tags nor the analysis answer the query. [ownWords] are those of the user's tags. */
@@ -275,10 +283,10 @@ object SmartSearch {
         }
         val tags = image.tagKeys?.split(' ').orEmpty()
         val seen by lazy(LazyThreadSafetyMode.NONE) { StoredLabels.sure(image.labels, SURE_LABEL) }
-        val analysed = query.concepts.all { concept ->
+        val analysed = query.concepts.withIndex().all { (at, concept) ->
             isFiledUnder(concept, image) || tags.any { it in concept.tags } ||
                 (concept.labels.isNotEmpty() && seen.any { it in concept.labels }) ||
-                concept.documents.any { it.name == image.docType }
+                concept.documents.any { it.name == image.docType } || reading.conceptHits.getOrNull(at)?.contains(image.id) == true
         }
         if (!analysed) return null
         val ownKeys = image.ownTagKeys?.split(' ').orEmpty()

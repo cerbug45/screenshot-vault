@@ -5,6 +5,8 @@ object DocumentWords {
     val names: Map<Set<DocumentType>, List<String>> = mapOf(
         setOf(DocumentType.INVOICE, DocumentType.RECEIPT) to
             "fatura,fiş,makbuz,receipt,invoice,bill,rechnung,beleg,quittung,kassenbon,facture,reçu,ticket de caisse,factura,recibo,nota fiscal,faktur,struk",
+        (DocumentType.entries - DocumentType.NONE).toSet() to
+            "belge,evrak,doküman,document,dokument,unterlagen,documento,papier,dokumen",
         setOf(DocumentType.PAYMENT) to
             "dekont,ödeme,havale,payment,transfer,zahlung,überweisung,paiement,virement,pago,transferencia,pagamento,transferência,comprovante,pembayaran",
         setOf(DocumentType.ORDER) to "sipariş,order,bestellung,commande,pedido,pesanan",
@@ -26,7 +28,7 @@ object DocumentWords {
     internal val fillers: Set<String> = (
         "bul,goster,getir,ara,hangi,hangisi,hangisiydi,nerede,neredeydi,nerde,aldigim,aldigimiz,yaptigim,gittigim,cektigim,olan,ile,icin,ve,bir,benim,bana,var,mi,mu,neydi,nedir,ne,en,son,cekilen,eklenen,icinde,iceren,ait,ilgili,tum,butun," +
             "find,show,me,my,the,a,an,of,from,with,for,in,on,which,where,was,is,are,i,bought,took,that,all,and,did,do,about,containing," +
-            "zeig,zeige,finde,mir,meine,mein,meinen,der,die,das,den,dem,von,mit,fur,im,aus,welche,welcher,wo,war,ist,alle,ich,habe,gekauft," +
+            "zeig,zeige,finde,mir,meine,mein,meinen,meiner,meines,meinem,ein,eine,einen,der,die,das,den,dem,von,mit,fur,im,aus,welche,welcher,wo,war,ist,alle,ich,habe,gekauft," +
             "montre,trouve,moi,mes,mon,ma,le,la,les,de,du,des,un,une,avec,pour,dans,quel,quelle,ou,etait,est,j,ai,achete,tous,toutes," +
             "muestra,busca,encuentra,mis,mi,el,los,las,del,con,para,en,cual,donde,estaba,era,que,compre,todas,todos,una," +
             "mostre,encontre,minhas,meus,minha,meu,o,os,as,do,da,dos,das,com,no,na,qual,onde,estava,comprei,todas,todos,uma,em," +

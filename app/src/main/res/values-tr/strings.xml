@@ -464,4 +464,39 @@
     <string name="compare_size">Dosya boyutu</string>
     <string name="compare_sharpness">Netlik</string>
     <string name="compare_hint">İkisini birlikte yakınlaştırmak için iki parmağınızı açın.</string>
+    <string name="assistant_title">Arşiv asistanı</string>
+    <string name="assistant_about">Görselleriniz hakkında soru sorun. Yanıtlar yalnızca bu cihazda okunan bilgilere dayanır ve kaynaklarını gösterir.</string>
+    <string name="assistant_hint">Bir soru sorun</string>
+    <string name="assistant_send">Sor</string>
+    <string name="assistant_try_1">Geçen ay ne kadar harcadım?</string>
+    <string name="assistant_try_2">En son uçuşum ne zaman?</string>
+    <string name="assistant_try_3">Bu yıl kaç fiş var?</string>
+    <string name="assistant_try_4">Seyahat belgelerimi özetle</string>
+    <plurals name="answer_images">
+        <item quantity="one">%1$d görsel buldum.</item>
+        <item quantity="other">%1$d görsel buldum.</item>
+    </plurals>
+    <plurals name="answer_total">
+        <item quantity="one">Toplam: %2$s (%1$d belgeden).</item>
+        <item quantity="other">Toplam: %2$s (%1$d belgeden).</item>
+    </plurals>
+    <string name="answer_spending">Harcama kategorisi: %1$s</string>
+    <plurals name="answer_without_amount">
+        <item quantity="one">%1$d belgede tutar okunamadı, toplama katılmadı.</item>
+        <item quantity="other">%1$d belgede tutar okunamadı, toplama katılmadı.</item>
+    </plurals>
+    <plurals name="answer_counted_once">
+        <item quantity="one">Aynı belgeyi gösteren %1$d görsel bir kez sayıldı.</item>
+        <item quantity="other">Aynı belgeleri gösteren %1$d görsel bir kez sayıldı.</item>
+    </plurals>
+    <string name="answer_day">Tarih: %1$s</string>
+    <string name="answer_ends">Bitiş veya son tarih: %1$s</string>
+    <string name="answer_span">%1$s – %2$s arası tarihler</string>
+    <string name="answer_left_out">Sorduğunuzun tamamına uyan bir şey bulamadım. Bu sonuçlarda şu dikkate alınmadı: %1$s</string>
+    <string name="answer_no_date">En uygun görselde bir tarih okunamadı.</string>
+    <string name="answer_no_amount">Görseller buldum ama hiçbirinde okunabilen bir tutar yok.</string>
+    <string name="answer_nothing">Arşivde bununla ilgili bir şey bulamadım.</string>
+    <string name="answer_not_understood">Neyi arayacağımı anlayamadım. Bir mağaza, belge türü, zaman ya da görselde olan bir şey yazın.</string>
+    <string name="answer_sources">Kaynaklar</string>
+    <string name="answer_more">+%1$d tane daha</string>
 </resources>
