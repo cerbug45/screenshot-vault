@@ -45,10 +45,16 @@ for case in cases:
         if problem.tag in ("failure", "error") and "AssumptionViolatedException" not in text:
             print("FAILED", case.get("classname"), case.get("name"))
             print("\n".join(text.splitlines()[:14]))
+            # Also as an annotation, which can be read without downloading the log.
+            short = "\n".join(text.splitlines()[:30]).replace("%", "%25").replace("\n", "%0A")
+            print(f"::error title={case.get('classname')}.{case.get('name')}::{short}")
 print("slowest:", ", ".join(f"{c.get('classname').split('.')[-1]}.{c.get('name')} {float(c.get('time')):.0f}s"
     for c in sorted(cases, key=lambda c: -float(c.get("time")))[:8]))
 PY
-[ $status -eq 0 ] || exit $status
+[ $status -eq 0 ] || {
+  echo "::error title=Gradle device tests::exit $status, see the failures above"
+  exit $status
+}
 
 echo "===== Restart check ====="
 ./gradlew :app:installDebug :app:installDebugAndroidTest || exit 1
@@ -58,5 +64,9 @@ for phase in seed:seed resume:resumesPending verify:completedSurvives; do
   out=$(adb shell am instrument -w -e restartPhase "${phase%:*}" \
     -e class "$app.RestartTest#${phase#*:}" "$runner")
   echo "$out"
-  echo "$out" | grep -q '^OK (1 test)' || { adb logcat -d -t 300; exit 1; }
+  echo "$out" | grep -q '^OK (1 test)' || {
+    echo "::error title=Restart check ${phase%:*}::$(echo "$out" | head -30 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+    adb logcat -d -t 300
+    exit 1
+  }
 done
