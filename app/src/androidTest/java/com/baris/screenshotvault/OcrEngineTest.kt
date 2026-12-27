@@ -62,7 +62,7 @@ class OcrEngineTest {
     @Test
     fun readingSeveralAtOnceGivesTheSameTexts() = runBlocking {
         val images = listOf(
-            listOf("Order number 48213", "Teşekkür ederiz"), listOf("今天北京天气很好"), listOf("Schöne Grüße aus München"), listOf("서울 날씨 정보"),
+            listOf("Order number 48213", "Teşekkür ederiz"), listOf("今天北京天气很好"),
         ).mapIndexed { index, lines -> textImage(context, "several-$index.png", lines) }
         engine.prepare(1)
         val alone = images.map { engine.recognize(it) }

@@ -23,7 +23,6 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.util.zip.CRC32
 import java.util.zip.ZipEntry
-import java.util.zip.Deflater
 import java.util.zip.ZipException
 import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
@@ -223,8 +222,8 @@ class BackupManager @Inject constructor(
         val file = work.outputStream().buffered()
         val target = if (password == null) file else SealedBackup.sealing(file, password)
         ZipOutputStream(target).use { zip ->
-            fun entry(name: String, level: Int, write: (OutputStream) -> Unit) {
-                zip.setLevel(level)
+            // All with one level, although images hardly get smaller: Android 11 writes damaged data after a change of level.
+            fun entry(name: String, write: (OutputStream) -> Unit) {
                 zip.putNextEntry(ZipEntry(name))
                 write(zip)
                 zip.closeEntry()
@@ -242,13 +241,12 @@ class BackupManager @Inject constructor(
                 } ?: return@forEachIndexed
                 val name = "${index++}"
                 var complete = false
-                // Images are compressed already; trying again would only take time.
-                entry("images/$name", Deflater.NO_COMPRESSION) { out -> complete = input.use { copyIfReadable(it, out) } }
+                entry("images/$name") { out -> complete = input.use { copyIfReadable(it, out) } }
                 if (!complete) return@forEachIndexed
                 val read = row.extractedText.takeIf { row.ocrStatus == "COMPLETED" }?.toByteArray()
                 val text = read?.takeIf { it.size <= MAX_TEXT }
                 if (read != null && text == null) textOmitted++
-                if (text != null) entry("texts/$name", Deflater.DEFAULT_COMPRESSION) { it.write(text) }
+                if (text != null) entry("texts/$name") { it.write(text) }
                 val album = row.sourceId?.let { dao.albumUri(it) }
                 items.put(manifestItem(name, row, text != null, dao.tagsOf(row.id), album))
                 numbers[row.id] = name.toLong()
@@ -261,14 +259,14 @@ class BackupManager @Inject constructor(
                     vaultMissing++
                     return@forEach
                 }
-                entry("vault/${sealed.name}", Deflater.NO_COMPRESSION) { out -> input.use { it.copyTo(out) } }
+                entry("vault/${sealed.name}") { out -> input.use { it.copyTo(out) } }
             }
             val manifest = JSONObject().put("version", BACKUP_V4).put("items", items)
                 .put("extras", extras.read().withImages(numbers::get).toJson())
                 .put("vault", copy?.toJson())
                 .toString().toByteArray()
             if (manifest.size > MAX_MANIFEST) throw BackupException(BackupError.UNSUPPORTED)
-            entry(MANIFEST, Deflater.DEFAULT_COMPRESSION) { it.write(manifest) }
+            entry(MANIFEST) { it.write(manifest) }
         }
         val summary = BackupState.Exported(
             items.length(), uris.size - items.length() + vaultMissing, textOmitted, copy?.items?.size ?: 0, encrypted = password != null,

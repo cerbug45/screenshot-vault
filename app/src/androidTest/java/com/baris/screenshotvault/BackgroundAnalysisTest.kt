@@ -56,7 +56,8 @@ class BackgroundAnalysisTest {
     fun withTheNotificationItRunsToTheEnd() = runBlocking {
         control.setInBackground(true)
         add("shown")
-        assertTrue(awaitTexts().all { "ackground" in it.text })
+        // The list itself does not carry the texts.
+        awaitTexts().forEach { assertTrue("ackground" in repository.observeById(it.id).first()!!.text) }
     }
 
     @Test

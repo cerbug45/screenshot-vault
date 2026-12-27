@@ -245,6 +245,8 @@ class BackupV4Test {
     fun aFailureAtTheEndTakesEverythingBack() = runBlocking {
         fill()
         export()
+        // Room only creates the file once it is asked for something.
+        assertTrue(new.ids().isEmpty())
         BundledSQLiteDriver().open(context.getDatabasePath("backup-new.db").path).use {
             it.execSQL("CREATE TRIGGER stop BEFORE INSERT ON vault_item WHEN (SELECT COUNT(*) FROM vault_item) >= 1 BEGIN SELECT RAISE(ABORT, 'stop'); END")
         }
