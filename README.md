@@ -1,6 +1,6 @@
 # Screenshot Vault
 
-Durum: Faz 1–3C tamamlandı. Faz 4'ün bir bölümü (kategori düzeltmesi, ayarlar, tanıtım) tamamlandı; kalanı aşağıda. Sürüm 0.3.0, henüz yayınlanmadı.
+Durum: Faz 1–3C tamamlandı. Faz 4'ün bir bölümü (kategori düzeltmesi, ayarlar, tanıtım) tamamlandı; kalanı aşağıda. Faz 8 (görsel analiz ve akıllı arama) kodlandı, doğruluğu gerçek görsellerle ölçülmedi. Sürüm 0.3.0, henüz yayınlanmadı.
 
 ## Mevcut özellikler
 
@@ -8,7 +8,8 @@ Durum: Faz 1–3C tamamlandı. Faz 4'ün bir bölümü (kategori düzeltmesi, ay
 - Photo Picker ile çoklu görüntü içe aktarma, galeri (yeni/eski sıralama), detay ekranı.
 - Favoriler ve kayıt kaldırma (özgün dosya silinmez).
 - Cihazda OCR ve görüntülerin içindeki yazıda arama.
-- Dokuz kategori, elle kategori değiştirme, kategori ekranları.
+- Cihazda görsel analiz (yemek, kedi, manzara gibi); ayarlardan kapatılabilir. Ekrandaki kategori ve etiket adlarıyla da arama yapılabilir.
+- On dört kategori ve alt kategorileri, etiketler, elle kategori değiştirme, kategori ekranları.
 - Ayarlar: tema (sistem/açık/koyu), gizlilik bilgisi, sürüm, tanıtımı yeniden gösterme.
 - İlk açılışta atlanabilir üç sayfalık tanıtım.
 - ZIP ile yedekleme ve geri yükleme (aşağıda ayrıntılı).
@@ -30,12 +31,12 @@ Tek modül (`app`), Kotlin ve Jetpack Compose, ViewModel + repository, Hilt ile 
 | Paket | İçerik |
 | --- | --- |
 | `core/` | veritabanı, gezinme, tema, ayarlar, metin normalleştirme, sınıflandırıcı |
-| `data/` | görüntü saklama, içe aktarma, OCR kuyruğu, kategorileme, repository uygulamaları |
+| `data/` | görüntü saklama, içe aktarma, OCR kuyruğu, görsel analiz, kategorileme, repository uygulamaları |
 | `domain/` | modeller ve repository arayüzleri |
 | `feature/` | home, gallery, detail, search, favorites, category, settings, onboarding |
 | `di/` | Hilt modülleri |
 
-Kullanılan başlıca teknolojiler: Room 3 (FTS5), ML Kit metin tanıma (APK içinde), WorkManager, Coil, Navigation Compose, Material 3.
+Kullanılan başlıca teknolojiler: Room 3 (FTS5), ML Kit metin tanıma ve görsel etiketleme (APK içinde), WorkManager, Coil, Navigation Compose, Material 3.
 
 ## Görüntü saklama stratejisi
 
@@ -54,13 +55,22 @@ Kullanılan başlıca teknolojiler: Room 3 (FTS5), ML Kit metin tanıma (APK iç
 - Faz 3A'da eklenen görüntüler yeniden eklenmeden kuyruğa girer.
 - Arama SQLite FTS5 kullanır. Özgün metin değiştirilmez; indekse normalleştirilmiş bir kopya yazılır (Türkçe I/İ/ı/i aynı sayılır, Çince ve Japonca karakter karakter aranır).
 
-## Kategoriler (Faz 3C)
+## Kategoriler
 
-- Dokuz kategori: Alışveriş, Fişler ve faturalar, Seyahat, Yemek ve tarifler, Sosyal medya, İş ve eğitim, Belgeler, Teknoloji, Diğer.
-- Okunan yazıdaki Türkçe ve İngilizce anahtar sözcüklerle, cihazda ve her zaman aynı sonucu verecek şekilde puanlanır (`CategoryClassifier`). Güçlü ifade 3, orta 2, zayıf 1 puan; her terim bir kez sayılır. En az 3 puan yoksa "Diğer". Eşitlikte kuralların sırası geçerlidir (önce Fişler).
-- Yazısı okunmamış görüntüye kategori atanmaz. Elle seçilen kategori otomatik olarak değiştirilmez; detay ekranından yeniden hesaplatılabilir.
-- Veritabanı şeması değişmedi (sürüm 3): var olan `category` tablosu sabit kimliklerle doldurulur, `categoryId` ve `categoryIsManual` kullanılır. Eski kayıtlar açılışta kategorilenir.
-- Sınırlar: anahtar sözcük eşleştirmesi yanılabilir; yalnız Türkçe ve İngilizce; OCR hataları sonucu etkiler. Kurallar ileride değişirse önceden atanmış kategoriler kendiliğinden yeniden hesaplanmaz.
+- On dört kategori: Alışveriş, Fişler ve faturalar, Seyahat, Yemek ve tarifler, Sosyal medya, İş ve eğitim, Belgeler, Teknoloji, Finans, Sağlık, İnsanlar ve evcil hayvanlar, Doğa, Eğlence ve hobi, Diğer. Bunların 59 alt kategorisi vardır.
+- Okunan yazıdaki Türkçe ve İngilizce anahtar sözcüklerle, cihazda ve her zaman aynı sonucu verecek şekilde puanlanır (`CategoryClassifier`). Güçlü ifade 3, orta 2, zayıf 1 puan; her terim bir kez sayılır. En az 3 puan ve ikinciyle 2 puan fark yoksa görüntü kategorisiz kalır; "Diğer" yalnız elle seçilir.
+- Elle seçilen kategori otomatik olarak değiştirilmez; detay ekranından yeniden hesaplatılabilir.
+- Kategoriler sabit kimliklerle `category` tablosundadır. Kurallar değişip `CategoryClassifier.VERSION` artırılınca otomatik kategoriler açılışta yeniden hesaplanır.
+- Sınırlar: anahtar sözcük eşleştirmesi yanılabilir; yalnız Türkçe ve İngilizce; OCR hataları sonucu etkiler.
+
+## Görsel analiz ve akıllı arama (Faz 8)
+
+- ML Kit image labeling modeli APK içindedir; görüntü cihazdan çıkmaz. Model emin değilse etiket ve kategori verilmez, yazının verdiği kategori normalde önce gelir.
+- Bir ekran görüntüsü, ekranında görünen şeye göre kategorilenmez. Ekran görüntüsü olduğu dosya adından, ad bir şey söylemiyorsa modelin kararından anlaşılır.
+- Kuyruk `visual_analysis` tablosundadır: yazıların okunması bitince 10'luk partilerle, tek tek işlenir; pil düşükken veya cihaz çok sıcakken bekler (OCR de öyle). Başarısız görüntü en çok üç kez denenir. O an açılamayan görüntü hakkını kaybetmez; uygulama yeniden başlayınca veya ayarlardaki "Yeniden dene" ile tekrar denenir.
+- `VisualMapper.VERSION` artırılınca bütün görüntülere bir kez daha bakılır.
+- Arama sonuçlarının sırası: kullanıcının etiketi, elle seçilen kategori, analiz sonucu, yazıdaki eşleşme, zayıf işaretler. Kategori, alt kategori ve etiketler, uygulamanın yedi dilinde ekranda yazdığı adla da bulunur. Uygulama Türkçeyken yazıda çoğul ve yumuşamış biçimler de aranır ("faturalar" → "fatura", "kitap" → "kitabı").
+- Sınırlar: güven eşikleri gerçek görsellerle ayarlanmadı; bellek, süre ve pil gerçek cihazda ölçülmedi. Ş/s ve ı/i aynı sayıldığı için "kışı" araması "kişi" gibi anlaşılır.
 
 ## Gereksinimler
 
@@ -91,14 +101,14 @@ Android Studio kullanıyorsanız AGP 9.4'ü destekleyen bir sürüm ve Android S
 
 `.github/workflows/build.yml` ("Android build") her push ve pull request'te çalışır; elle de başlatılabilir.
 
-1. `build`: debug ve release derlemesi, lint, birim testleri.
-2. `device-test`: API 26, 29 ve 36 emülatörlerinde testler; API 36'da ayrıca küçültülmüş release APK açılış testi. Emülatöre yer açmak için sunucudaki kullanılmayan araçlar silinir.
+1. `build`: debug ve release derlemesi, lint, birim testleri. Depodaki veritabanı şeması derleyicinin çıktısıyla aynı değilse durur.
+2. `device-test`: API 26, 29, 30 ve 36 emülatörlerinde testler; API 36'da ayrıca küçültülmüş release APK ile açılış, yazı okuma ve görsel analiz testi. Emülatöre yer açmak için sunucudaki kullanılmayan araçlar silinir.
 
 Elle başlatma: Actions → Android build → Run workflow → dalı seçin. ("Run workflow" düğmesi, iş akışı dosyası varsayılan dalda da varsa görünür.)
 
 Derleme işi APK'da INTERNET izni olmadığını da denetler. `release-test-apk` her çalışmada yeni, geçici bir anahtarla imzalanır; mağazaya yüklenmez.
 
-Çıktılar (çalışma sayfasının "Artifacts" bölümü): `release-test-apk`, `debug-apk`, `reports-and-schemas`, `test-results-api26/29/36`.
+Çıktılar (çalışma sayfasının "Artifacts" bölümü): `release-test-apk`, `debug-apk`, `reports-and-schemas`, `test-results-api26/29/30/36`.
 
 ## İmzalama
 
@@ -110,15 +120,17 @@ Farklı anahtarla imzalanmış bir sürüm, kurulu olanın üzerine güncellenem
 
 ## Veritabanı ve migration
 
-- Room 3, sürüm 5. Şemalar `app/schemas/` altındadır.
+- Room 3, sürüm 6. Şemalar `app/schemas/` altındadır. `4.json`, `5.json` ve `6.json` derleme yapılmadan üretildi; kimlik özetleri, Room derleyicisinin kullandığı yöntemle yeniden hesaplanıp doğrulandı.
 - 1 → 2: `screenshot` tablosuna `storageType TEXT NOT NULL DEFAULT 'REFERENCE'` sütunu ve `dateAdded` indeksi eklenir. Mevcut satırlar korunur.
 - 2 → 3: `ocrAttempts INTEGER NOT NULL DEFAULT 0` sütunu ve `screenshot_fts` (FTS5) sanal tablosu eklenir. Mevcut kayıtlar ve favoriler korunur.
-- 3 → 4: yalnız `import_batch` ve `import_item` tabloları eklenir. Mevcut tablolar ve FTS5 indeksi değişmez. `4.json` Room derleyicisinin çıktısı değildir: build çalıştırılmadan, `3.json` ve kaynak koddan elle üretildi. İlk derlemede üretilecek dosyayla karşılaştırılmalı; fark varsa derleyicinin çıktısı esas alınır.
-- 4 → 5: `screenshot` tablosuna `subcategoryId`, `categoryConfidence`, `classifierVersion` (0) ve `contentFormat` (UNKNOWN) sütunları, ayrıca boş `tag` ve `screenshot_tag` tabloları eklenir. Mevcut değerler değişmez, yeniden sınıflandırma yapılmaz. `5.json` de elle üretildi; ilk derlemenin çıktısıyla karşılaştırılmalı.\n- Yıkıcı migration kullanılmaz.
+- 3 → 4: yalnız `import_batch` ve `import_item` tabloları eklenir. Mevcut tablolar ve FTS5 indeksi değişmez.
+- 4 → 5: `screenshot` tablosuna `subcategoryId`, `categoryConfidence`, `classifierVersion` (0) ve `contentFormat` (UNKNOWN) sütunları, ayrıca boş `tag` ve `screenshot_tag` tabloları eklenir. Mevcut değerler değişmez, yeniden sınıflandırma yapılmaz.
+- 5 → 6: yalnız boş `visual_analysis` tablosu eklenir. Mevcut tablolar değişmez.
+- Yıkıcı migration kullanılmaz.
 
 ## Bilinen sınırlar
 
-- Photo Picker gerçek dosya adı yerine sayısal bir ad verebilir.
+- Photo Picker gerçek dosya adı yerine sayısal bir ad verebilir. Böyle bir ekran görüntüsü ancak görsel analiz açıksa tanınır.
 - Android 8.0–8.1 HEIC çözemez; bu dosyalar "dosya bozuk" olarak reddedilir.
 - İçe aktarma kuyruğu kalıcıdır. Uygulama, erişim güvenceye alınmadan kapanırsa ilgili dosyaların yeniden seçilmesi gerekebilir.
 - Aktarım ön plan hizmeti kullanmaz; uygulama arka plandayken sistem geciktirebilir.
@@ -149,18 +161,20 @@ Farklı anahtarla imzalanmış bir sürüm, kurulu olanın üzerine güncellenem
   - [ ] 4.1–4.3 için gerçek cihaz denemesi
 - [ ] Faz 5: test, erişilebilirlik, performans
 - [ ] Faz 6: imzalama, gizlilik politikası, mağaza metni, AAB
+- [ ] Faz 8: görsel analiz ve akıllı arama (`docs/PHASE8_REPORT.md`)
+  - [x] 8A–8G: kod
+  - [ ] Gerçek görsellerle doğruluk ölçümü ve eşik ayarı
+  - [ ] Gerçek cihazda bellek, süre, pil ve ısı ölçümü
 
 ## Bilinen sınırlamalar
 
 - Arapça ve Kiril yazılar okunmaz.
-- Kategorileme yalnız Türkçe ve İngilizce anahtar sözcüklere dayanır. Kurallar değişince eski kayıtlar kendiliğinden yeniden hesaplanmaz.
+- Yazıdan kategorileme yalnız Türkçe ve İngilizce anahtar sözcüklere dayanır.
 - Yedekleme için geçici olarak yedek boyutu kadar boş alan gerekir; ilerleme yüzdesi ve iptal yoktur.
 - Geri yüklenen görüntüler uygulama içine kopyalanır.
 - Uygulama kaldırılırsa kayıtlar silinir; önceden yedek dışa aktarılmalıdır. Yedek şifrelenmez.
 
 ## Gelecek geliştirmeler (henüz yapılmadı)
 
-- Biyometrik uygulama kilidi.
-- Görsel tanıma.
-- Çok dilli sınıflandırma, alt kategoriler ve konu etiketleri.
+- Çok dilli sınıflandırma.
 - Faz 3D: ilk Google Play yayınından sonraya ertelendi.
