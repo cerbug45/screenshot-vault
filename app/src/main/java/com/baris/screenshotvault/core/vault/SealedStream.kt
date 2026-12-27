@@ -93,6 +93,8 @@ class OpeningStream(private val input: InputStream, key: ByteArray) : InputStrea
         val next = ByteArray(sealed.size)
         val following = if (held == sealed.size) input.fill(next) else 0
         val last = following == 0
+        // Too short to hold even a tag. Some providers answer that with an error of another kind.
+        if (held < TAG) throw DamagedStreamException()
         try {
             plain = blockCipher(Cipher.DECRYPT_MODE, key, index++, last).doFinal(sealed, 0, held)
         } catch (_: GeneralSecurityException) {
