@@ -1,5 +1,7 @@
 package com.baris.screenshotvault.core.security
 
+import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
+import javax.crypto.Cipher
 import android.app.KeyguardManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -91,5 +93,28 @@ class DeviceAuthenticator(
         } catch (_: ActivityNotFoundException) {
             appLock.authFailed(LockError.FAILED)
         }
+    }
+}
+
+/** Create it in onCreate, like [DeviceAuthenticator]. A prompt open during rotation is closed without a result. */
+class ActivityBiometricGate(private val activity: FragmentActivity) : BiometricGate {
+    override fun isAvailable(): Boolean =
+        BiometricManager.from(activity).canAuthenticate(BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
+
+    override fun release(cipher: Cipher, title: String, onResult: (Cipher?) -> Unit) {
+        val prompt = BiometricPrompt(
+            activity,
+            ContextCompat.getMainExecutor(activity),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = onResult(result.cryptoObject?.cipher)
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) = onResult(null)
+            },
+        )
+        val info = BiometricPrompt.PromptInfo.Builder()
+            .setTitle(title)
+            .setNegativeButtonText(activity.getString(R.string.cancel))
+            .setAllowedAuthenticators(BIOMETRIC_STRONG)
+            .build()
+        prompt.authenticate(info, BiometricPrompt.CryptoObject(cipher))
     }
 }

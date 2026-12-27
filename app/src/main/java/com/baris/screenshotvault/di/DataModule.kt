@@ -1,5 +1,10 @@
 package com.baris.screenshotvault.di
 
+import com.baris.screenshotvault.core.database.VaultDao
+import com.baris.screenshotvault.core.vault.DeviceKeys
+import com.baris.screenshotvault.core.vault.VaultHeaderStore
+import com.baris.screenshotvault.data.vault.AndroidDeviceKeys
+import com.baris.screenshotvault.data.vault.PrefsVaultHeader
 import com.baris.screenshotvault.data.vision.MlKitVisualAnalyzer
 import com.baris.screenshotvault.data.vision.VisualAnalyzer
 import com.baris.screenshotvault.data.vision.VisualProcessor
@@ -78,6 +83,9 @@ object DatabaseModule {
     fun provideInsightDao(database: VaultDatabase): InsightDao = database.insightDao()
 
     @Provides
+    fun provideVaultDao(database: VaultDatabase): VaultDao = database.vaultDao()
+
+    @Provides
     fun provideOrganizerDao(database: VaultDatabase): OrganizerDao = database.organizerDao()
 }
 
@@ -111,6 +119,12 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindVisualSwitch(impl: PrefsVisualSwitch): VisualSwitch
+
+    @Binds
+    abstract fun bindDeviceKeys(impl: AndroidDeviceKeys): DeviceKeys
+
+    @Binds
+    abstract fun bindVaultHeaderStore(impl: PrefsVaultHeader): VaultHeaderStore
 
     @Binds
     abstract fun bindSearchHistory(impl: StoredSearchHistory): SearchHistory

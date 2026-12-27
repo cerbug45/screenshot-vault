@@ -1,5 +1,8 @@
 package com.baris.screenshotvault
 
+import com.baris.screenshotvault.core.security.ActivityBiometricGate
+import com.baris.screenshotvault.core.security.SecureScreens
+import com.baris.screenshotvault.data.vault.Vault
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
@@ -31,6 +34,7 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
     @Inject lateinit var appLock: AppLock
+    @Inject lateinit var vault: Vault
     private lateinit var authenticator: DeviceAuthenticator
 
     private val confirmCredential = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -40,11 +44,11 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) appLock.onLaunch()
-        secureWindow(appLock.enabled)
+        secureWindow(appLock.enabled || SecureScreens.active)
         enableEdgeToEdge()
         authenticator = DeviceAuthenticator(this, appLock, confirmCredential)
         authenticator.refreshDeviceSecurity()
-        val controller = LockController(appLock, authenticator)
+        val controller = LockController(appLock, authenticator, ActivityBiometricGate(this))
         val prefs = AppPrefs(this)
         setContent {
             val dark = when (prefs.theme) {
@@ -62,8 +66,9 @@ class MainActivity : FragmentActivity() {
             val appState = rememberSaveableStateHolder()
             val locked = appLock.locked
             val enabled = appLock.enabled
+            val secret = SecureScreens.active
             SideEffect {
-                secureWindow(enabled)
+                secureWindow(enabled || secret)
                 // Undoes onStop's hiding: after a recomposition, what is composed matches the lock.
                 contentView().visibility = View.VISIBLE
             }
@@ -99,8 +104,10 @@ class MainActivity : FragmentActivity() {
         super.onStop()
         if (isChangingConfigurations) return
         appLock.onStop()
+        // The vault never stays open behind another app.
+        vault.close()
         // Composition pauses while stopped. Hiding stops an old frame from showing on return.
-        if (appLock.enabled && !appLock.locked) contentView().visibility = View.INVISIBLE
+        if ((appLock.enabled && !appLock.locked) || SecureScreens.active) contentView().visibility = View.INVISIBLE
     }
 
     private fun contentView(): View = findViewById(android.R.id.content)

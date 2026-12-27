@@ -27,14 +27,14 @@ interface InsightDao {
 
     @Query(
         "SELECT COUNT(*) FROM screenshot s LEFT JOIN document d ON d.screenshotId = s.id " +
-            "WHERE s.ocrStatus = 'COMPLETED' AND (d.screenshotId IS NULL OR (d.version < :version AND d.isEdited = 0))",
+            "WHERE s.ocrStatus = 'COMPLETED' AND (d.screenshotId IS NULL OR d.version < :version)",
     )
     fun observeUnreadCount(version: Int): Flow<Int>
 
     @Query(
         "SELECT s.id, s.extractedText, s.categoryId, s.subcategoryId FROM screenshot s " +
             "LEFT JOIN document d ON d.screenshotId = s.id " +
-            "WHERE s.ocrStatus = 'COMPLETED' AND (d.screenshotId IS NULL OR (d.version < :version AND d.isEdited = 0)) " +
+            "WHERE s.ocrStatus = 'COMPLETED' AND (d.screenshotId IS NULL OR d.version < :version) " +
             "ORDER BY s.id DESC LIMIT :limit",
     )
     suspend fun unreadTexts(version: Int, limit: Int): List<UnreadText>
@@ -55,8 +55,35 @@ interface InsightDao {
         spending: String?, isEdited: Boolean,
     )
 
+    /** What the user corrected stays as it is and only counts as read. */
+    @Query("UPDATE document SET version = :version WHERE screenshotId = :id AND isEdited = 1")
+    suspend fun markRead(id: Long, version: Int)
+
     @Transaction
-    suspend fun saveDocuments(documents: List<DocumentEntity>) = documents.forEach { saveDocument(it) }
+    suspend fun saveReadings(readings: List<TextReading>) = readings.forEach {
+        saveDocument(it.document)
+        markRead(it.document.screenshotId, it.document.version)
+        deleteFindings(it.document.screenshotId)
+        it.findings.forEach { (kind, count) -> addFinding(it.document.screenshotId, kind, count) }
+    }
+
+    @Query("DELETE FROM sensitive_finding WHERE screenshotId = :id")
+    suspend fun deleteFindings(id: Long)
+
+    @Query("INSERT OR IGNORE INTO sensitive_finding (screenshotId, kind, count) SELECT id, :kind, :count FROM screenshot WHERE id = :id")
+    suspend fun addFinding(id: Long, kind: String, count: Int)
+
+    @Query("SELECT * FROM sensitive_finding WHERE screenshotId = :id")
+    fun observeFindings(id: Long): Flow<List<SensitiveFindingEntity>>
+
+    @Query("SELECT kind AS name, COUNT(*) AS images FROM sensitive_finding GROUP BY kind ORDER BY images DESC")
+    fun observeFindingCounts(): Flow<List<NameCount>>
+
+    @Query(
+        "SELECT s.id FROM sensitive_finding f JOIN screenshot s ON s.id = f.screenshotId WHERE f.kind = :kind " +
+            "ORDER BY s.dateAdded DESC, s.id DESC",
+    )
+    fun observeImagesWith(kind: String): Flow<List<Long>>
 
     @Transaction
     suspend fun saveDocument(it: DocumentEntity) {
@@ -152,3 +179,6 @@ data class StoredRow(
     val isFavorite: Boolean,
     val isPhoto: Boolean,
 )
+
+/** What reading one text has brought: the document and how often each kind of sensitive information is in it. */
+data class TextReading(val document: DocumentEntity, val findings: Map<String, Int>)

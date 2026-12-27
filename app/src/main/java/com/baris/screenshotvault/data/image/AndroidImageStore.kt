@@ -234,6 +234,16 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
         }
     }
 
+    override suspend fun read(uri: String, action: (InputStream) -> Unit) = withContext(Dispatchers.IO) {
+        try {
+            open(Uri.parse(uri)).use(action)
+        } catch (e: SecurityException) {
+            throw ImageStoreException(ImportError.INACCESSIBLE, cause = e)
+        } catch (e: IOException) {
+            throw ImageStoreException(if (e.isDiskFull()) ImportError.NO_SPACE else ImportError.INACCESSIBLE, cause = e)
+        }
+    }
+
     override suspend fun preview(uri: String): Pixels? = withContext(Dispatchers.IO) {
         val source = Uri.parse(uri)
         try {

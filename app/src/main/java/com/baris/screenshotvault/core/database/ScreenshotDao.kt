@@ -274,14 +274,19 @@ interface ScreenshotDao {
     suspend fun deleteIndex(id: Long)
 
     @Query("DELETE FROM document WHERE screenshotId = :id AND isEdited = 0")
-    suspend fun forgetReading(id: Long)
+    suspend fun forgetDocument(id: Long)
+
+    /** The user's document stays, but the new text is looked through again. */
+    @Query("UPDATE document SET version = 0 WHERE screenshotId = :id")
+    suspend fun readAgain(id: Long)
 
     /** Saves the text and re-indexes it in one transaction. False if the screenshot was deleted meanwhile. */
     @Transaction
     suspend fun saveText(id: Long, text: String, indexBody: String, now: Long): Boolean {
         if (markCompleted(id, text, now) == 0) return false
         // What was read from the old text no longer holds, except what the user corrected.
-        forgetReading(id)
+        forgetDocument(id)
+        readAgain(id)
         deleteIndex(id)
         insertIndex(id, indexBody)
         return true

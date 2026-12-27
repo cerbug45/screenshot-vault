@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.feature.lock
 
+import com.baris.screenshotvault.core.security.BiometricGate
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -38,7 +39,7 @@ import com.baris.screenshotvault.core.security.DeviceAuthenticator
 import com.baris.screenshotvault.core.security.LockAction
 import com.baris.screenshotvault.core.security.LockError
 
-class LockController(val appLock: AppLock, val authenticator: DeviceAuthenticator)
+class LockController(val appLock: AppLock, val authenticator: DeviceAuthenticator, val biometrics: BiometricGate)
 
 val LocalLockController = staticCompositionLocalOf<LockController> { error("No LockController") }
 

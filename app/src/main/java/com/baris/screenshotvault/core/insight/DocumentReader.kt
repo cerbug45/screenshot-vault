@@ -38,8 +38,8 @@ data class DocumentFacts(
 
 /** Reads receipts, invoices, tickets, bookings and similar documents from recognised text, by rules and on the device. */
 object DocumentReader {
-    /** Raise this whenever results can change, so that stored texts are read again. What the user corrected stays. */
-    const val VERSION = 1
+    /** Also covers [SensitiveScanner], which reads in the same go. Raise this whenever results can change, so that stored texts are read again. What the user corrected stays. */
+    const val VERSION = 2
 
     private class Rule(val type: DocumentType, strong: String, weak: String, vararg val fits: Subcategory) {
         val strong = Words(strong)

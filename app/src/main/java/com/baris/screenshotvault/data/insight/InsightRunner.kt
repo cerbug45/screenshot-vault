@@ -2,6 +2,8 @@ package com.baris.screenshotvault.data.insight
 
 import android.util.Log
 import com.baris.screenshotvault.core.database.DocumentEntity
+import com.baris.screenshotvault.core.database.TextReading
+import com.baris.screenshotvault.core.insight.SensitiveScanner
 import com.baris.screenshotvault.core.database.InsightDao
 import com.baris.screenshotvault.core.database.UnreadText
 import com.baris.screenshotvault.core.insight.DocumentFacts
@@ -36,21 +38,25 @@ class InsightRunner @Inject constructor(private val dao: InsightDao) {
             val batch = dao.unreadTexts(DocumentReader.VERSION, BATCH)
             if (batch.isEmpty()) return
             // Written together: a transaction for each would be most of the work.
-            dao.saveDocuments(batch.map { read(it) })
+            dao.saveReadings(batch.map { read(it) })
         }
     }
 
-    private fun read(row: UnreadText): DocumentEntity {
-        val facts = try {
-            DocumentReader.read(row.extractedText, CatalogCategory.fromId(row.categoryId), Subcategory.fromId(row.subcategoryId), LocalDate.now())
+    private fun read(row: UnreadText): TextReading {
+        val category = CatalogCategory.fromId(row.categoryId)
+        val subcategory = Subcategory.fromId(row.subcategoryId)
+        return try {
+            val facts = DocumentReader.read(row.extractedText, category, subcategory, LocalDate.now())
+            // Only the kinds are kept. What was found stays in the text, which the user can have removed.
+            val findings = SensitiveScanner.scan(row.extractedText, facts.type, isChat = subcategory == Subcategory.SOCIAL_CHAT)
+            TextReading(facts.toEntity(row.id), findings.groupingBy { it.kind.name }.eachCount())
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             // One odd text must not stop the others. Only the kind of error is logged, never the text.
             Log.w("VaultInsight", "Reading failed: ${e.javaClass.simpleName}")
-            DocumentFacts()
+            TextReading(DocumentFacts().toEntity(row.id), emptyMap())
         }
-        return facts.toEntity(row.id)
     }
 
     private companion object {

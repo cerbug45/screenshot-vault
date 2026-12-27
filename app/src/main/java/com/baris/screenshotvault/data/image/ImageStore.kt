@@ -62,6 +62,11 @@ interface ImageStore {
      */
     suspend fun hasCameraExif(uri: String): Boolean = false
 
+    /** Hands the file itself to [action]. Throws [ImageStoreException]. */
+    suspend fun read(uri: String, action: (java.io.InputStream) -> Unit) {
+        throw ImageStoreException(com.baris.screenshotvault.domain.model.ImportError.INACCESSIBLE)
+    }
+
     /** The image upright and small, for comparing it with others. Null if it is damaged. Throws like [forEachTile]. */
     suspend fun preview(uri: String): Pixels? = null
 

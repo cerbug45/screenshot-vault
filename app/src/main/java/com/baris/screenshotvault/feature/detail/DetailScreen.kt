@@ -1,5 +1,9 @@
 package com.baris.screenshotvault.feature.detail
 
+import com.baris.screenshotvault.feature.vault.VaultNotices
+import com.baris.screenshotvault.core.designsystem.MoreMenu
+import com.baris.screenshotvault.core.insight.DocumentType
+import com.baris.screenshotvault.feature.vault.SensitiveSection
 import com.baris.screenshotvault.feature.relation.RelatedSection
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -84,13 +88,17 @@ fun DetailRoute(
     val tags by viewModel.tags.collectAsStateWithLifecycle()
     val visual by viewModel.visual.collectAsStateWithLifecycle()
     val document by viewModel.document.collectAsStateWithLifecycle()
+    var moving by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(deleted) { if (deleted) onBack() }
+    VaultNotices(onMoved = onBack)
 
     val item = (state as? DetailState.Content)?.screenshot
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(item?.displayName.orEmpty(), onBack)
+        ScreenHeader(item?.displayName.orEmpty(), onBack) {
+            if (item != null) MoreMenu(stringResource(R.string.vault_move) to { moving = true })
+        }
         when (state) {
             DetailState.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
             DetailState.Missing -> EmptyState(R.drawable.ic_broken, stringResource(R.string.detail_missing))
@@ -110,6 +118,7 @@ fun DetailRoute(
                         SectionTitle(stringResource(R.string.doc_title), Modifier.padding(top = 8.dp))
                         DocumentSection(it, viewModel::saveDocument)
                     }
+                    SensitiveSection(item, document?.documentType ?: DocumentType.NONE, moving, { moving = false })
                 },
                 tags = {
                     TagSection(tags, viewModel::addTag, viewModel::removeTag, viewModel::restoreTag)

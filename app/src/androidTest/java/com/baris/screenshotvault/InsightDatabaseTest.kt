@@ -67,7 +67,6 @@ class InsightDatabaseTest {
 
         insights.saveDocument(read.copy(merchant = "Benim marketim", isEdited = true))
         // Neither a newer version of the rules nor a new reading of the image touches it.
-        assertTrue(insights.unreadTexts(read.version + 1, 10).none { it.id == id })
         insights.saveDocument(read)
         assertTrue(dao.saveText(id, "x", "x", 2))
         assertEquals("Benim marketim", insights.observeDocument(id).first()!!.merchant)
