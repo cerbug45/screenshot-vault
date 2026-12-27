@@ -4,9 +4,6 @@ import com.baris.screenshotvault.data.ocr.OcrScript
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import android.Manifest
-import android.content.pm.PackageManager
-import android.net.ConnectivityManager
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -16,7 +13,6 @@ import com.baris.screenshotvault.data.image.ImageStoreException
 import com.baris.screenshotvault.data.ocr.MlKitOcrEngine
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -42,19 +38,6 @@ class OcrEngineTest {
         val body = " ${SearchText.indexBody(text)} "
         expected.forEach {
             assertTrue("$label: '$it' not found in: $text", body.contains(SearchText.indexBody(it)))
-        }
-    }
-
-    @Test
-    fun appCannotUseTheNetwork() {
-        assertEquals(
-            PackageManager.PERMISSION_DENIED,
-            context.packageManager.checkPermission(Manifest.permission.INTERNET, context.packageName),
-        )
-        if (InstrumentationRegistry.getArguments().getString("offline") == "true") {
-            val connectivity = context.getSystemService(ConnectivityManager::class.java)
-            val network = connectivity.activeNetwork
-            assertNull("still online: ${network?.let(connectivity::getNetworkCapabilities)}", network)
         }
     }
 

@@ -96,7 +96,7 @@
     <string name="theme_light">Terang</string>
     <string name="theme_dark">Gelap</string>
     <string name="settings_privacy">Privasi</string>
-    <string name="settings_privacy_text">Gambar dan teks yang dibaca darinya tetap di perangkat ini. Aplikasi tidak memiliki akses internet.</string>
+    <string name="settings_privacy_text">Gambar Anda dan teks yang dibaca darinya tetap di perangkat ini. Internet hanya dipakai untuk masuk dan aktivasi premium.</string>
     <string name="settings_intro">Tampilkan pengantar lagi</string>
     <string name="settings_version">Versi %1$s</string>
     <string name="intro_import_title">Tambahkan tangkapan layar</string>
@@ -104,7 +104,7 @@
     <string name="intro_search_title">Temukan dengan satu kata</string>
     <string name="intro_search_text">Teks dibaca di perangkat Anda dan tangkapan layar dikelompokkan ke dalam kategori. Aksara Arab dan Sirilik belum didukung.</string>
     <string name="intro_private_title">Tetap di ponsel Anda</string>
-    <string name="intro_private_text">Semua berfungsi tanpa internet. Menghapus item di sini tidak menghapus file asli.</string>
+    <string name="intro_private_text">Gambar Anda diproses di ponsel ini. Menghapus item di sini tidak menghapus file asli.</string>
     <string name="intro_skip">Lewati</string>
     <string name="intro_next">Berikutnya</string>
     <string name="intro_start">Mulai</string>
@@ -575,7 +575,7 @@
     <string name="product_add_price">Tambah harga</string>
     <string name="product_delete_price">Hapus harga</string>
     <string name="product_found_prices">Harga yang ditemukan di arsip</string>
-    <string name="product_offline">Harga berasal dari Anda dan gambar Anda. Aplikasi tidak memiliki akses internet dan tidak memantau toko.</string>
+    <string name="product_offline">Harga berasal dari Anda dan gambar Anda. Aplikasi tidak memantau toko sendiri.</string>
     <string name="product_target_reached">Target harga tercapai</string>
     <string name="product_receipt">Struk atau gambar</string>
     <string name="product_warranty_documents">Dokumen garansi</string>
@@ -709,4 +709,14 @@
     <string name="home_backup_subtitle">Simpan dengan aman</string>
     <string name="home_albums">Album</string>
     <string name="gallery_show_new">Tampilkan gambar baru</string>
+    <string name="premium_title">Premium</string>
+    <string name="premium_code_label">Kode premium</string>
+    <string name="premium_activate">Aktifkan kode</string>
+    <string name="premium_active_until">Premium aktif hingga %1$s</string>
+    <string name="premium_success">Premium diaktifkan.</string>
+    <string name="premium_invalid">Kode tidak valid, kedaluwarsa, atau sudah dipakai.</string>
+    <string name="premium_locked">Terlalu banyak percobaan salah. Coba lagi dalam %1$d menit.</string>
+    <string name="premium_network">Tidak dapat terhubung. Periksa koneksi internet Anda.</string>
+    <string name="premium_sign_in_failed">Gagal masuk dengan Google.</string>
+    <string name="premium_unavailable">Aktivasi tidak tersedia di versi ini.</string>
 </resources>

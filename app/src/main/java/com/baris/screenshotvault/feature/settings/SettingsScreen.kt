@@ -31,6 +31,7 @@ import com.baris.screenshotvault.core.designsystem.ScreenEdge
 import com.baris.screenshotvault.core.designsystem.ScreenHeader
 import com.baris.screenshotvault.core.designsystem.SectionTitle
 import com.baris.screenshotvault.core.settings.AppPrefs
+import com.baris.screenshotvault.feature.premium.PremiumSection
 import com.baris.screenshotvault.core.settings.ThemeMode
 
 @Composable
@@ -43,6 +44,8 @@ fun SettingsScreen(prefs: AppPrefs, onBack: () -> Unit) {
             Modifier.fillMaxSize().verticalScroll(rememberScrollState())
                 .padding(start = ScreenEdge, end = ScreenEdge, bottom = 24.dp),
         ) {
+            SettingsTitle(stringResource(R.string.premium_title))
+            PremiumSection()
             SettingsTitle(stringResource(R.string.settings_theme))
             ThemeChoice(prefs.theme) { prefs.theme = it }
             SettingsTitle(stringResource(R.string.lock_title))

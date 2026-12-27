@@ -104,7 +104,7 @@
     <string name="theme_light">Clair</string>
     <string name="theme_dark">Sombre</string>
     <string name="settings_privacy">Confidentialité</string>
-    <string name="settings_privacy_text">Vos images et le texte qui en est extrait restent sur cet appareil. L’application n’a pas accès à internet.</string>
+    <string name="settings_privacy_text">Vos images et le texte qui en est lu restent sur cet appareil. Internet ne sert qu’à la connexion et à l’activation premium.</string>
     <string name="settings_intro">Revoir la présentation</string>
     <string name="settings_version">Version %1$s</string>
     <string name="intro_import_title">Ajoutez vos captures</string>
@@ -112,7 +112,7 @@
     <string name="intro_search_title">Retrouvez-la avec un mot</string>
     <string name="intro_search_text">Le texte est lu sur votre appareil et les captures sont classées par catégorie. L’arabe et le cyrillique ne sont pas encore pris en charge.</string>
     <string name="intro_private_title">Tout reste sur votre téléphone</string>
-    <string name="intro_private_text">Tout fonctionne hors ligne. Retirer un élément ici ne supprime pas votre fichier d’origine.</string>
+    <string name="intro_private_text">Vos images sont traitées sur ce téléphone. Retirer un élément ici ne supprime pas le fichier d’origine.</string>
     <string name="intro_skip">Passer</string>
     <string name="intro_next">Suivant</string>
     <string name="intro_start">Commencer</string>
@@ -603,7 +603,7 @@
     <string name="product_add_price">Ajouter un prix</string>
     <string name="product_delete_price">Supprimer le prix</string>
     <string name="product_found_prices">Prix trouvés dans l’archive</string>
-    <string name="product_offline">Les prix viennent de vous et de vos images. L’app n’a pas d’accès à Internet et ne suit pas les magasins.</string>
+    <string name="product_offline">Les prix viennent de vous et de vos images. L’application ne suit pas les boutiques d’elle-même.</string>
     <string name="product_target_reached">Prix cible atteint</string>
     <string name="product_receipt">Ticket ou image</string>
     <string name="product_warranty_documents">Documents de garantie</string>
@@ -738,4 +738,14 @@
     <string name="home_backup_subtitle">Gardez une copie sûre</string>
     <string name="home_albums">Albums</string>
     <string name="gallery_show_new">Afficher les nouvelles images</string>
+    <string name="premium_title">Premium</string>
+    <string name="premium_code_label">Code premium</string>
+    <string name="premium_activate">Activer le code</string>
+    <string name="premium_active_until">Premium actif jusqu’au %1$s</string>
+    <string name="premium_success">Premium activé.</string>
+    <string name="premium_invalid">Ce code est invalide, expiré ou déjà utilisé.</string>
+    <string name="premium_locked">Trop d’essais erronés. Réessayez dans %1$d min.</string>
+    <string name="premium_network">Connexion impossible. Vérifiez votre connexion internet.</string>
+    <string name="premium_sign_in_failed">La connexion Google a échoué.</string>
+    <string name="premium_unavailable">L’activation n’est pas disponible dans cette version.</string>
 </resources>

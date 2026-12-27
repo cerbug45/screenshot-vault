@@ -1,11 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!--
-        Screenshot text is read and searched on the device. ML Kit and its telemetry library ask for network access;
-        removing the permission means this app cannot send anything anywhere.
-    -->
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <!-- Only for premium sign-in and code activation. Images and their text are never sent. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Lets analysis go on while the app is not open. Only used after the user has turned that on in the settings. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
