@@ -1,17 +1,15 @@
 #!/usr/bin/env bash
-# Signs the minified release build with a throwaway key so it can be installed on a real phone for testing.
-# This is NOT the store key. Every run makes a new key, so uninstall the previous test build first.
+# Signs the minified release build with the debug key so it can be installed on a real phone for testing.
+# This is NOT the store key. With the DEBUG_KEYSTORE_BASE64 secret set, every run signs with the same key.
 set -euo pipefail
 tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
 out=app/build/test-apk
 apk="$out/screenshot-vault-release-TEST.apk"
 mkdir -p "$out"
 
-keytool -genkeypair -keystore "$work/test.jks" -storepass android -keypass android -alias test \
-  -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Screenshot Vault device test"
-"$tools/apksigner" sign --ks "$work/test.jks" --ks-pass pass:android --out "$apk" \
+# The debug build before this step has made a key if there was none.
+"$tools/apksigner" sign --ks "${ANDROID_USER_HOME:-$HOME/.android}/debug.keystore" --ks-key-alias androiddebugkey \
+  --ks-pass pass:android --key-pass pass:android --out "$apk" \
   app/build/outputs/apk/release/app-release-unsigned.apk
 rm -f "$apk.idsig"
 "$tools/apksigner" verify "$apk"
