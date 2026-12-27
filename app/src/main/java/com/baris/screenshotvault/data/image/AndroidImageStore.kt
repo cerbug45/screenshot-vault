@@ -68,7 +68,6 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
         val source = Uri.parse(uri)
         var name: String? = null
         try {
-            var size = -1L
             var modified = 0L
             if (source.scheme == "file") {
                 val file = File(source.path.orEmpty())
@@ -80,7 +79,6 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
                         fun column(key: String) =
                             cursor.getColumnIndex(key).takeIf { it >= 0 && !cursor.isNull(it) }
                         column(OpenableColumns.DISPLAY_NAME)?.let { name = cursor.getString(it) }
-                        column(OpenableColumns.SIZE)?.let { size = cursor.getLong(it) }
                         // Documents report milliseconds, MediaStore reports seconds.
                         modified = column("last_modified")?.let { cursor.getLong(it) }
                             ?: column("date_modified")?.let { cursor.getLong(it) * 1000 } ?: 0L
@@ -110,7 +108,8 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
             ImageInfo(
                 displayName = name?.takeIf { it.isNotBlank() } ?: source.lastPathSegment ?: "image",
                 mimeType = mime,
-                fileSize = if (size > 0) size else read,
+                // What was actually read, not what a provider claims about the file.
+                fileSize = read,
                 width = bounds.outWidth,
                 height = bounds.outHeight,
                 dateModified = modified,

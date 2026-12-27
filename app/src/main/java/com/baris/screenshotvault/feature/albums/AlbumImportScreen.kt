@@ -91,7 +91,13 @@ fun AlbumImportRoute(onBack: () -> Unit, onImportStarted: () -> Unit, viewModel:
 
     val folder = open
     if (folder == null) {
-        Folders(folders, onBack, onChoose = { choose(it) }, onOpen = { viewModel.show(it.treeUri, it.id) }, onRemove = viewModel::remove)
+        Folders(
+            folders, onBack, onChoose = { choose(it) }, onOpen = { viewModel.show(it.treeUri, it.id) }, onRemove = viewModel::remove,
+            onRescan = {
+                viewModel.rescan(it)
+                onImportStarted()
+            },
+        )
     } else {
         BackHandler(onBack = viewModel::close)
         FolderContent(folder, viewModel, onImportStarted)
@@ -105,6 +111,7 @@ internal fun Folders(
     onChoose: (reconnect: Long?) -> Unit,
     onOpen: (FolderRow) -> Unit,
     onRemove: (Long) -> Unit,
+    onRescan: (FolderRow) -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(stringResource(R.string.albums_title), onBack) {
@@ -126,13 +133,13 @@ internal fun Folders(
             contentPadding = PaddingValues(start = ScreenEdge, top = 4.dp, end = ScreenEdge, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(folders, key = { it.id }) { Folder(it, { onChoose(it.id) }, { onOpen(it) }, { onRemove(it.id) }) }
+            items(folders, key = { it.id }) { Folder(it, { onChoose(it.id) }, { onOpen(it) }, { onRemove(it.id) }, { onRescan(it) }) }
         }
     }
 }
 
 @Composable
-private fun Folder(row: FolderRow, onReconnect: () -> Unit, onOpen: () -> Unit, onRemove: () -> Unit) {
+private fun Folder(row: FolderRow, onReconnect: () -> Unit, onOpen: () -> Unit, onRemove: () -> Unit, onRescan: () -> Unit) {
     val count = row.count
     Group {
         GroupRow(
@@ -150,6 +157,7 @@ private fun Folder(row: FolderRow, onReconnect: () -> Unit, onOpen: () -> Unit, 
         }
         Row(Modifier.padding(horizontal = 8.dp)) {
             if (count == null) TextButton(onClick = onReconnect) { Text(stringResource(R.string.albums_reconnect)) }
+            if (count != null) TextButton(onClick = onRescan) { Text(stringResource(R.string.albums_rescan)) }
             TextButton(onClick = onRemove) { Text(stringResource(R.string.albums_remove)) }
         }
     }

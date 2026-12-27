@@ -134,6 +134,7 @@
     <string name="albums_empty">Escolha uma pasta, como Screenshots, para vê-la aqui como álbum.</string>
     <string name="albums_remove">Remover da lista</string>
     <string name="albums_reconnect">Reconectar</string>
+    <string name="albums_rescan">Verificar novamente</string>
     <string name="albums_access_lost">Não é possível acessar esta pasta.</string>
     <string name="albums_include_subfolders">Incluir subpastas</string>
     <string name="albums_scanning">Lendo a pasta…</string>

@@ -129,6 +129,7 @@
     <string name="albums_empty">Burada albüm olarak görmek için Screenshots gibi bir klasör seçin.</string>
     <string name="albums_remove">Listeden kaldır</string>
     <string name="albums_reconnect">Yeniden bağla</string>
+    <string name="albums_rescan">Yeniden tara</string>
     <string name="albums_access_lost">Bu klasöre erişilemiyor.</string>
     <string name="albums_include_subfolders">Alt klasörleri dahil et</string>
     <string name="albums_scanning">Klasör okunuyor…</string>

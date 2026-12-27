@@ -56,6 +56,7 @@ class ImportManager @Inject constructor(
     }
 
     private suspend fun recover() {
+        repository.removePreviewImports()
         repository.removeOrphans()
         processor.sweep()
         folders.releaseUnused()
@@ -63,9 +64,10 @@ class ImportManager @Inject constructor(
     }
 
     fun import(uris: List<String>, sourceId: Long? = null, repairOnly: Boolean = false) {
-        if (uris.isEmpty()) return // The picker was cancelled.
+        val wanted = uris.filterNot(::isPreviewUri)
+        if (wanted.isEmpty()) return // The picker was cancelled, or only previews were handed over.
         scope.launch {
-            processor.enqueue(uris, sourceId, repairOnly)
+            processor.enqueue(wanted, sourceId, repairOnly)
             start()
         }
     }

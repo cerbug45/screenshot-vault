@@ -134,6 +134,7 @@
     <string name="albums_empty">Choisissez un dossier, par exemple Screenshots, pour le voir ici comme album.</string>
     <string name="albums_remove">Retirer de la liste</string>
     <string name="albums_reconnect">Reconnecter</string>
+    <string name="albums_rescan">Analyser à nouveau</string>
     <string name="albums_access_lost">Impossible d’accéder à ce dossier.</string>
     <string name="albums_include_subfolders">Inclure les sous-dossiers</string>
     <string name="albums_scanning">Lecture du dossier…</string>

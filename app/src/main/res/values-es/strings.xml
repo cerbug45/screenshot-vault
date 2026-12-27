@@ -134,6 +134,7 @@
     <string name="albums_empty">Elige una carpeta, por ejemplo Screenshots, para verla aquí como álbum.</string>
     <string name="albums_remove">Quitar de la lista</string>
     <string name="albums_reconnect">Volver a conectar</string>
+    <string name="albums_rescan">Escanear de nuevo</string>
     <string name="albums_access_lost">No se puede acceder a esta carpeta.</string>
     <string name="albums_include_subfolders">Incluir subcarpetas</string>
     <string name="albums_scanning">Leyendo la carpeta…</string>

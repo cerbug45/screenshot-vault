@@ -130,6 +130,7 @@
     <string name="albums_empty">Wähle einen Ordner, z. B. Screenshots, um ihn hier als Album zu sehen.</string>
     <string name="albums_remove">Aus Liste entfernen</string>
     <string name="albums_reconnect">Neu verbinden</string>
+    <string name="albums_rescan">Neu scannen</string>
     <string name="albums_access_lost">Auf diesen Ordner kann nicht zugegriffen werden.</string>
     <string name="albums_include_subfolders">Unterordner einbeziehen</string>
     <string name="albums_scanning">Ordner wird gelesen…</string>

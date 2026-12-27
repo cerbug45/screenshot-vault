@@ -205,6 +205,10 @@ interface ScreenshotDao {
     @Query("SELECT uri FROM screenshot")
     suspend fun allUris(): List<String>
 
+    /** Records that may be removed without losing a choice of the user's. */
+    @Query("SELECT id, uri FROM screenshot WHERE storageType = 'REFERENCE' AND isFavorite = 0 AND categoryIsManual = 0")
+    suspend fun untouchedReferences(): List<IdUri>
+
     // A file that is reachable again is analysed again, since its format may not have been readable before.
     @Query("UPDATE screenshot SET uri = :uri, storageType = :storageType, classifierVersion = 0 WHERE id = :id")
     suspend fun relinkRow(id: Long, uri: String, storageType: String)
@@ -604,6 +608,8 @@ interface ScreenshotDao {
     suspend fun fillContentFormat(id: Long, format: ContentFormat)
 }
 
+
+data class IdUri(val id: Long, val uri: String)
 
 /** An interface, not a lambda type, so that Room can generate the override. */
 fun interface TransactionBody {

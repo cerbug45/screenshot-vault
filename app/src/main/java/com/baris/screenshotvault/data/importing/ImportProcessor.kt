@@ -94,7 +94,8 @@ class ImportProcessor @Inject constructor(
     private suspend fun process(item: ImportItemEntity) {
         val batch = dao.batch(item.batchId) ?: return
         val result = try {
-            repository.importQueued(
+            // Queued by an earlier version. The staged copy has no path, so the original address is asked.
+            if (isPreviewUri(item.sourceUri)) ImportResult.Skipped else repository.importQueued(
                 QueuedImage(item.id, item.stagedUri ?: item.sourceUri, item.displayName, batch.sourceId, batch.repairOnly),
             )
         } catch (e: CancellationException) {

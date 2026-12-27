@@ -5,6 +5,7 @@ import com.baris.screenshotvault.core.database.CategoryCount
 import com.baris.screenshotvault.core.database.OcrCounts
 import com.baris.screenshotvault.core.database.STORAGE_REFERENCE
 import com.baris.screenshotvault.core.database.QueuedImage
+import com.baris.screenshotvault.core.database.IdUri
 import com.baris.screenshotvault.core.database.ScreenshotDao
 import com.baris.screenshotvault.core.database.ScreenshotEntity
 import com.baris.screenshotvault.core.database.TagOnImage
@@ -124,6 +125,10 @@ class FakeDao : ScreenshotDao {
     override suspend fun findDuplicate(uri: String, hash: String) =
         rows.value.find { it.uri == uri || it.contentHash == hash }
     override suspend fun allUris() = rows.value.map { it.uri }
+
+    override suspend fun untouchedReferences() = rows.value
+        .filter { it.storageType == "REFERENCE" && !it.isFavorite && !it.categoryIsManual }
+        .map { IdUri(it.id, it.uri) }
 
     override suspend fun relinkRow(id: Long, uri: String, storageType: String) =
         update(id) { it.copy(uri = uri, storageType = storageType, classifierVersion = 0) }

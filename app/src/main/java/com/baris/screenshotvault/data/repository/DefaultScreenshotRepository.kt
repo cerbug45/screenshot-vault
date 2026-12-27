@@ -14,6 +14,7 @@ import com.baris.screenshotvault.domain.model.MAX_TAG_NAME
 import com.baris.screenshotvault.domain.model.ImageTag
 import kotlinx.coroutines.Dispatchers
 import com.baris.screenshotvault.data.image.StoredImage
+import com.baris.screenshotvault.data.importing.isPreviewUri
 import com.baris.screenshotvault.data.category.analyse
 import com.baris.screenshotvault.core.category.VisualMapper
 import com.baris.screenshotvault.domain.model.CatalogCategory
@@ -493,6 +494,11 @@ class DefaultScreenshotRepository @Inject constructor(
 
     override suspend fun removeOrphans() = writes.withLock {
         store.removeOrphans(dao.allUris().toSet())
+    }
+
+    override suspend fun removePreviewImports() {
+        // delete() only gives back a permission for a referenced file; it never deletes the file.
+        dao.untouchedReferences().filter { isPreviewUri(it.uri) }.forEach { delete(it.id) }
     }
 
     private fun ScreenshotEntity.toModel() = Screenshot(

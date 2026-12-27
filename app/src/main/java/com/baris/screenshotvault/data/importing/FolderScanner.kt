@@ -69,7 +69,9 @@ class FolderScanner @Inject constructor(@ApplicationContext private val context:
                 Document.COLUMN_MIME_TYPE, Document.COLUMN_LAST_MODIFIED,
             )
             val found = mutableListOf<FolderImage>()
-            val pending = ArrayDeque(listOf(DocumentsContract.getTreeDocumentId(tree)))
+            val root = DocumentsContract.getTreeDocumentId(tree)
+            // Picking a preview folder itself brings in nothing either.
+            val pending = ArrayDeque(if (isPreviewFolder(documentPath(root))) emptyList() else listOf(root))
             val seen = mutableSetOf<String>()
             while (pending.isNotEmpty()) {
                 coroutineContext.ensureActive()
@@ -82,7 +84,9 @@ class FolderScanner @Inject constructor(@ApplicationContext private val context:
                         val id = it.getString(0) ?: continue
                         val type = it.getString(2)
                         if (type == Document.MIME_TYPE_DIR) {
-                            if (includeSubfolders) pending.add(id)
+                            // The name is checked too, for providers whose ids are not paths.
+                            val preview = isPreviewFolder(documentPath(id)) || isPreviewFolder(it.getString(1).orEmpty())
+                            if (includeSubfolders && !preview) pending.add(id)
                         } else if (type?.lowercase() in SUPPORTED_TYPES) {
                             val uri = DocumentsContract.buildDocumentUriUsingTree(tree, id).toString()
                             found += FolderImage(uri, it.getString(1) ?: "image", it.getLong(3))

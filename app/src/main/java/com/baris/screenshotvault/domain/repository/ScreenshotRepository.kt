@@ -69,4 +69,10 @@ interface ScreenshotRepository {
 
     /** Cleans up app-owned files left behind if the process died half way through. */
     suspend fun removeOrphans()
+
+    /**
+     * Forgets previews that an earlier version imported from thumbnail or cache folders. Only the app's records go;
+     * no file of the user's is touched. Favorites and images the user has categorised stay.
+     */
+    suspend fun removePreviewImports()
 }

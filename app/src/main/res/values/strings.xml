@@ -129,6 +129,7 @@
     <string name="albums_empty">Choose a folder, such as Screenshots, to see it here as an album.</string>
     <string name="albums_remove">Remove from list</string>
     <string name="albums_reconnect">Reconnect</string>
+    <string name="albums_rescan">Scan again</string>
     <string name="albums_access_lost">This folder can’t be accessed.</string>
     <string name="albums_include_subfolders">Include subfolders</string>
     <string name="albums_scanning">Reading folder…</string>

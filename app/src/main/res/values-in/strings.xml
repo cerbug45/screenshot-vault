@@ -126,6 +126,7 @@
     <string name="albums_empty">Pilih folder, misalnya Screenshots, agar tampil di sini sebagai album.</string>
     <string name="albums_remove">Hapus dari daftar</string>
     <string name="albums_reconnect">Hubungkan ulang</string>
+    <string name="albums_rescan">Pindai lagi</string>
     <string name="albums_access_lost">Folder ini tidak dapat diakses.</string>
     <string name="albums_include_subfolders">Sertakan subfolder</string>
     <string name="albums_scanning">Membaca folder…</string>

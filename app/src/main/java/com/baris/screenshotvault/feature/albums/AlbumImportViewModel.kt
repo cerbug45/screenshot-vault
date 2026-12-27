@@ -120,6 +120,14 @@ class AlbumImportViewModel @Inject constructor(
         importManager.import(folder.images.map { it.uri }, folder.sourceId)
     }
 
+    /** Reads the whole folder again. What is already here is recognised by its content and not added twice. */
+    fun rescan(folder: FolderRow) {
+        viewModelScope.launch {
+            val images = attempt { access.images(folder.treeUri, true) } ?: return@launch
+            importManager.import(images.map { it.uri }, folder.id)
+        }
+    }
+
     fun remove(id: Long) {
         viewModelScope.launch { sources.remove(id) }
     }
