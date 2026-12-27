@@ -64,9 +64,6 @@
     <string name="search_scripts_note">Lit les écritures latine, chinoise, japonaise, coréenne et devanagari, uniquement sur cet appareil. L’arabe et le cyrillique ne sont pas encore pris en charge.</string>
     <string name="ocr_progress">Lecture du texte : %1$d captures sur %2$d terminées</string>
     <string name="ocr_title">Texte de cette capture</string>
-    <string name="ocr_pending">En attente de lecture</string>
-    <string name="ocr_processing">Lecture du texte…</string>
-    <string name="ocr_no_text">Aucun texte détecté. L’arabe et le cyrillique ne peuvent pas encore être lus.</string>
     <string name="ocr_error_inaccessible">Impossible de lire le texte, car l’image ne s’ouvre pas.</string>
     <string name="ocr_error_unreadable">Impossible de lire du texte dans ce fichier image.</string>
     <string name="ocr_error_unknown">La reconnaissance du texte a échoué.</string>

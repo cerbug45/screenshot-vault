@@ -61,9 +61,6 @@
     <string name="search_scripts_note">Liest lateinische, chinesische, japanische, koreanische und Devanagari-Schrift, nur auf diesem Gerät. Arabisch und Kyrillisch werden noch nicht unterstützt.</string>
     <string name="ocr_progress">Text wird gelesen: %1$d von %2$d Screenshots fertig</string>
     <string name="ocr_title">Text in diesem Screenshot</string>
-    <string name="ocr_pending">Wartet auf Texterkennung</string>
-    <string name="ocr_processing">Text wird gelesen…</string>
-    <string name="ocr_no_text">Kein Text erkannt. Arabisch und Kyrillisch können noch nicht gelesen werden.</string>
     <string name="ocr_error_inaccessible">Der Text konnte nicht gelesen werden, weil sich das Bild nicht öffnen lässt.</string>
     <string name="ocr_error_unreadable">Aus dieser Bilddatei konnte kein Text gelesen werden.</string>
     <string name="ocr_error_unknown">Die Texterkennung ist fehlgeschlagen.</string>

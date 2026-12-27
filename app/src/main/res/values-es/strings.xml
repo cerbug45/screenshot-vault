@@ -64,9 +64,6 @@
     <string name="search_scripts_note">Lee texto latino, chino, japonés, coreano y devanagari, solo en este dispositivo. El árabe y el cirílico aún no son compatibles.</string>
     <string name="ocr_progress">Leyendo texto: %1$d de %2$d capturas listas</string>
     <string name="ocr_title">Texto de esta captura</string>
-    <string name="ocr_pending">Pendiente de lectura</string>
-    <string name="ocr_processing">Leyendo texto…</string>
-    <string name="ocr_no_text">No se detectó texto. El árabe y el cirílico aún no se pueden leer.</string>
     <string name="ocr_error_inaccessible">No se pudo leer el texto porque la imagen no se puede abrir.</string>
     <string name="ocr_error_unreadable">No se pudo leer texto de este archivo de imagen.</string>
     <string name="ocr_error_unknown">Falló el reconocimiento de texto.</string>

@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -197,8 +196,7 @@ internal fun Detail(
         CategorySection(item, onCategory, onSubcategory, onRecalculate, outdated, onOutdated, onOutdatedDismiss)
         SectionTitle(stringResource(R.string.tags_title), Modifier.padding(top = 8.dp))
         tags()
-        SectionTitle(stringResource(R.string.ocr_title), Modifier.padding(top = 8.dp))
-        RecognizedText(item, onRetryOcr)
+        if (item.ocrStatus == OcrStatus.FAILED) ReadFailure(item, onRetryOcr)
         Text(
             stringResource(
                 R.string.detail_added,
@@ -297,47 +295,20 @@ private fun RowScope.BarAction(@DrawableRes icon: Int, label: String, onClick: (
     }
 }
 
+/** The text that was read is used for search only and is not shown; a failure still is, with a way to try again. */
 @Composable
-private fun RecognizedText(item: Screenshot, onRetry: () -> Unit) {
-    when (item.ocrStatus) {
-        OcrStatus.PENDING, OcrStatus.PROCESSING -> Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-            Text(
-                stringResource(
-                    if (item.ocrStatus == OcrStatus.PENDING) R.string.ocr_pending else R.string.ocr_processing,
-                ),
-            )
-        }
-        OcrStatus.FAILED -> {
-            Text(
-                stringResource(
-                    when (item.ocrError) {
-                        OcrError.INACCESSIBLE -> R.string.ocr_error_inaccessible
-                        OcrError.UNREADABLE -> R.string.ocr_error_unreadable
-                        else -> R.string.ocr_error_unknown
-                    },
-                ),
-                color = MaterialTheme.colorScheme.error,
-            )
-            FilledTonalButton(onClick = onRetry) { Text(stringResource(R.string.ocr_retry)) }
-        }
-        OcrStatus.COMPLETED -> if (item.text.isBlank()) {
-            Text(stringResource(R.string.ocr_no_text), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } else {
-            Surface(
-                Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-            ) {
-                SelectionContainer {
-                    Text(item.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(16.dp))
-                }
-            }
-        }
-    }
+private fun ReadFailure(item: Screenshot, onRetry: () -> Unit) {
+    Text(
+        stringResource(
+            when (item.ocrError) {
+                OcrError.INACCESSIBLE -> R.string.ocr_error_inaccessible
+                OcrError.UNREADABLE -> R.string.ocr_error_unreadable
+                else -> R.string.ocr_error_unknown
+            },
+        ),
+        color = MaterialTheme.colorScheme.error,
+    )
+    FilledTonalButton(onClick = onRetry) { Text(stringResource(R.string.ocr_retry)) }
 }
 
 private fun copy(context: Context, text: String) {

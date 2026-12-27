@@ -60,9 +60,6 @@
     <string name="search_scripts_note">Latin, Çince, Japonca, Korece ve Devanagari yazıları yalnızca bu cihazda okunur. Arapça ve Kiril henüz desteklenmiyor.</string>
     <string name="ocr_progress">Metin okunuyor: %2$d görüntüden %1$d tanesi tamam</string>
     <string name="ocr_title">Görüntüdeki metin</string>
-    <string name="ocr_pending">Okunmayı bekliyor</string>
-    <string name="ocr_processing">Metin okunuyor…</string>
-    <string name="ocr_no_text">Metin bulunamadı. Arapça ve Kiril yazıları henüz okunamıyor.</string>
     <string name="ocr_error_inaccessible">Görüntü açılamadığı için metin okunamadı.</string>
     <string name="ocr_error_unreadable">Bu görüntü dosyasından metin okunamadı.</string>
     <string name="ocr_error_unknown">Metin tanıma başarısız oldu.</string>

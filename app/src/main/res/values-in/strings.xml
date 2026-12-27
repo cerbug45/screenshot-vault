@@ -58,9 +58,6 @@
     <string name="search_scripts_note">Membaca aksara Latin, Tionghoa, Jepang, Korea, dan Dewanagari, hanya di perangkat ini. Arab dan Sirilik belum didukung.</string>
     <string name="ocr_progress">Membaca teks: %1$d dari %2$d tangkapan layar selesai</string>
     <string name="ocr_title">Teks di tangkapan layar ini</string>
-    <string name="ocr_pending">Menunggu dibaca</string>
-    <string name="ocr_processing">Membaca teks…</string>
-    <string name="ocr_no_text">Tidak ada teks terdeteksi. Aksara Arab dan Sirilik belum dapat dibaca.</string>
     <string name="ocr_error_inaccessible">Teks tidak dapat dibaca karena gambar tidak dapat dibuka.</string>
     <string name="ocr_error_unreadable">Teks tidak dapat dibaca dari file gambar ini.</string>
     <string name="ocr_error_unknown">Pengenalan teks gagal.</string>
