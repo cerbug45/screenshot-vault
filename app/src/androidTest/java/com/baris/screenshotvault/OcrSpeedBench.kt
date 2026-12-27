@@ -16,7 +16,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
 
-private const val IMAGES = 12
+private const val IMAGES = 4
 
 @RunWith(AndroidJUnit4::class)
 class OcrSpeedBench {
@@ -35,13 +35,12 @@ class OcrSpeedBench {
         val latin = setOf(OcrScript.LATIN)
         val all = OcrScript.entries.toSet()
         val configs = listOf(
-            Triple(latin, 1, 1), Triple(latin, 2, 4),
-            Triple(all, 1, 1), Triple(all, 1, 2), Triple(all, 1, 5),
-            Triple(all, 2, 4), Triple(all, 2, 10), Triple(all, 3, 15), Triple(all, 4, 20),
+            Triple(all, 1, 2), Triple(all, 2, 4), Triple(all, 1, 1), Triple(all, 1, 5),
+            Triple(all, 2, 10), Triple(latin, 1, 1), Triple(all, 4, 20),
         )
-        // Twice, to see how much the numbers move on their own.
-        repeat(2) { round ->
-            for ((scripts, workers, permits) in configs) {
+        // The first one again at the end, to see how much the numbers move on their own.
+        run {
+            for ((scripts, workers, permits) in configs + configs.first()) {
                 val database = Room.inMemoryDatabaseBuilder<VaultDatabase>(context).setDriver(BundledSQLiteDriver()).build()
                 images.forEach { database.screenshotDao().insert(imageRow("bench", 1).copy(uri = it, contentHash = it)) }
                 val real = MlKitOcrEngine(store, FixedAnalysis(scripts))
@@ -55,7 +54,7 @@ class OcrSpeedBench {
                 OcrProcessor(database.screenshotDao(), engine, HeavyWorkGate(database.importDao())).run(IMAGES, { workers })
                 val time = System.currentTimeMillis() - start
                 val done = database.screenshotDao().ocrCounts().completed
-                log("round=$round scripts=${scripts.size} workers=$workers models=$permits ${time / IMAGES} ms per image done=$done")
+                log("scripts=${scripts.size} workers=$workers models=$permits ${time / IMAGES} ms per image done=$done")
                 database.close()
             }
         }
