@@ -1,5 +1,8 @@
 package com.baris.screenshotvault.feature.home
 
+import com.baris.screenshotvault.data.importing.ImportState
+import com.baris.screenshotvault.feature.gallery.HeldList
+import androidx.compose.runtime.remember
 import com.baris.screenshotvault.feature.category.CategoryCard
 import com.baris.screenshotvault.domain.model.Screenshot
 import com.baris.screenshotvault.core.designsystem.Chevron
@@ -87,7 +90,7 @@ fun HomeRoute(actions: HomeActions, viewModel: HomeViewModel = hiltViewModel()) 
     val state by viewModel.state.collectAsStateWithLifecycle()
     val importState by viewModel.imports.state.collectAsStateWithLifecycle()
     val pick = rememberImagePicker { viewModel.imports.import(it) }
-    HomeScreen(state, actions, onImport = pick, glance = { Glance(actions.onTool) }) {
+    HomeScreen(state, actions, onImport = pick, importing = importState is ImportState.Running || importState is ImportState.Paused, glance = { Glance(actions.onTool) }) {
         ImportBanner(
             importState,
             onCancel = viewModel.imports::cancel,
@@ -104,6 +107,7 @@ internal fun HomeScreen(
     state: HomeState?,
     actions: HomeActions,
     onImport: () -> Unit,
+    importing: Boolean = false,
     glance: @Composable () -> Unit = {},
     importStatus: @Composable () -> Unit,
 ) {
@@ -111,7 +115,7 @@ internal fun HomeScreen(
         Header(actions.onSearch, onImport)
         importStatus()
         if (state == null) return@Column // Only for a moment, so nothing is drawn that would then jump.
-        if (state.stats.total == 0) Welcome(onImport, actions.onAlbums) else Hero(state.recent, actions)
+        if (state.stats.total == 0) Welcome(onImport, actions.onAlbums) else Hero(state.recent, importing, actions)
         Row(
             Modifier.padding(start = ScreenEdge, top = 12.dp, end = ScreenEdge).height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -161,8 +165,9 @@ private fun Header(onSearch: () -> Unit, onImport: () -> Unit) {
 
 /** The newest images, one at a time. */
 @Composable
-private fun Hero(recent: List<Screenshot>, actions: HomeActions) {
-    val shown = recent.take(HERO_IMAGES)
+private fun Hero(recent: List<Screenshot>, importing: Boolean, actions: HomeActions) {
+    val held = remember { HeldList<Screenshot>() }
+    val shown = held.update(recent, importing, Unit, HERO_IMAGES).take(HERO_IMAGES)
     if (shown.isEmpty()) return
     val pager = rememberPagerState { shown.size }
     Box(

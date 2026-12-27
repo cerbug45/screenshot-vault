@@ -710,4 +710,5 @@
     <string name="home_backup_title">Cadangkan</string>
     <string name="home_backup_subtitle">Simpan dengan aman</string>
     <string name="home_albums">Album</string>
+    <string name="gallery_show_new">Tampilkan gambar baru</string>
 </resources>

@@ -739,4 +739,5 @@
     <string name="home_backup_title">Copia de seguridad</string>
     <string name="home_backup_subtitle">Guárdalo a salvo</string>
     <string name="home_albums">Álbumes</string>
+    <string name="gallery_show_new">Mostrar imágenes nuevas</string>
 </resources>

@@ -1,5 +1,7 @@
 package com.baris.screenshotvault.feature.gallery
 
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -30,6 +32,8 @@ import com.baris.screenshotvault.data.importing.ImportState
 import com.baris.screenshotvault.domain.model.ImportError
 import com.baris.screenshotvault.domain.model.ImportResult
 
+private const val WAITING_AFTER_MS = 3_000L
+
 /** How the import is going, wherever it was started. Takes no room when there is nothing to say. */
 @Composable
 fun ImportBanner(
@@ -51,9 +55,18 @@ fun ImportBanner(
         Column(Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 4.dp)) {
             when (state) {
                 is ImportState.Running -> {
+                    // A wait of a moment comes and goes between images; saying so each time would make the screen jump.
+                    var stillWaiting by remember { mutableStateOf(false) }
+                    LaunchedEffect(state.waiting) {
+                        stillWaiting = false
+                        if (state.waiting) {
+                            delay(WAITING_AFTER_MS)
+                            stillWaiting = true
+                        }
+                    }
                     Headline(stringResource(R.string.importing, state.done, state.total))
                     if (state.preparing) Detail(stringResource(R.string.import_preparing))
-                    else if (state.waiting) Detail(stringResource(R.string.import_waiting))
+                    else if (stillWaiting && state.waiting) Detail(stringResource(R.string.import_waiting))
                     Progress(state.done, state.total)
                     Actions {
                         TextButton(onClick = { confirmCancel = true }) { Text(stringResource(R.string.import_cancel)) }

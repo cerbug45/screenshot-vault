@@ -731,4 +731,5 @@
     <string name="home_backup_title">Back up</string>
     <string name="home_backup_subtitle">Keep a safe copy</string>
     <string name="home_albums">Albums</string>
+    <string name="gallery_show_new">Show new images</string>
 </resources>

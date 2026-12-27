@@ -732,4 +732,5 @@
     <string name="home_backup_title">Sichern</string>
     <string name="home_backup_subtitle">Sicher aufbewahren</string>
     <string name="home_albums">Alben</string>
+    <string name="gallery_show_new">Neue Bilder anzeigen</string>
 </resources>

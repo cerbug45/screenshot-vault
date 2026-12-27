@@ -1,5 +1,10 @@
 package com.baris.screenshotvault.feature.gallery
 
+import com.baris.screenshotvault.domain.model.Screenshot
+import com.baris.screenshotvault.data.importing.ImportState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.material3.Button
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,6 +40,8 @@ import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.SortOrder
 import com.baris.screenshotvault.feature.category.label
 
+private const val HELD_FILL = 12
+
 @Composable
 fun GalleryRoute(onOpen: (Long) -> Unit, onImport: () -> Unit, viewModel: GalleryViewModel = hiltViewModel()) {
     val grid by viewModel.grid.collectAsStateWithLifecycle()
@@ -44,6 +51,12 @@ fun GalleryRoute(onOpen: (Long) -> Unit, onImport: () -> Unit, viewModel: Galler
     val gridState = rememberLazyGridState()
     val selection = rememberSelection()
     StartAtTopWhenChanged(gridState, grid, options)
+    val importing = importState is ImportState.Running || importState is ImportState.Paused
+    val held = remember { HeldList<Screenshot>() }
+    var refreshed by remember { mutableIntStateOf(0) }
+    val live = refreshed.let { grid }
+    val shown = if (live is GridState.Content) GridState.Content(held.update(live.items, importing, options, HELD_FILL)) else live
+    val behind = live is GridState.Content && shown is GridState.Content && live.items.firstOrNull()?.id != shown.items.firstOrNull()?.id
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -68,20 +81,33 @@ fun GalleryRoute(onOpen: (Long) -> Unit, onImport: () -> Unit, viewModel: Galler
                 onDismiss = viewModel::dismissImport,
                 modifier = Modifier.padding(start = ScreenEdge, end = ScreenEdge, bottom = 12.dp),
             )
-            GridStateContent(
-                grid,
-                emptyMessage = when {
-                    options.category != null -> R.string.empty_category
-                    options.favoritesOnly -> R.string.empty_favorites
-                    else -> R.string.empty_gallery
-                },
-                emptyIcon = if (options.favoritesOnly) R.drawable.ic_favorite_border else R.drawable.ic_gallery,
-                onRetry = viewModel::retry,
-                onOpen = onOpen,
-                gridState = gridState,
-                bottomSpace = if (selection.active) 96.dp else 16.dp,
-                selection = selection,
-            )
+            Box(Modifier.fillMaxSize()) {
+                GridStateContent(
+                    shown,
+                    emptyMessage = when {
+                        options.category != null -> R.string.empty_category
+                        options.favoritesOnly -> R.string.empty_favorites
+                        else -> R.string.empty_gallery
+                    },
+                    emptyIcon = if (options.favoritesOnly) R.drawable.ic_favorite_border else R.drawable.ic_gallery,
+                    onRetry = viewModel::retry,
+                    onOpen = onOpen,
+                    gridState = gridState,
+                    bottomSpace = if (selection.active) 96.dp else 16.dp,
+                    selection = selection,
+                )
+                // Over the grid, so that its appearing moves nothing.
+                if (behind) {
+                    Button(
+                        onClick = {
+                            held.release()
+                            refreshed++
+                            gridState.requestScrollToItem(0)
+                        },
+                        modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp),
+                    ) { Text(stringResource(R.string.gallery_show_new)) }
+                }
+            }
         }
         SelectionBar(selection, Modifier.align(Alignment.BottomCenter))
     }

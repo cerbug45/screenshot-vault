@@ -731,4 +731,5 @@
     <string name="home_backup_title">Yedekle</string>
     <string name="home_backup_subtitle">Güvenle sakla</string>
     <string name="home_albums">Albümler</string>
+    <string name="gallery_show_new">Yeni görselleri göster</string>
 </resources>
