@@ -52,6 +52,7 @@ import com.baris.screenshotvault.domain.model.Screenshot
 import com.baris.screenshotvault.domain.model.Subcategory
 import com.baris.screenshotvault.feature.gallery.GridStateContent
 import java.text.NumberFormat
+import kotlin.math.roundToInt
 
 @get:StringRes
 val CatalogCategory.label: Int
@@ -257,7 +258,8 @@ fun CategorySection(
                 category == null && item.ocrStatus == OcrStatus.COMPLETED -> null
                 category == null -> stringResource(R.string.category_waiting)
                 item.categoryIsManual -> stringResource(R.string.category_manual)
-                else -> stringResource(R.string.category_automatic)
+                else -> item.confidence?.let { stringResource(R.string.category_automatic_sure, (it * 100).roundToInt()) }
+                    ?: stringResource(R.string.category_automatic)
             },
             modifier = Modifier.clickable(onClickLabel = stringResource(R.string.category_change)) { choosing = true },
         ) { Chevron() }

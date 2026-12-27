@@ -19,6 +19,9 @@ data class Screenshot(
     val category: CatalogCategory? = null,
     val categoryIsManual: Boolean = false,
     val subcategory: Subcategory? = null,
+    val format: ContentFormat = ContentFormat.UNKNOWN,
+    /** How sure the automatic category is, from 0 to 1. */
+    val confidence: Float? = null,
 )
 
 enum class OcrStatus { PENDING, PROCESSING, COMPLETED, FAILED }

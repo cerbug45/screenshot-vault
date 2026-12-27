@@ -42,6 +42,7 @@ import com.baris.screenshotvault.feature.favorites.FavoritesRoute
 import com.baris.screenshotvault.feature.gallery.GalleryRoute
 import com.baris.screenshotvault.feature.home.HomeActions
 import com.baris.screenshotvault.feature.home.HomeRoute
+import com.baris.screenshotvault.feature.review.ReviewRoute
 import com.baris.screenshotvault.feature.search.SearchRoute
 import com.baris.screenshotvault.feature.settings.SettingsScreen
 
@@ -49,6 +50,7 @@ private const val DETAIL_ROUTE = "detail/{id}"
 private const val SETTINGS_ROUTE = "settings"
 private const val FAVORITES_ROUTE = "favorites"
 private const val ALBUMS_ROUTE = "albums"
+private const val REVIEW_ROUTE = "review"
 private const val CATEGORY_ROUTE = "category/{key}"
 
 /** Short, so that moving about feels immediate. */
@@ -67,7 +69,7 @@ enum class TopDestination(
     Search("search", R.string.nav_search, R.drawable.ic_search, R.drawable.ic_search),
     Collections(
         "collections", R.string.nav_collections, R.drawable.ic_collections, R.drawable.ic_collections_filled,
-        setOf(FAVORITES_ROUTE, ALBUMS_ROUTE, CATEGORY_ROUTE),
+        setOf(FAVORITES_ROUTE, ALBUMS_ROUTE, REVIEW_ROUTE, CATEGORY_ROUTE),
     ),
 }
 
@@ -133,12 +135,14 @@ fun VaultNavHost(prefs: AppPrefs) {
                 CollectionsRoute(
                     onFavorites = { navController.open(FAVORITES_ROUTE) },
                     onAlbums = { navController.open(ALBUMS_ROUTE) },
+                    onReview = { navController.open(REVIEW_ROUTE) },
                     onCategory = { navController.open("category/${it.key}") },
                 )
             }
             composable(FAVORITES_ROUTE) {
                 FavoritesRoute(onBack = { navController.popBackStack() }, onOpen = openDetail)
             }
+            composable(REVIEW_ROUTE) { ReviewRoute(onBack = { navController.popBackStack() }, onOpen = openDetail) }
             composable(SETTINGS_ROUTE) { SettingsScreen(prefs, onBack = { navController.popBackStack() }) }
             composable(ALBUMS_ROUTE) {
                 AlbumImportRoute(

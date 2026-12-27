@@ -22,6 +22,8 @@ data class VisualAnalysisEntity(
     val state: String,
     val subcategoryId: Long?,
     val confidence: Float?,
+    /** Everything the model saw, as [com.baris.screenshotvault.core.vision.StoredLabels] writes it. */
+    val labels: String? = null,
 )
 
 data class VisualResult(val subcategoryId: Long?, val confidence: Float?)
@@ -42,4 +44,6 @@ data class SearchMeta(
     val tagNames: String?,
     /** Those of [tagKeys] that the user decided on. */
     val ownTagKeys: String? = null,
+    /** What the image model saw, see [com.baris.screenshotvault.core.vision.StoredLabels]. */
+    val labels: String? = null,
 )

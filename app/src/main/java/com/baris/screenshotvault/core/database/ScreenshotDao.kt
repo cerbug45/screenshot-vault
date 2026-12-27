@@ -68,6 +68,15 @@ interface ScreenshotDao {
     )
     fun observeRecent(limit: Int): Flow<List<ScreenshotEntity>>
 
+    /** Without their text. */
+    @Query(
+        "SELECT id, uri, sourceId, displayName, mimeType, fileSize, width, height, dateAdded, dateModified, " +
+            "indexedAt, '' AS extractedText, categoryId, categoryIsManual, isFavorite, ocrStatus, ocrError, " +
+            "contentHash, storageType, ocrAttempts, subcategoryId, categoryConfidence, classifierVersion, contentFormat " +
+            "FROM screenshot WHERE id IN (:ids)",
+    )
+    fun observeByIds(ids: List<Long>): Flow<List<ScreenshotEntity>>
+
     // Categories. The rows use fixed ids, so inserting them again changes nothing.
 
     @Query("INSERT OR IGNORE INTO category (id, `key`, customName, color, isCustom) VALUES (:id, :key, NULL, 0, 0)")
@@ -363,6 +372,9 @@ interface ScreenshotDao {
     )
     suspend fun finishVisual(id: Long, version: Int, subcategoryId: Long?, confidence: Float?)
 
+    @Query("UPDATE visual_analysis SET labels = :labels WHERE screenshotId = :id")
+    suspend fun setVisualLabels(id: Long, labels: String)
+
     @Query(
         "DELETE FROM screenshot_tag WHERE screenshotId = :screenshotId AND source = 'AUTO' AND isRemoved = 0 " +
             "AND tagId IN (SELECT id FROM tag WHERE `key` LIKE 'visual#_%' ESCAPE '#')",
@@ -413,9 +425,9 @@ interface ScreenshotDao {
     @Query(
         "SELECT s.id, s.categoryId, s.subcategoryId, s.categoryIsManual, s.contentFormat, s.dateAdded, " +
             "group_concat(t.`key`, ' ') AS tagKeys, group_concat(t.customName, char(10)) AS tagNames, " +
-            "group_concat(CASE WHEN l.source = 'USER' THEN t.`key` END, ' ') AS ownTagKeys " +
+            "group_concat(CASE WHEN l.source = 'USER' THEN t.`key` END, ' ') AS ownTagKeys, v.labels AS labels " +
             "FROM screenshot s LEFT JOIN screenshot_tag l ON l.screenshotId = s.id AND l.isRemoved = 0 " +
-            "LEFT JOIN tag t ON t.id = l.tagId GROUP BY s.id",
+            "LEFT JOIN tag t ON t.id = l.tagId LEFT JOIN visual_analysis v ON v.screenshotId = s.id GROUP BY s.id",
     )
     fun observeSearchMeta(): Flow<List<SearchMeta>>
 

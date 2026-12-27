@@ -8,6 +8,7 @@ import com.baris.screenshotvault.core.text.NameBook
 import com.baris.screenshotvault.core.text.SearchConcept
 import com.baris.screenshotvault.core.text.SearchName
 import com.baris.screenshotvault.core.text.SearchNames
+import com.baris.screenshotvault.core.vision.LabelBook
 import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.Subcategory
 import com.baris.screenshotvault.feature.category.label
@@ -19,15 +20,24 @@ import javax.inject.Singleton
 /** The names exactly as the screens show them. They are read again when the language changes. */
 @Singleton
 class ResourceSearchNames @Inject constructor(@ApplicationContext private val context: Context) : SearchNames {
-    private class Cached(val locales: LocaleList, val book: NameBook)
+    private class Cached(val locales: LocaleList, val book: NameBook, val wide: NameBook)
 
     @Volatile
     private var cached: Cached? = null
 
-    override fun book(): NameBook {
+    override fun book(): NameBook = current().book
+
+    override fun wideBook(): NameBook = current().wide
+
+    private fun current(): Cached {
         val locales = context.resources.configuration.locales
-        cached?.takeIf { it.locales == locales }?.let { return it.book }
-        return NameBook(names(), turkish = locales[0]?.language == "tr").also { cached = Cached(locales, it) }
+        cached?.takeIf { it.locales == locales }?.let { return it }
+        val turkish = locales[0]?.language == "tr"
+        val names = names()
+        val seen = LabelBook.entries.flatMap { entry ->
+            entry.spellings.map { SearchName(it.joinToString(" "), SearchConcept(labels = entry.labels), divisible = false) }
+        }
+        return Cached(locales, NameBook(names, turkish), NameBook(names + seen, turkish)).also { cached = it }
     }
 
     private fun names(): List<SearchName> {

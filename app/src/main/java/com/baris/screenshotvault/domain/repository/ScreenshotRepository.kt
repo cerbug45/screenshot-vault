@@ -14,6 +14,9 @@ interface ScreenshotRepository {
 
     /** The [limit] screenshots added last, newest first. */
     fun observeRecent(limit: Int): Flow<List<Screenshot>>
+
+    /** The images behind [ids], in that order. At most a few thousand. */
+    fun observeByIds(ids: Flow<List<Long>>): Flow<List<Screenshot>>
     fun observeCategoryCounts(): Flow<Map<CatalogCategory, Int>>
 
     /** A choice by the user, which automatic classification never replaces. */

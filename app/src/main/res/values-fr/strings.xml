@@ -279,4 +279,21 @@
     <string name="visual_title">Analyse des images</string>
     <string name="visual_switch">Reconnaître le contenu des images sur cet appareil</string>
     <string name="visual_progress">Analysées : %1$d sur %2$d. Échecs : %3$d</string>
+    <string name="tag_visual_receipt">Ticket de caisse</string>
+    <string name="tag_visual_identity">Passeport</string>
+    <string name="tag_visual_product">Produit</string>
+    <string name="tag_visual_vehicle">Véhicule</string>
+    <string name="tag_visual_building">Bâtiment</string>
+    <string name="summary_title">Résumé</string>
+    <string name="summary_seen">Sur l’image : %1$s</string>
+    <string name="summary_maybe">Peut-être : %1$s</string>
+    <string name="summary_pending">L’image n’a pas encore été analysée.</string>
+    <string name="summary_nothing">Rien n’a été reconnu avec certitude.</string>
+    <string name="format_screenshot">Capture d’écran</string>
+    <string name="format_photo">Photo</string>
+    <string name="format_scan">Numérisation</string>
+    <string name="format_graphic">Graphique</string>
+    <string name="category_automatic_sure">Attribuée automatiquement (sûr à %1$d %%)</string>
+    <string name="review_title">À vérifier</string>
+    <string name="review_empty">Rien à vérifier. Les images qui n’ont pas pu être classées avec certitude apparaissent ici.</string>
 </resources>

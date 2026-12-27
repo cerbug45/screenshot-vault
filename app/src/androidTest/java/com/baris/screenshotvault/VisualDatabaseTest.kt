@@ -11,6 +11,7 @@ import com.baris.screenshotvault.core.category.VisualMapper
 import com.baris.screenshotvault.core.database.AnalysisResult
 import com.baris.screenshotvault.core.database.BuiltInCategories
 import com.baris.screenshotvault.core.database.MIGRATION_5_6
+import com.baris.screenshotvault.core.database.MIGRATION_6_7
 import com.baris.screenshotvault.core.database.ScreenshotEntity
 import com.baris.screenshotvault.core.database.VaultDatabase
 import com.baris.screenshotvault.data.HeavyWorkGate
@@ -20,6 +21,7 @@ import com.baris.screenshotvault.data.vision.VisualLabel
 import com.baris.screenshotvault.data.vision.VisualProcessor
 import com.baris.screenshotvault.data.vision.VisualSwitch
 import com.baris.screenshotvault.data.vision.visualLabel
+import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.ContentFormat
 import com.baris.screenshotvault.domain.model.Subcategory
 import java.io.File
@@ -58,6 +60,19 @@ class VisualDatabaseTest {
 
     @After
     fun close() = database.close()
+
+    @Test
+    fun whatWasSeenIsKeptAndUnsureImagesAreOffered() = runBlocking {
+        val sure = add(textImage(context, "seen1.png", listOf("a")), "COMPLETED")
+        val unsure = add(textImage(context, "seen2.png", listOf("b")), "COMPLETED")
+        answer = { listOf(visualLabel("Couch", 0.81f, 1), visualLabel("Lamp", 0.4f, 2)) }
+        processor.run(10)
+        assertEquals("couch:81", database.insightDao().observeVisual(unsure).first()?.labels)
+        assertEquals(listOf(unsure, sure), database.insightDao().observeUncertain(0.65f, 10).first())
+        // What the user files is settled, whatever analysis thinks.
+        dao.writeCategory(sure, CatalogCategory.OTHER.id, manual = true)
+        assertEquals(listOf(unsure), database.insightDao().observeUncertain(0.65f, 10).first())
+    }
 
     private suspend fun add(uri: String, status: String = "FAILED") = dao.insert(
         ScreenshotEntity(

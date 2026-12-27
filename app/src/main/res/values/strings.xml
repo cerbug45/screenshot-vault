@@ -271,4 +271,21 @@
     <string name="visual_title">Picture analysis</string>
     <string name="visual_switch">Recognise what pictures show, on this device</string>
     <string name="visual_progress">Analysed: %1$d of %2$d. Failed: %3$d</string>
+    <string name="tag_visual_receipt">Receipt</string>
+    <string name="tag_visual_identity">Passport</string>
+    <string name="tag_visual_product">Product</string>
+    <string name="tag_visual_vehicle">Vehicle</string>
+    <string name="tag_visual_building">Building</string>
+    <string name="summary_title">Summary</string>
+    <string name="summary_seen">In the picture: %1$s</string>
+    <string name="summary_maybe">Possibly: %1$s</string>
+    <string name="summary_pending">The picture has not been looked at yet.</string>
+    <string name="summary_nothing">Nothing could be recognised for certain.</string>
+    <string name="format_screenshot">Screenshot</string>
+    <string name="format_photo">Photo</string>
+    <string name="format_scan">Scan</string>
+    <string name="format_graphic">Graphic</string>
+    <string name="category_automatic_sure">Assigned automatically (%1$d%% sure)</string>
+    <string name="review_title">To check</string>
+    <string name="review_empty">Nothing to check. Images that could not be sorted for certain appear here.</string>
 </resources>

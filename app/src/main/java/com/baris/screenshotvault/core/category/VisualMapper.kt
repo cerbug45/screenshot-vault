@@ -16,17 +16,21 @@ enum class VisualConcept(val key: String, val subcategory: Subcategory?, val lab
         "visual_food", Subcategory.FOOD_FOOD_PHOTO,
         setOf(
             "food", "fast_food", "cuisine", "meal", "pizza", "sushi", "bread", "cake", "pie", "fruit", "vegetable",
-            "lunch", "supper", "cheeseburger", "hot_dog", "cookie", "pho", "bento", "gelato", "couscous",
+            "lunch", "supper", "cheeseburger", "hot_dog", "cookie", "pho", "bento", "gelato", "couscous", "pasteles",
+            "coffee", "cappuccino", "juice",
         ),
     ),
     SELFIE("visual_selfie", Subcategory.PEOPLE_PETS_SELFIE, setOf("selfie")),
-    PERSON("visual_person", Subcategory.PEOPLE_PETS_PEOPLE, setOf("person", "smile", "crowd", "baby", "bride", "groom")),
+    PERSON("visual_person", Subcategory.PEOPLE_PETS_PEOPLE, setOf("person", "smile", "crowd", "baby", "bride", "groom", "grandparent", "team")),
     CAT("visual_cat", Subcategory.PEOPLE_PETS_PET, setOf("cat", "ragdoll", "pixie_bob", "sphynx")),
     DOG("visual_dog", Subcategory.PEOPLE_PETS_PET, setOf("dog", "shetland_sheepdog", "dalmatian", "basset_hound", "cairn_terrier")),
     PET("visual_pet", Subcategory.PEOPLE_PETS_PET, setOf("pet")),
     ANIMAL(
         "visual_animal", Subcategory.NATURE_ANIMAL,
-        setOf("bird", "bear", "horse", "duck", "turtle", "butterfly", "insect", "penguin", "cattle", "crocodile", "waterfowl"),
+        setOf(
+            "bird", "bear", "horse", "duck", "turtle", "butterfly", "insect", "penguin", "cattle", "crocodile",
+            "waterfowl", "bull", "herd", "seal", "gerbil",
+        ),
     ),
     LANDSCAPE(
         "visual_landscape", Subcategory.NATURE_LANDSCAPE,
@@ -36,7 +40,29 @@ enum class VisualConcept(val key: String, val subcategory: Subcategory?, val lab
         ),
     ),
     PLANT("visual_plant", Subcategory.NATURE_PLANT, setOf("plant", "flower", "petal", "garden", "flora")),
-    DOCUMENT("visual_document", null, setOf("receipt", "paper")),
+    RECEIPT("visual_receipt", Subcategory.RECEIPTS_MARKET_RECEIPT, setOf("receipt")),
+    IDENTITY("visual_identity", Subcategory.DOCUMENTS_IDENTITY, setOf("passport")),
+    DOCUMENT("visual_document", null, setOf("receipt", "paper", "passport", "newspaper", "menu")),
+
+    // Things are tagged only: a picture of a shoe can be a purchase, a wish or a memory.
+    PRODUCT(
+        "visual_product", null,
+        setOf(
+            "product", "shoe", "sneakers", "handbag", "bag", "dress", "jacket", "jeans", "sunglasses", "glasses", "toy",
+            "jewellery", "necklace", "bracelet", "ring", "lipstick", "mobile_phone", "computer", "television", "hat",
+        ),
+    ),
+    VEHICLE(
+        "visual_vehicle", null,
+        setOf("vehicle", "car", "bus", "van", "motorcycle", "bicycle", "train", "airplane", "airliner", "boat", "tractor"),
+    ),
+    BUILDING(
+        "visual_building", null,
+        setOf(
+            "building", "skyscraper", "skyline", "tower", "mosque", "church", "cathedral", "castle", "palace", "temple",
+            "monument", "bridge", "stadium",
+        ),
+    ),
 }
 
 data class VisualFinding(
@@ -51,7 +77,7 @@ data class VisualFinding(
 
 object VisualMapper {
     /** Raise this whenever results can change, so that stored images are looked at again. */
-    const val VERSION = 2
+    const val VERSION = 3
 
     private const val SCREENSHOT_LABEL = "screenshot"
 

@@ -76,6 +76,7 @@ fun DetailRoute(onBack: () -> Unit, viewModel: DetailViewModel = hiltViewModel()
     val failed by viewModel.actionFailed.collectAsStateWithLifecycle()
     val outdated by viewModel.subcategoryOutdated.collectAsStateWithLifecycle()
     val tags by viewModel.tags.collectAsStateWithLifecycle()
+    val visual by viewModel.visual.collectAsStateWithLifecycle()
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(deleted) { if (deleted) onBack() }
@@ -96,6 +97,7 @@ fun DetailRoute(onBack: () -> Unit, viewModel: DetailViewModel = hiltViewModel()
                 onSubcategory = viewModel::setSubcategory,
                 onRecalculate = viewModel::recalculateCategory,
                 outdated = outdated,
+                summary = { SummarySection(item, visual) },
                 tags = { TagSection(tags, viewModel::addTag, viewModel::removeTag, viewModel::restoreTag) },
                 onOutdated = viewModel::reportOutdatedSubcategory,
                 onOutdatedDismiss = viewModel::dismissOutdatedSubcategory,
@@ -138,6 +140,7 @@ internal fun Detail(
     onOutdated: () -> Unit,
     onOutdatedDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    summary: @Composable () -> Unit,
     tags: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -147,6 +150,8 @@ internal fun Detail(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Picture(item)
+        SectionTitle(stringResource(R.string.summary_title), Modifier.padding(top = 8.dp))
+        summary()
         SectionTitle(stringResource(R.string.category_title), Modifier.padding(top = 8.dp))
         CategorySection(item, onCategory, onSubcategory, onRecalculate, outdated, onOutdated, onOutdatedDismiss)
         SectionTitle(stringResource(R.string.tags_title), Modifier.padding(top = 8.dp))

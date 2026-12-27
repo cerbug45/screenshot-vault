@@ -3,6 +3,9 @@ package com.baris.screenshotvault.core.text
 /** Gives the names the app shows for its categories, subcategories and built-in tags, in the language it runs in. */
 fun interface SearchNames {
     fun book(): NameBook
+
+    /** Also knows what the image model can see, in every language, see [com.baris.screenshotvault.core.vision.LabelBook]. */
+    fun wideBook(): NameBook = book()
 }
 
 /**
@@ -68,6 +71,7 @@ class NameBook(names: List<SearchName>, val turkish: Boolean) {
         concepts.flatMap { it.categories }.toSet(),
         concepts.flatMap { it.subcategories }.toSet(),
         concepts.flatMap { it.tags }.toSet(),
+        concepts.flatMap { it.labels }.toSet(),
         incidental = concepts.all { it.incidental },
     )
 

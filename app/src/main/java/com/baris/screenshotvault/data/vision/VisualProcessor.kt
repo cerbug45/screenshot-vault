@@ -4,6 +4,7 @@ import android.util.Log
 import com.baris.screenshotvault.core.category.FormatDetector
 import com.baris.screenshotvault.core.category.VisualMapper
 import com.baris.screenshotvault.core.database.ScreenshotDao
+import com.baris.screenshotvault.core.vision.StoredLabels
 import com.baris.screenshotvault.core.database.TagOnImage
 import com.baris.screenshotvault.data.HeavyWorkGate
 import com.baris.screenshotvault.data.image.ImageStore
@@ -78,6 +79,7 @@ class VisualProcessor @Inject constructor(
             // What may be a picture of a screen is not filed by what that screen happens to show.
             val subcategory = found.subcategory.takeUnless { format == ContentFormat.UNKNOWN && found.screenshot > 0f }
             val tags = found.tags.map { TagOnImage(it.key, null, it.kind, TagSource.AUTO, it.confidence, false) }
+            dao.setVisualLabels(id, StoredLabels.write(labels))
             dao.saveVisual(id, VisualMapper.VERSION, subcategory?.id, subcategory?.let { found.confidence }, tags)
         } catch (e: CancellationException) {
             withContext(NonCancellable) { dao.releaseVisual(id) }

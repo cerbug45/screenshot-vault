@@ -32,9 +32,24 @@ class VisualMapperTest {
 
     @Test
     fun paperIsOnlyATag() {
-        val found = VisualMapper.map(listOf("receipt" to 0.97f))
+        val found = VisualMapper.map(listOf("paper" to 0.97f))
         assertNull(found.subcategory)
         assertEquals(listOf("visual_document"), found.tags.map { it.key })
+    }
+
+    @Test
+    fun aReceiptAndAPassportAreKnownForWhatTheyAre() {
+        assertEquals(Subcategory.RECEIPTS_MARKET_RECEIPT, VisualMapper.map(listOf("receipt" to 0.9f, "paper" to 0.8f)).subcategory)
+        val passport = VisualMapper.map(listOf("passport" to 0.88f))
+        assertEquals(Subcategory.DOCUMENTS_IDENTITY, passport.subcategory)
+        assertEquals(setOf("visual_identity", "visual_document"), passport.tags.map { it.key }.toSet())
+    }
+
+    @Test
+    fun thingsAreTaggedButNotFiled() {
+        val shoe = VisualMapper.map(listOf("shoe" to 0.95f, "building" to 0.75f))
+        assertNull(shoe.subcategory)
+        assertEquals(listOf("visual_product", "visual_building"), shoe.tags.map { it.key })
     }
 
     @Test

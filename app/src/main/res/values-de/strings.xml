@@ -272,4 +272,21 @@
     <string name="visual_title">Bildanalyse</string>
     <string name="visual_switch">Bildinhalte auf diesem Gerät erkennen</string>
     <string name="visual_progress">Analysiert: %1$d von %2$d. Fehlgeschlagen: %3$d</string>
+    <string name="tag_visual_receipt">Kassenbon</string>
+    <string name="tag_visual_identity">Reisepass</string>
+    <string name="tag_visual_product">Produkt</string>
+    <string name="tag_visual_vehicle">Fahrzeug</string>
+    <string name="tag_visual_building">Gebäude</string>
+    <string name="summary_title">Zusammenfassung</string>
+    <string name="summary_seen">Zu sehen: %1$s</string>
+    <string name="summary_maybe">Vielleicht: %1$s</string>
+    <string name="summary_pending">Das Bild wurde noch nicht analysiert.</string>
+    <string name="summary_nothing">Nichts wurde sicher erkannt.</string>
+    <string name="format_screenshot">Screenshot</string>
+    <string name="format_photo">Foto</string>
+    <string name="format_scan">Scan</string>
+    <string name="format_graphic">Grafik</string>
+    <string name="category_automatic_sure">Automatisch zugewiesen (zu %1$d %% sicher)</string>
+    <string name="review_title">Zu prüfen</string>
+    <string name="review_empty">Nichts zu prüfen. Bilder, die nicht sicher einsortiert werden konnten, erscheinen hier.</string>
 </resources>

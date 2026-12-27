@@ -265,4 +265,21 @@
     <string name="visual_title">Analisis gambar</string>
     <string name="visual_switch">Kenali isi gambar di perangkat ini</string>
     <string name="visual_progress">Dianalisis: %1$d dari %2$d. Gagal: %3$d</string>
+    <string name="tag_visual_receipt">Struk</string>
+    <string name="tag_visual_identity">Paspor</string>
+    <string name="tag_visual_product">Produk</string>
+    <string name="tag_visual_vehicle">Kendaraan</string>
+    <string name="tag_visual_building">Bangunan</string>
+    <string name="summary_title">Ringkasan</string>
+    <string name="summary_seen">Terlihat: %1$s</string>
+    <string name="summary_maybe">Mungkin: %1$s</string>
+    <string name="summary_pending">Gambar belum dianalisis.</string>
+    <string name="summary_nothing">Tidak ada yang dikenali dengan pasti.</string>
+    <string name="format_screenshot">Tangkapan layar</string>
+    <string name="format_photo">Foto</string>
+    <string name="format_scan">Pindaian</string>
+    <string name="format_graphic">Grafik</string>
+    <string name="category_automatic_sure">Ditetapkan otomatis (yakin %1$d%%)</string>
+    <string name="review_title">Perlu diperiksa</string>
+    <string name="review_empty">Tidak ada yang perlu diperiksa. Gambar yang tidak dapat dikelompokkan dengan pasti muncul di sini.</string>
 </resources>

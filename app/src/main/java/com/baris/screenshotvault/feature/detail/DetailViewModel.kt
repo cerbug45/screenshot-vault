@@ -5,6 +5,8 @@ import com.baris.screenshotvault.domain.model.CatalogCategory
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.baris.screenshotvault.core.database.InsightDao
+import com.baris.screenshotvault.core.database.VisualAnalysisEntity
 import com.baris.screenshotvault.domain.model.Screenshot
 import com.baris.screenshotvault.domain.model.Subcategory
 import com.baris.screenshotvault.domain.repository.ScreenshotRepository
@@ -30,6 +32,7 @@ sealed interface DetailState {
 class DetailViewModel @Inject constructor(
     saved: SavedStateHandle,
     private val repository: ScreenshotRepository,
+    insights: InsightDao,
 ) : ViewModel() {
     private val id: Long = checkNotNull(saved["id"])
 
@@ -37,6 +40,11 @@ class DetailViewModel @Inject constructor(
         .map { if (it == null) DetailState.Missing else DetailState.Content(it) }
         .catch { emit(DetailState.Missing) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DetailState.Loading)
+
+    /** What the image model saw; null until it has looked. */
+    val visual: StateFlow<VisualAnalysisEntity?> = insights.observeVisual(id)
+        .catch { emit(null) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val tags: StateFlow<List<ImageTag>> = repository.observeTags(id)
         .catch { emit(emptyList()) }

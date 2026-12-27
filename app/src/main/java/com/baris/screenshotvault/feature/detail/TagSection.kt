@@ -119,6 +119,11 @@ internal fun tagLabelResource(key: String): Int? = when (key) {
     "visual_landscape" -> R.string.tag_visual_landscape
     "visual_plant" -> R.string.tag_visual_plant
     "visual_document" -> R.string.tag_visual_document
+    "visual_receipt" -> R.string.tag_visual_receipt
+    "visual_identity" -> R.string.tag_visual_identity
+    "visual_product" -> R.string.tag_visual_product
+    "visual_vehicle" -> R.string.tag_visual_vehicle
+    "visual_building" -> R.string.tag_visual_building
     "has_link" -> R.string.tag_has_link
     "has_email" -> R.string.tag_has_email
     "has_iban" -> R.string.tag_has_iban

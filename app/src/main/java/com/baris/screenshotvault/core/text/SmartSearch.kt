@@ -1,6 +1,7 @@
 package com.baris.screenshotvault.core.text
 
 import com.baris.screenshotvault.core.database.SearchMeta
+import com.baris.screenshotvault.core.vision.StoredLabels
 import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.ContentFormat
 import com.baris.screenshotvault.domain.model.Subcategory
@@ -10,6 +11,8 @@ data class SearchConcept(
     val categories: Set<CatalogCategory> = emptySet(),
     val subcategories: Set<Subcategory> = emptySet(),
     val tags: Set<String> = emptySet(),
+    /** Labels of the image model, see [com.baris.screenshotvault.core.vision.LabelBook]. */
+    val labels: Set<String> = emptySet(),
     /** Something many images merely contain, such as a date. It says little about what they are. */
     val incidental: Boolean = false,
 )
@@ -67,10 +70,10 @@ object SmartSearch {
             subcategories = setOf(Subcategory.NATURE_PLANT), tags = setOf("visual_plant"),
         ),
         listOf("fatura", "fis", "makbuz", "receipt", "invoice", "bill") to SearchConcept(
-            setOf(CatalogCategory.RECEIPTS), tags = setOf("topic_receipts"),
+            setOf(CatalogCategory.RECEIPTS), tags = setOf("topic_receipts", "visual_receipt"),
         ),
         listOf("belge", "dokuman", "document") to SearchConcept(
-            setOf(CatalogCategory.DOCUMENTS), tags = setOf("visual_document", "topic_documents"),
+            setOf(CatalogCategory.DOCUMENTS), tags = setOf("visual_document", "visual_identity", "topic_documents"),
         ),
         listOf("alisveris", "shopping") to SearchConcept(setOf(CatalogCategory.SHOPPING), tags = setOf("topic_shopping")),
         listOf("sosyal", "social") to SearchConcept(setOf(CatalogCategory.SOCIAL), tags = setOf("topic_social")),
@@ -98,6 +101,9 @@ object SmartSearch {
 
     /** They begin like a filler and still mean something: "resmi belge" is an official document, not any document. */
     private val notFillers = listOf("resmen", "resmiyet", "fotokop", "fotosentez", "fotovolt", "foton", "photosho", "photosy")
+
+    /** Percent. A label less sure than this says too little to answer a search. */
+    private const val SURE_LABEL = 65
 
     private const val OWN_TAG = 0
     private const val CHOSEN_CATEGORY = 1
@@ -187,7 +193,11 @@ object SmartSearch {
         if (!query.understood) return null
         if (image.id !in reading.restHits && !own(query.rest)) return null
         val tags = image.tagKeys?.split(' ').orEmpty()
-        val analysed = query.concepts.all { concept -> isFiledUnder(concept, image) || tags.any { it in concept.tags } }
+        val seen by lazy(LazyThreadSafetyMode.NONE) { StoredLabels.sure(image.labels, SURE_LABEL) }
+        val analysed = query.concepts.all { concept ->
+            isFiledUnder(concept, image) || tags.any { it in concept.tags } ||
+                (concept.labels.isNotEmpty() && seen.any { it in concept.labels })
+        }
         if (!analysed) return null
         val ownKeys = image.ownTagKeys?.split(' ').orEmpty()
         return when {

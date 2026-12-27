@@ -36,7 +36,9 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -76,6 +78,15 @@ class DefaultScreenshotRepository @Inject constructor(
     override fun observeRecent(limit: Int): Flow<List<Screenshot>> =
         dao.observeRecent(limit).map { rows -> rows.map { it.toModel() } }.distinctUntilChanged()
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeByIds(ids: Flow<List<Long>>): Flow<List<Screenshot>> = ids.distinctUntilChanged().flatMapLatest { wanted ->
+        if (wanted.isEmpty()) return@flatMapLatest flowOf(emptyList())
+        dao.observeByIds(wanted).map { rows ->
+            val found = rows.associateBy { it.id }
+            wanted.mapNotNull { found[it]?.toModel() }
+        }
+    }.distinctUntilChanged()
+
     override fun observeTags(id: Long): Flow<List<ImageTag>> =
         dao.observeTags(id).map { it.oncePerName() }.distinctUntilChanged()
 
@@ -111,8 +122,9 @@ class DefaultScreenshotRepository @Inject constructor(
     override fun search(query: String, limit: Int): Flow<List<Screenshot>> {
         val book = names.book()
         val match = SearchText.matchQuery(query, book.turkish) ?: return flowOf(emptyList())
-        // The app's own names are the second reading, so they can only add to what the first one finds.
-        val readings = listOf(SmartSearch.parse(query), SmartSearch.parse(query, book)).distinct()
+        // The app's own names are the second reading and what the image model can see the third, so each can only add to
+        // what the ones before it find.
+        val readings = listOf(SmartSearch.parse(query), SmartSearch.parse(query, book), SmartSearch.parse(query, names.wideBook())).distinct()
         val rests = readings.map { reading ->
             reading.rest.takeIf { reading.understood }?.let { SearchText.matchQuery(it.joinToString(" "), book.turkish) }
         }
@@ -369,5 +381,7 @@ class DefaultScreenshotRepository @Inject constructor(
         category = CatalogCategory.fromId(categoryId),
         categoryIsManual = categoryIsManual,
         subcategory = Subcategory.fromId(subcategoryId),
+        format = contentFormat,
+        confidence = categoryConfidence,
     )
 }

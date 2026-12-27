@@ -58,11 +58,12 @@ class CollectionsViewModel @Inject constructor(
 fun CollectionsRoute(
     onFavorites: () -> Unit,
     onAlbums: () -> Unit,
+    onReview: () -> Unit,
     onCategory: (CatalogCategory) -> Unit,
     viewModel: CollectionsViewModel = hiltViewModel(),
 ) {
     val collections by viewModel.collections.collectAsStateWithLifecycle()
-    CollectionsScreen(collections, onFavorites, onAlbums, onCategory)
+    CollectionsScreen(collections, onFavorites, onAlbums, onReview, onCategory)
 }
 
 @Composable
@@ -70,6 +71,7 @@ internal fun CollectionsScreen(
     collections: Collections?,
     onFavorites: () -> Unit,
     onAlbums: () -> Unit,
+    onReview: () -> Unit,
     onCategory: (CatalogCategory) -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
@@ -96,6 +98,11 @@ internal fun CollectionsScreen(
                     stringResource(R.string.albums_title),
                     Modifier.clickable(onClick = onAlbums),
                     icon = R.drawable.ic_folder,
+                ) { Chevron() }
+                GroupRow(
+                    stringResource(R.string.review_title),
+                    Modifier.clickable(onClick = onReview),
+                    icon = R.drawable.ic_category,
                 ) { Chevron() }
             }
             if (collections != null) {
