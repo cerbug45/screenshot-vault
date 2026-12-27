@@ -1,7 +1,6 @@
 package com.baris.screenshotvault.core.navigation
 
 import com.baris.screenshotvault.feature.settings.BackupScreen
-import androidx.compose.material3.FloatingActionButton
 import com.baris.screenshotvault.feature.gallery.rememberImagePicker
 import com.baris.screenshotvault.data.importing.ImportManager
 import javax.inject.Inject
@@ -173,10 +172,6 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
             val current = entry?.destination?.route
             if (current !in fullScreen) VaultBar(current) { navController.selectTab(it, current) }
         },
-        floatingActionButton = {
-            val current = entry?.destination?.route
-            if (current == TopDestination.Home.route || current == GALLERY_ROUTE) ImportButton(pick)
-        },
     ) { padding ->
         NavHost(
             navController,
@@ -206,7 +201,7 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
                     ),
                 )
             }
-            composable(GALLERY_ROUTE) { GalleryRoute(onOpen = openDetail) }
+            composable(GALLERY_ROUTE) { GalleryRoute(onOpen = openDetail, onImport = pick) }
             composable(TopDestination.Search.route) {
                 SearchRoute(onOpen = openDetail, focus = focusSearch, onFocused = { focusSearch = false })
             }
@@ -325,13 +320,6 @@ private fun VaultBar(current: String?, onSelect: (TopDestination) -> Unit) {
             }
         }
     }
-}
-
-@Composable
-private fun ImportButton(onClick: () -> Unit) {
-    FloatingActionButton(
-        onClick, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
-    ) { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.import_images)) }
 }
 
 @HiltViewModel
