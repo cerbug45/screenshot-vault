@@ -78,6 +78,7 @@ import com.baris.screenshotvault.core.settings.AppPrefs
 import com.baris.screenshotvault.feature.albums.AlbumImportRoute
 import com.baris.screenshotvault.feature.category.CategoryRoute
 import com.baris.screenshotvault.feature.collections.CollectionsRoute
+import com.baris.screenshotvault.feature.collections.ToolsScreen
 import com.baris.screenshotvault.feature.detail.DetailRoute
 import com.baris.screenshotvault.feature.favorites.FavoritesRoute
 import com.baris.screenshotvault.feature.gallery.GalleryRoute
@@ -91,6 +92,7 @@ private const val DETAIL_ROUTE = "detail/{id}"
 private const val SETTINGS_ROUTE = "settings"
 private const val GALLERY_ROUTE = "gallery"
 private const val COLLECTIONS_ROUTE = "collections"
+private const val TOOLS_ROUTE = "tools"
 private const val BACKUP_ROUTE = "backup"
 private const val FAVORITES_ROUTE = "favorites"
 private const val ALBUMS_ROUTE = "albums"
@@ -115,6 +117,12 @@ private val idArgument = listOf(navArgument("id") { type = NavType.LongType })
 /** Short, so that moving about feels immediate. */
 private const val FADE_MS = 160
 
+/** The tools and the screens inside them. They can be opened from Home too, see [marks]. */
+private val toolScreens = setOf(
+    CLEANUP_ROUTE, PRODUCT_ROUTE, TRIP_ROUTE, TAGS_ROUTE, TAG_ROUTE, Tool.STORAGE.route, Tool.FINANCE.route,
+    Tool.PRODUCTS.route, Tool.TRIPS.route, Tool.REMINDERS.route, Tool.STATISTICS.route,
+)
+
 /** The tabs. [children] are the screens inside a tab, which keep it marked in the bar. */
 enum class TopDestination(
     val route: String,
@@ -127,13 +135,19 @@ enum class TopDestination(
         "home", R.string.nav_home, R.drawable.ic_home, R.drawable.ic_home_filled,
         setOf(
             GALLERY_ROUTE, COLLECTIONS_ROUTE, BACKUP_ROUTE, FAVORITES_ROUTE, ALBUMS_ROUTE, REVIEW_ROUTE, CATEGORY_ROUTE, TAGS_ROUTE, TAG_ROUTE,
-            SMART_ROUTE, SMART_ALBUM_ROUTE, CLEANUP_ROUTE, PRODUCT_ROUTE, TRIP_ROUTE, Tool.STORAGE.route, Tool.FINANCE.route,
-            Tool.PRODUCTS.route, Tool.TRIPS.route, Tool.REMINDERS.route, Tool.STATISTICS.route,
-        ),
+            SMART_ROUTE, SMART_ALBUM_ROUTE, SETTINGS_ROUTE,
+        ) + toolScreens,
     ),
     Search("search", R.string.nav_search, R.drawable.ic_search, R.drawable.ic_search),
+    Tools(TOOLS_ROUTE, R.string.tools_title, R.drawable.ic_grid, R.drawable.ic_grid, toolScreens),
     Vault(Tool.VAULT.route, R.string.nav_vault, R.drawable.ic_lock, R.drawable.ic_lock),
-    Settings(SETTINGS_ROUTE, R.string.settings, R.drawable.ic_settings, R.drawable.ic_settings),
+}
+
+/** Whether this tab is the marked one. A tool belongs to the tab it was opened from: Tools, or else Home. */
+private fun TopDestination.marks(current: String?, underTools: Boolean): Boolean {
+    if (current == route) return true
+    if (current !in children) return false
+    return current !in toolScreens || (this == TopDestination.Tools) == underTools
 }
 
 private fun NavHostController.openTopLevel(destination: TopDestination) {
@@ -145,8 +159,8 @@ private fun NavHostController.openTopLevel(destination: TopDestination) {
 }
 
 /** Touching the tab the user is already in goes back to its first screen. */
-private fun NavHostController.selectTab(destination: TopDestination, current: String?) {
-    if (current in destination.children && popBackStack(destination.route, inclusive = false)) return
+private fun NavHostController.selectTab(destination: TopDestination, current: String?, underTools: Boolean) {
+    if (destination.marks(current, underTools) && popBackStack(destination.route, inclusive = false)) return
     openTopLevel(destination)
 }
 
@@ -172,7 +186,8 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
     Scaffold(
         bottomBar = {
             val current = entry?.destination?.route
-            if (current !in fullScreen) VaultBar(current, pick) { navController.selectTab(it, current) }
+            val underTools = remember(entry) { runCatching { navController.getBackStackEntry(TOOLS_ROUTE) }.isSuccess }
+            if (current !in fullScreen) VaultBar(current, underTools, pick) { navController.selectTab(it, current, underTools) }
         },
     ) { padding ->
         NavHost(
@@ -191,7 +206,7 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
                             navController.openTopLevel(TopDestination.Search)
                         },
                         onTool = { navController.open(it.route) },
-                        onSettings = { navController.openTopLevel(TopDestination.Settings) },
+                        onSettings = { navController.open(SETTINGS_ROUTE) },
                         onGallery = { navController.open(GALLERY_ROUTE) },
                         onFavorites = { navController.open(FAVORITES_ROUTE) },
                         onAlbums = { navController.open(ALBUMS_ROUTE) },
@@ -214,10 +229,10 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
                     onReview = { navController.open(REVIEW_ROUTE) },
                     onTags = { navController.open(TAGS_ROUTE) },
                     onSmart = { navController.open(SMART_ROUTE) },
-                    onTool = { navController.open(it.route) },
                     onCategory = { navController.open("category/${it.key}") },
                 )
             }
+            composable(TOOLS_ROUTE) { ToolsScreen(onTool = { navController.open(it.route) }) }
             composable(FAVORITES_ROUTE) {
                 FavoritesRoute(onBack = { navController.popBackStack() }, onOpen = openDetail)
             }
@@ -300,15 +315,15 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
 }
 
 @Composable
-private fun VaultBar(current: String?, onImport: () -> Unit, onSelect: (TopDestination) -> Unit) {
+private fun VaultBar(current: String?, underTools: Boolean, onImport: () -> Unit, onSelect: (TopDestination) -> Unit) {
     Surface(color = MaterialTheme.colorScheme.surface) {
         Column {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Row(Modifier.fillMaxWidth().navigationBarsPadding().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
                 TopDestination.entries.forEach { destination ->
-                    // In the middle, between search and the vault.
-                    if (destination == TopDestination.Vault) ImportButton(onImport, Modifier.weight(1f))
-                    val selected = current == destination.route || current in destination.children
+                    // In the middle, with two tabs on each side.
+                    if (destination == TopDestination.Tools) ImportButton(onImport, Modifier.weight(1f))
+                    val selected = destination.marks(current, underTools)
                     val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                     Column(
                         Modifier.weight(1f).heightIn(min = 52.dp).selectable(selected, role = Role.Tab) { onSelect(destination) }.padding(vertical = 6.dp),

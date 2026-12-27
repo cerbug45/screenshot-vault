@@ -111,7 +111,7 @@ internal fun HomeScreen(
     importStatus: @Composable () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().testTag(TAG_HOME).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-        Header(actions.onSearch)
+        Header(actions.onSearch, actions.onSettings)
         importStatus()
         if (state == null) return@Column // Only for a moment, so nothing is drawn that would then jump.
         if (state.stats.total == 0) Welcome(onImport, actions.onAlbums) else Hero(state.recent, importing, actions)
@@ -141,7 +141,7 @@ internal fun HomeScreen(
 }
 
 @Composable
-private fun Header(onSearch: () -> Unit) {
+private fun Header(onSearch: () -> Unit, onSettings: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = ScreenEdge, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -155,6 +155,9 @@ private fun Header(onSearch: () -> Unit) {
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
         FilledTonalIconButton(onSearch, Modifier.size(48.dp)) {
             Icon(painterResource(R.drawable.ic_search), stringResource(R.string.home_search_hint))
+        }
+        FilledTonalIconButton(onSettings, Modifier.size(48.dp)) {
+            Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings))
         }
     }
 }

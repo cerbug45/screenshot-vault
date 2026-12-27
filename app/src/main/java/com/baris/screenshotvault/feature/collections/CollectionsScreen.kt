@@ -1,7 +1,5 @@
 package com.baris.screenshotvault.feature.collections
 
-import com.baris.screenshotvault.feature.category.Tile
-import com.baris.screenshotvault.feature.category.TileGrid
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -63,12 +61,11 @@ fun CollectionsRoute(
     onReview: () -> Unit,
     onTags: () -> Unit,
     onSmart: () -> Unit,
-    onTool: (Tool) -> Unit,
     onCategory: (CatalogCategory) -> Unit,
     viewModel: CollectionsViewModel = hiltViewModel(),
 ) {
     val collections by viewModel.collections.collectAsStateWithLifecycle()
-    CollectionsScreen(collections, onFavorites, onAlbums, onReview, onTags, onSmart, onTool, onCategory)
+    CollectionsScreen(collections, onFavorites, onAlbums, onReview, onTags, onSmart, onCategory)
 }
 
 @Composable
@@ -79,7 +76,6 @@ internal fun CollectionsScreen(
     onReview: () -> Unit,
     onTags: () -> Unit,
     onSmart: () -> Unit,
-    onTool: (Tool) -> Unit,
     onCategory: (CatalogCategory) -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
@@ -123,8 +119,6 @@ internal fun CollectionsScreen(
                     icon = R.drawable.ic_category,
                 ) { Chevron() }
             }
-            SectionTitle(stringResource(R.string.tools_title), Modifier.padding(vertical = 8.dp))
-            TileGrid(Tool.entries, { onTool(it) }) { tool -> Tile(tool.icon, stringResource(tool.label)) }
             if (collections != null) {
                 SectionTitle(stringResource(R.string.categories), Modifier.padding(vertical = 8.dp))
                 // Those with something in them first; within both parts the order never changes.

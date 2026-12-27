@@ -1,5 +1,6 @@
 package com.baris.screenshotvault
 
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
@@ -42,7 +43,7 @@ class OnboardingTest {
     fun skippingOpensHomeAndSettingsIsReachable() {
         compose.onNodeWithText(text(R.string.intro_skip)).performClick()
         compose.onNodeWithTag(TAG_HOME).assertExists()
-        compose.onNode(hasText(text(R.string.settings)) and hasClickAction()).performClick()
+        compose.onNode(hasContentDescription(text(R.string.settings))).performClick()
         compose.onNodeWithText(text(R.string.theme_dark)).performClick()
         compose.onNodeWithText(text(R.string.settings_privacy)).assertExists()
     }

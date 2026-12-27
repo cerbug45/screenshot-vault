@@ -69,6 +69,17 @@ class NavigationTest {
     }
 
     @Test
+    fun theToolsTabOpensAToolAndReturns() {
+        home()
+        tap(R.string.tools_title)
+        tap(R.string.finance_title)
+        tap(R.string.tools_title)
+        shows(R.string.storage_title)
+        tap(R.string.nav_home)
+        home()
+    }
+
+    @Test
     fun homeSearchShortcutThenHomeTabReturnsHome() {
         home()
         compose.onNode(hasContentDescription(text(R.string.home_search_hint))).performClick()
