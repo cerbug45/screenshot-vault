@@ -7,7 +7,9 @@ import com.baris.screenshotvault.core.database.ScreenshotDao
 import com.baris.screenshotvault.core.database.TagOnImage
 import com.baris.screenshotvault.data.HeavyWorkGate
 import com.baris.screenshotvault.data.image.ImageStore
+import com.baris.screenshotvault.data.image.ImageStoreException
 import com.baris.screenshotvault.domain.model.ContentFormat
+import com.baris.screenshotvault.domain.model.ImportError
 import com.baris.screenshotvault.domain.model.TagSource
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -27,10 +29,15 @@ class VisualProcessor @Inject constructor(
     private val switch: VisualSwitch,
 ) {
     private val running = Mutex()
+    private var resumed = false
 
     /** Processes up to [limit] images, fewer if [shouldPause] says so. True if untried ones are still waiting. */
     suspend fun run(limit: Int, shouldPause: () -> Boolean = { false }): Boolean = running.withLock {
         try {
+            dao.recoverInterruptedVisual(MAX_ATTEMPTS)
+            // Images that were out of reach get one new chance after each start of the app.
+            if (!resumed) dao.resumeDeferredVisual()
+            resumed = true
             for (id in dao.visualQueue(VisualMapper.VERSION, MAX_ATTEMPTS, limit)) {
                 if (!switch.enabled || gate.importRunning()) return false
                 // Text goes first. Its last batch asks for this work again.
@@ -75,6 +82,8 @@ class VisualProcessor @Inject constructor(
         } catch (e: CancellationException) {
             withContext(NonCancellable) { dao.releaseVisual(id) }
             throw e
+        } catch (e: ImageStoreException) {
+            if (e.error == ImportError.INACCESSIBLE) dao.deferVisual(id) else fail(id, e)
         } catch (e: Exception) {
             fail(id, e)
         } catch (e: OutOfMemoryError) {

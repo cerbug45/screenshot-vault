@@ -41,7 +41,7 @@ interface ScreenshotRepository {
     suspend fun retryOcr(id: Long)
     suspend fun retryFailedOcr()
 
-    /** Queues anything not yet read, including screenshots imported before text search existed. */
+    /** Queues anything not yet read or looked at, including screenshots imported before text search existed. */
     suspend fun resumeOcr()
 
     suspend fun importImage(uri: String): ImportResult

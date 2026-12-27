@@ -1,6 +1,7 @@
 package com.baris.screenshotvault
 
 import android.graphics.Bitmap
+import android.net.Uri
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
@@ -21,6 +22,7 @@ import com.baris.screenshotvault.data.vision.VisualSwitch
 import com.baris.screenshotvault.data.vision.visualLabel
 import com.baris.screenshotvault.domain.model.ContentFormat
 import com.baris.screenshotvault.domain.model.Subcategory
+import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -48,7 +50,11 @@ class VisualDatabaseTest {
     private val switch = object : VisualSwitch {
         override var enabled = true
     }
-    private val processor = VisualProcessor(dao, AndroidImageStore(context), analyzer, HeavyWorkGate(database.importDao()), switch)
+    private val processor = newProcessor()
+
+    /** A second one stands for the app after it was closed and opened again. */
+    private fun newProcessor() =
+        VisualProcessor(dao, AndroidImageStore(context), analyzer, HeavyWorkGate(database.importDao()), switch)
 
     @After
     fun close() = database.close()
@@ -64,6 +70,8 @@ class VisualDatabaseTest {
     private fun picture(name: String) = textImage(context, name, listOf("x"))
 
     private suspend fun isLookedAt(id: Long) = dao.imageTags(id).any { it.key == "visual_cat" }
+
+    private suspend fun failed() = dao.observeVisualCounts(VisualMapper.VERSION).first().failed
 
     @Test
     fun analysisIsRepeatableAndKeepsWhatTheUserDecided() = runBlocking {
@@ -109,6 +117,55 @@ class VisualDatabaseTest {
         assertEquals(emptyList<Long>(), dao.visualQueue(VisualMapper.VERSION, 3, 10))
         assertTrue(dao.imageTags(good).any { it.key == "visual_cat" })
         assertTrue(dao.imageTags(missing).isEmpty())
+    }
+
+    @Test
+    fun anImageOutOfReachIsNotGivenUp() = runBlocking {
+        val uri = picture("visual-f.png")
+        val file = File(Uri.parse(uri).path!!)
+        val away = File(file.path + ".away")
+        assertTrue(file.renameTo(away))
+        val id = add(uri)
+        // More often than a failing image is tried.
+        repeat(5) { assertEquals(false, processor.run(10)) }
+        assertEquals(1, failed())
+
+        assertTrue(away.renameTo(file))
+        processor.run(10)
+        assertEquals("it waits to be asked for", false, isLookedAt(id))
+        newProcessor().run(10)
+        assertTrue("the app was opened again", isLookedAt(id))
+        assertEquals(0, failed())
+    }
+
+    @Test
+    fun theUserCanHaveFailedImagesLookedAtAgain() = runBlocking {
+        val id = add(picture("visual-g.png"))
+        answer = { throw IllegalStateException("model") }
+        repeat(5) { processor.run(10) }
+        assertEquals(emptyList<Long>(), dao.visualQueue(VisualMapper.VERSION, 3, 10))
+        assertEquals(1, failed())
+
+        answer = { listOf(visualLabel("Cat", 0.95f, 118)) }
+        dao.retryFailedVisual()
+        assertEquals(1, dao.untriedVisualCount(VisualMapper.VERSION))
+        processor.run(10)
+        assertTrue(isLookedAt(id))
+        assertEquals(0, failed())
+    }
+
+    @Test
+    fun workLeftByADeadProcessIsResumedButNotForever() = runBlocking {
+        val once = add(picture("visual-h.png"))
+        val always = add(picture("visual-i.png"))
+        dao.claimVisual(once, VisualMapper.VERSION)
+        repeat(3) { dao.claimVisual(always, VisualMapper.VERSION) }
+
+        newProcessor().run(10)
+
+        assertTrue(isLookedAt(once))
+        assertEquals(false, isLookedAt(always))
+        assertEquals(1, failed())
     }
 
     @Test

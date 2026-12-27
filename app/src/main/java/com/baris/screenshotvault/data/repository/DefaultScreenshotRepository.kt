@@ -5,6 +5,7 @@ import com.baris.screenshotvault.domain.model.ImageTag
 import kotlinx.coroutines.Dispatchers
 import com.baris.screenshotvault.data.image.StoredImage
 import com.baris.screenshotvault.data.category.analyse
+import com.baris.screenshotvault.core.category.VisualMapper
 import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.Subcategory
 import com.baris.screenshotvault.core.database.STORAGE_COPY
@@ -135,16 +136,19 @@ class DefaultScreenshotRepository @Inject constructor(
 
     override suspend fun retryOcr(id: Long) {
         dao.retry(id)
+        dao.retryVisual(id)
         ocr.schedule()
     }
 
     override suspend fun retryFailedOcr() {
         dao.retryAllFailed()
+        dao.retryFailedVisual()
         ocr.schedule()
     }
 
     override suspend fun resumeOcr() {
-        if (dao.unfinishedCount() > 0) ocr.schedule()
+        // The last text batch asks for picture analysis, so this starts both, also right after a backup is restored.
+        if (dao.unfinishedCount() > 0 || dao.untriedVisualCount(VisualMapper.VERSION) > 0) ocr.schedule()
     }
 
     override suspend fun importImage(uri: String): ImportResult = add(uri, null)

@@ -153,6 +153,22 @@ class OcrProcessorTest {
         assertEquals(2, scheduler.scheduled)
     }
 
+    @Test
+    fun resumeAlsoStartsWhenOnlyPicturesWait() = runTest {
+        // As after a restored backup: the text is there, but nothing has been looked at.
+        dao.untriedVisual = 1
+        repository.resumeOcr()
+        assertEquals(1, scheduler.scheduled)
+    }
+
+    @Test
+    fun tryingAgainCoversThePictureAsWell() = runTest {
+        repository.retryOcr(7)
+        repository.retryFailedOcr()
+        assertEquals(listOf(7L, null), dao.visualRetries)
+        assertEquals(2, scheduler.scheduled)
+    }
+
     private companion object {
         const val URI = "content://a/1"
     }

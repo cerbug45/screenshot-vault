@@ -45,10 +45,21 @@ import kotlinx.coroutines.flow.map
 class FakeDao : ScreenshotDao {
     // Visual analysis is covered against the real database; here it is simply absent.
     override suspend fun visualQueue(version: Int, maxAttempts: Int, limit: Int) = emptyList<Long>()
-    override suspend fun untriedVisualCount(version: Int) = 0
+
+    /** How many images have not been looked at, as far as a test is concerned. */
+    var untriedVisual = 0
+    override suspend fun untriedVisualCount(version: Int) = untriedVisual
+
+    /** What the user asked to have looked at again: one image, or null for all that failed. */
+    val visualRetries = mutableListOf<Long?>()
+    override suspend fun retryVisual(id: Long) { visualRetries += id }
+    override suspend fun retryFailedVisual() { visualRetries += null }
     override suspend fun claimVisual(id: Long, version: Int) = Unit
     override suspend fun releaseVisual(id: Long) = Unit
     override suspend fun failVisual(id: Long) = Unit
+    override suspend fun deferVisual(id: Long) = Unit
+    override suspend fun resumeDeferredVisual() = Unit
+    override suspend fun recoverInterruptedVisual(maxAttempts: Int) = Unit
     override suspend fun forgetVisual(id: Long) = Unit
     override suspend fun visualResult(id: Long): VisualResult? = null
     override suspend fun finishVisual(id: Long, version: Int, subcategoryId: Long?, confidence: Float?) = Unit

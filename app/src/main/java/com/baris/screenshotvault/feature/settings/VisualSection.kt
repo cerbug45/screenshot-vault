@@ -7,6 +7,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,13 +28,15 @@ import com.baris.screenshotvault.data.vision.VisualScheduler
 import com.baris.screenshotvault.data.vision.VisualSwitch
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 @HiltViewModel
 class VisualSettingsViewModel @Inject constructor(
-    dao: ScreenshotDao,
+    private val dao: ScreenshotDao,
     private val switch: VisualSwitch,
     private val scheduler: VisualScheduler,
 ) : ViewModel() {
@@ -49,6 +52,19 @@ class VisualSettingsViewModel @Inject constructor(
         enabled = value
         if (value) scheduler.schedule() else scheduler.cancel()
     }
+
+    fun retryFailed() {
+        viewModelScope.launch {
+            try {
+                dao.retryFailedVisual()
+                scheduler.schedule()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // The count of failed images stays on screen, so the button can be used again.
+            }
+        }
+    }
 }
 
 @Composable
@@ -63,5 +79,10 @@ fun VisualSection(viewModel: VisualSettingsViewModel = hiltViewModel()) {
         Text(stringResource(R.string.visual_switch), Modifier.weight(1f))
         Switch(checked = viewModel.enabled, onCheckedChange = null)
     }
-    counts?.let { Text(stringResource(R.string.visual_progress, it.done, it.total, it.failed)) }
+    counts?.let {
+        Text(stringResource(R.string.visual_progress, it.done, it.total, it.failed))
+        if (it.failed > 0 && viewModel.enabled) {
+            TextButton(onClick = viewModel::retryFailed) { Text(stringResource(R.string.retry)) }
+        }
+    }
 }

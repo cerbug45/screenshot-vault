@@ -6,7 +6,8 @@ import androidx.room3.PrimaryKey
 
 /**
  * Where visual analysis of one image stands. Derived from the image, so it is not part of a backup.
- * [state] is PENDING, PROCESSING, DONE or FAILED; anything but DONE is tried again while [attempts] allows.
+ * [state] is PENDING, PROCESSING, DONE, FAILED or DEFERRED (out of reach for now). PENDING and FAILED are tried again
+ * while [attempts] allows, DEFERRED once by the first analysis after the app starts and whenever the user asks.
  */
 @Entity(
     tableName = "visual_analysis",

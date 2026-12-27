@@ -284,16 +284,20 @@ interface ScreenshotDao {
     @Query(
         "SELECT s.id FROM screenshot s LEFT JOIN visual_analysis v ON v.screenshotId = s.id " +
             "WHERE s.ocrStatus IN ('COMPLETED', 'FAILED') AND (v.screenshotId IS NULL OR v.version < :version " +
-            "OR (v.state != 'DONE' AND v.attempts < :maxAttempts)) " +
+            "OR (v.state NOT IN ('DONE', 'DEFERRED') AND v.attempts < :maxAttempts)) " +
             "ORDER BY CASE WHEN v.screenshotId IS NULL OR v.version < :version THEN 0 ELSE v.attempts END, s.id DESC " +
             "LIMIT :limit",
     )
     suspend fun visualQueue(version: Int, maxAttempts: Int, limit: Int): List<Long>
 
-    /** Images not tried yet. Failed ones wait for the next time analysis is asked for. */
+    /**
+     * Images whose turn has not come yet. Failed ones wait for the next time analysis is asked for. Deferred ones must
+     * not count either: work that finds nothing to do would then ask for itself again without end.
+     */
     @Query(
         "SELECT COUNT(*) FROM screenshot s LEFT JOIN visual_analysis v ON v.screenshotId = s.id " +
-            "WHERE s.ocrStatus IN ('COMPLETED', 'FAILED') AND (v.screenshotId IS NULL OR v.version < :version OR v.attempts = 0)",
+            "WHERE s.ocrStatus IN ('COMPLETED', 'FAILED') " +
+            "AND (v.screenshotId IS NULL OR v.version < :version OR v.state = 'PENDING')",
     )
     suspend fun untriedVisualCount(version: Int): Int
 
@@ -313,6 +317,30 @@ interface ScreenshotDao {
 
     @Query("UPDATE visual_analysis SET state = 'FAILED' WHERE screenshotId = :id")
     suspend fun failVisual(id: Long)
+
+    /** The file is out of reach for now. That is not a failed attempt, and the image waits to be asked for again. */
+    @Query("UPDATE visual_analysis SET state = 'DEFERRED', attempts = attempts - 1 WHERE screenshotId = :id")
+    suspend fun deferVisual(id: Long)
+
+    @Query("UPDATE visual_analysis SET state = 'PENDING' WHERE state = 'DEFERRED'")
+    suspend fun resumeDeferredVisual()
+
+    /** Asked for by the user, so earlier attempts no longer count. */
+    @Query("UPDATE visual_analysis SET state = 'PENDING', attempts = 0 WHERE state IN ('FAILED', 'DEFERRED')")
+    suspend fun retryFailedVisual()
+
+    @Query(
+        "UPDATE visual_analysis SET state = 'PENDING', attempts = 0 " +
+            "WHERE screenshotId = :id AND state IN ('FAILED', 'DEFERRED')",
+    )
+    suspend fun retryVisual(id: Long)
+
+    /** Rows left in PROCESSING belong to a process that died. */
+    @Query(
+        "UPDATE visual_analysis SET state = CASE WHEN attempts >= :maxAttempts THEN 'FAILED' ELSE 'PENDING' END " +
+            "WHERE state = 'PROCESSING'",
+    )
+    suspend fun recoverInterruptedVisual(maxAttempts: Int)
 
     @Query("DELETE FROM visual_analysis WHERE screenshotId = :id")
     suspend fun forgetVisual(id: Long)
@@ -358,7 +386,7 @@ interface ScreenshotDao {
     @Query(
         "SELECT COUNT(*) AS total, " +
             "COALESCE(SUM(v.state = 'DONE' AND v.version >= :version), 0) AS done, " +
-            "COALESCE(SUM(v.state = 'FAILED'), 0) AS failed " +
+            "COALESCE(SUM(v.state IN ('FAILED', 'DEFERRED')), 0) AS failed " +
             "FROM screenshot s LEFT JOIN visual_analysis v ON v.screenshotId = s.id",
     )
     fun observeVisualCounts(version: Int): Flow<VisualCounts>
