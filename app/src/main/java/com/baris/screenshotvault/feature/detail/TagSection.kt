@@ -5,12 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,9 +41,6 @@ internal fun TagSection(
     var name by rememberSaveable { mutableStateOf("") }
     val (removed, active) = tags.partition { it.isRemoved }
 
-    HorizontalDivider()
-    Text(stringResource(R.string.tags_title), style = MaterialTheme.typography.titleMedium)
-    if (active.isEmpty()) Text(stringResource(R.string.tags_empty))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         active.forEach { tag ->
             val label = tagLabel(tag)
@@ -51,13 +48,19 @@ internal fun TagSection(
                 selected = false,
                 onClick = { onRemove(tag.tagId) },
                 label = { Text(label) },
+                shape = CircleShape,
                 trailingIcon = {
-                    Icon(painterResource(R.drawable.ic_close), stringResource(R.string.tag_remove, label))
+                    Icon(painterResource(R.drawable.ic_close), stringResource(R.string.tag_remove, label), Modifier.size(16.dp))
                 },
             )
         }
+        AssistChip(
+            onClick = { name = ""; adding = true },
+            label = { Text(stringResource(R.string.tag_add)) },
+            shape = CircleShape,
+            leadingIcon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null, Modifier.size(18.dp)) },
+        )
     }
-    TextButton(onClick = { name = ""; adding = true }) { Text(stringResource(R.string.tag_add)) }
 
     if (adding) {
         AlertDialog(

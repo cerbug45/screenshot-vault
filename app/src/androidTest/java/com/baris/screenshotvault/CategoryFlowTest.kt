@@ -51,8 +51,7 @@ class CategoryFlowTest {
                 repository.observeCategoryCounts().first { it[CatalogCategory.RECEIPTS] == 1 }
             }
         }
-        click(R.string.nav_gallery)
-        click(R.string.categories)
+        click(R.string.nav_collections)
         compose.waitUntil(15_000) {
             compose.onAllNodes(hasText(compose.activity.getString(R.string.category_receipts)))
                 .fetchSemanticsNodes().isNotEmpty()

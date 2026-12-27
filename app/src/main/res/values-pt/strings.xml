@@ -5,12 +5,16 @@
     <string name="nav_gallery">Galeria</string>
     <string name="nav_search">Buscar</string>
     <string name="nav_favorites">Favoritos</string>
+    <string name="nav_collections">Coleções</string>
     <string name="home_tagline">Encontre o que está escondido nas suas capturas de tela.</string>
     <string name="home_total">Capturas</string>
     <string name="home_favorites">Favoritos</string>
     <string name="home_search_hint">Buscar dentro das capturas</string>
+    <string name="home_recent">Adicionadas recentemente</string>
+    <string name="see_all">Ver tudo</string>
     <string name="empty_gallery">Ainda não há capturas. Toque em Importar para escolher imagens.</string>
     <string name="empty_search">Digite para buscar o texto das suas capturas.</string>
+    <string name="search_suggestions">Buscar por categoria</string>
     <string name="empty_favorites">Ainda não há favoritos.</string>
     <string name="import_images">Importar</string>
     <string name="filter_all">Todas</string>
@@ -76,9 +80,9 @@
         <item quantity="other">Não foi possível ler %1$d capturas</item>
     </plurals>
     <string name="categories">Categorias</string>
-    <string name="all_categories">Todas as categorias</string>
     <string name="empty_category">Não há capturas nesta categoria.</string>
     <string name="category_title">Categoria</string>
+    <string name="subcategory_title">Subcategoria</string>
     <string name="category_waiting">A categoria é atribuída depois que o texto é lido.</string>
     <string name="category_manual">Escolhida por você</string>
     <string name="category_automatic">Atribuída automaticamente</string>
@@ -99,7 +103,6 @@
     <string name="category_nature">Natureza</string>
     <string name="category_entertainment">Entretenimento e hobbies</string>
     <string name="settings">Configurações</string>
-    <string name="settings_back">Voltar</string>
     <string name="settings_theme">Tema</string>
     <string name="theme_system">Seguir o sistema</string>
     <string name="theme_light">Claro</string>
@@ -110,13 +113,14 @@
     <string name="settings_version">Versão %1$s</string>
     <string name="intro_import_title">Adicione suas capturas</string>
     <string name="intro_import_text">Escolha as imagens que quiser. O app não pede acesso a todo o armazenamento.</string>
-    <string name="intro_search_title">Busque o texto dentro delas</string>
-    <string name="intro_search_text">O texto é lido no seu dispositivo. Árabe e cirílico ainda não são compatíveis.</string>
+    <string name="intro_search_title">Encontre com uma palavra</string>
+    <string name="intro_search_text">O texto é lido no seu dispositivo e as capturas são organizadas em categorias. Árabe e cirílico ainda não são compatíveis.</string>
     <string name="intro_private_title">Fica no seu celular</string>
     <string name="intro_private_text">Tudo funciona offline. Remover um item aqui não apaga o arquivo original.</string>
     <string name="intro_skip">Pular</string>
     <string name="intro_next">Avançar</string>
     <string name="intro_start">Começar</string>
+    <string name="intro_page">Página %1$d de %2$d</string>
     <string name="backup_title">Backup</string>
     <string name="backup_text">Salve suas imagens, favoritos e categorias em um arquivo ZIP. O arquivo não é criptografado; guarde-o em local seguro.</string>
     <string name="backup_export">Exportar backup</string>
@@ -251,7 +255,6 @@
     <string name="subcategory_entertainment_book">Livros</string>
     <string name="subcategory_outdated">A categoria mudou durante a escolha. A subcategoria não foi salva.</string>
     <string name="tags_title">Etiquetas</string>
-    <string name="tags_empty">Sem etiquetas</string>
     <string name="tag_add">Adicionar etiqueta</string>
     <string name="tag_name">Nome da etiqueta</string>
     <string name="tag_remove">Remover etiqueta %1$s</string>

@@ -1,33 +1,39 @@
 package com.baris.screenshotvault.feature.detail
 
-import com.baris.screenshotvault.feature.category.CategorySection
-import com.baris.screenshotvault.domain.model.CatalogCategory
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
 import android.text.format.Formatter
 import android.widget.Toast
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,6 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -49,10 +56,16 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.baris.screenshotvault.R
+import com.baris.screenshotvault.core.designsystem.EmptyState
+import com.baris.screenshotvault.core.designsystem.ScreenEdge
+import com.baris.screenshotvault.core.designsystem.ScreenHeader
+import com.baris.screenshotvault.core.designsystem.SectionTitle
+import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.OcrError
 import com.baris.screenshotvault.domain.model.OcrStatus
 import com.baris.screenshotvault.domain.model.Screenshot
 import com.baris.screenshotvault.domain.model.Subcategory
+import com.baris.screenshotvault.feature.category.CategorySection
 import java.text.DateFormat
 import java.util.Date
 
@@ -67,20 +80,17 @@ fun DetailRoute(onBack: () -> Unit, viewModel: DetailViewModel = hiltViewModel()
 
     LaunchedEffect(deleted) { if (deleted) onBack() }
 
+    val item = (state as? DetailState.Content)?.screenshot
     Column(Modifier.fillMaxSize()) {
-        IconButton(onClick = onBack, modifier = Modifier.padding(8.dp)) {
-            Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
-        }
-        when (val current = state) {
+        ScreenHeader(item?.displayName.orEmpty(), onBack)
+        when (state) {
             DetailState.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
-            DetailState.Missing -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                Text(stringResource(R.string.detail_missing))
-            }
-            is DetailState.Content -> Detail(
-                current.screenshot,
-                failed = failed,
-                onFavorite = { viewModel.setFavorite(!current.screenshot.isFavorite) },
-                onDelete = { confirmDelete = true },
+            DetailState.Missing -> EmptyState(R.drawable.ic_broken, stringResource(R.string.detail_missing))
+            is DetailState.Content -> Unit
+        }
+        if (item != null) {
+            Detail(
+                item,
                 onRetryOcr = viewModel::retryOcr,
                 onCategory = viewModel::setCategory,
                 onSubcategory = viewModel::setSubcategory,
@@ -89,6 +99,13 @@ fun DetailRoute(onBack: () -> Unit, viewModel: DetailViewModel = hiltViewModel()
                 tags = { TagSection(tags, viewModel::addTag, viewModel::removeTag, viewModel::restoreTag) },
                 onOutdated = viewModel::reportOutdatedSubcategory,
                 onOutdatedDismiss = viewModel::dismissOutdatedSubcategory,
+                modifier = Modifier.weight(1f),
+            )
+            DetailBar(
+                item,
+                failed = failed,
+                onFavorite = { viewModel.setFavorite(!item.isFavorite) },
+                onDelete = { confirmDelete = true },
             )
         }
     }
@@ -111,11 +128,8 @@ fun DetailRoute(onBack: () -> Unit, viewModel: DetailViewModel = hiltViewModel()
 }
 
 @Composable
-private fun Detail(
+internal fun Detail(
     item: Screenshot,
-    failed: Boolean,
-    onFavorite: () -> Unit,
-    onDelete: () -> Unit,
     onRetryOcr: () -> Unit,
     onCategory: (CatalogCategory) -> Unit,
     onSubcategory: (CatalogCategory, Subcategory?) -> Unit,
@@ -123,61 +137,121 @@ private fun Detail(
     outdated: Boolean,
     onOutdated: () -> Unit,
     onOutdatedDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
     tags: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    var unavailable by remember(item.uri) { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+            .padding(start = ScreenEdge, end = ScreenEdge, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(Modifier.fillMaxWidth().height(440.dp), Alignment.Center) {
-            AsyncImage(
-                model = item.uri,
-                contentDescription = item.displayName,
-                contentScale = ContentScale.Fit,
-                onError = { unavailable = true },
-                onSuccess = { unavailable = false },
-                modifier = Modifier.fillMaxSize(),
-            )
-            if (unavailable) Text(stringResource(R.string.image_unavailable), textAlign = TextAlign.Center)
-        }
-        Text(item.displayName, style = MaterialTheme.typography.titleLarge)
+        Picture(item)
+        SectionTitle(stringResource(R.string.category_title), Modifier.padding(top = 8.dp))
+        CategorySection(item, onCategory, onSubcategory, onRecalculate, outdated, onOutdated, onOutdatedDismiss)
+        SectionTitle(stringResource(R.string.tags_title), Modifier.padding(top = 8.dp))
+        tags()
+        SectionTitle(stringResource(R.string.ocr_title), Modifier.padding(top = 8.dp))
+        RecognizedText(item, onRetryOcr)
         Text(
             stringResource(
                 R.string.detail_added,
                 DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(item.dateAdded)),
-            ),
+            ) + "\n" + stringResource(R.string.detail_size, Formatter.formatFileSize(context, item.fileSize)),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 12.dp),
         )
-        Text(stringResource(R.string.detail_size, Formatter.formatFileSize(context, item.fileSize)))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            FilledTonalButton(onClick = onFavorite) {
-                Icon(
-                    painterResource(if (item.isFavorite) R.drawable.ic_favorite else R.drawable.ic_favorite_border),
-                    contentDescription = null,
-                )
-                Text(
-                    stringResource(if (item.isFavorite) R.string.unfavorite else R.string.favorite),
-                    modifier = Modifier.padding(start = 8.dp),
-                )
-            }
-            OutlinedButton(onClick = onDelete) {
-                Icon(painterResource(R.drawable.ic_delete), contentDescription = null)
-                Text(stringResource(R.string.delete), modifier = Modifier.padding(start = 8.dp))
-            }
+    }
+}
+
+private val PICTURE_EDGE = 12.dp
+private val PICTURE_HEIGHT = 432.dp
+
+/** As large as its shape allows, up to a height that still shows there is more below. */
+@Composable
+private fun Picture(item: Screenshot) {
+    var unavailable by remember(item.uri) { mutableStateOf(false) }
+    val ratio = if (item.width > 0 && item.height > 0) item.width.toFloat() / item.height else 0.75f
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow),
+        contentAlignment = Alignment.Center,
+    ) {
+        AsyncImage(
+            model = item.uri,
+            contentDescription = item.displayName,
+            contentScale = ContentScale.Fit,
+            onError = { unavailable = true },
+            onSuccess = { unavailable = false },
+            modifier = Modifier.padding(PICTURE_EDGE)
+                .heightIn(max = PICTURE_HEIGHT)
+                .aspectRatio(ratio, matchHeightConstraintsFirst = (maxWidth - PICTURE_EDGE * 2) / ratio > PICTURE_HEIGHT)
+                .clip(MaterialTheme.shapes.small),
+        )
+        if (unavailable) {
+            Text(
+                stringResource(R.string.image_unavailable),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(24.dp),
+            )
         }
-        if (failed) Text(stringResource(R.string.error_unknown), color = MaterialTheme.colorScheme.error)
-        CategorySection(item, onCategory, onSubcategory, onRecalculate, outdated, onOutdated, onOutdatedDismiss)
-        tags()
-        RecognizedText(item, onRetryOcr)
+    }
+}
+
+/** What can be done with the image, always in reach of the thumb. */
+@Composable
+internal fun DetailBar(item: Screenshot, failed: Boolean, onFavorite: () -> Unit, onDelete: () -> Unit) {
+    val context = LocalContext.current
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    if (failed) {
+        Text(
+            stringResource(R.string.error_unknown),
+            color = MaterialTheme.colorScheme.error,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        )
+    }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp).height(IntrinsicSize.Min)) {
+        BarAction(
+            if (item.isFavorite) R.drawable.ic_favorite else R.drawable.ic_favorite_border,
+            stringResource(if (item.isFavorite) R.string.unfavorite else R.string.favorite),
+            onFavorite,
+        )
+        BarAction(
+            R.drawable.ic_copy,
+            stringResource(R.string.ocr_copy),
+            { copy(context, item.text) },
+            enabled = item.ocrStatus == OcrStatus.COMPLETED && item.text.isNotBlank(),
+        )
+        BarAction(R.drawable.ic_delete, stringResource(R.string.delete), onDelete)
+    }
+}
+
+@Composable
+private fun RowScope.BarAction(@DrawableRes icon: Int, label: String, onClick: () -> Unit, enabled: Boolean = true) {
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.weight(1f).fillMaxHeight(),
+        shape = MaterialTheme.shapes.medium,
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+    ) {
+        // From the top, so that the icons stay in line when one of the names needs two lines.
+        Column(
+            Modifier.fillMaxHeight(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(painterResource(icon), contentDescription = null)
+            Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+        }
     }
 }
 
 @Composable
 private fun RecognizedText(item: Screenshot, onRetry: () -> Unit) {
-    val context = LocalContext.current
-    HorizontalDivider()
-    Text(stringResource(R.string.ocr_title), style = MaterialTheme.typography.titleMedium)
     when (item.ocrStatus) {
         OcrStatus.PENDING, OcrStatus.PROCESSING -> Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -201,13 +275,20 @@ private fun RecognizedText(item: Screenshot, onRetry: () -> Unit) {
                 ),
                 color = MaterialTheme.colorScheme.error,
             )
-            OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.ocr_retry)) }
+            FilledTonalButton(onClick = onRetry) { Text(stringResource(R.string.ocr_retry)) }
         }
         OcrStatus.COMPLETED -> if (item.text.isBlank()) {
-            Text(stringResource(R.string.ocr_no_text))
+            Text(stringResource(R.string.ocr_no_text), color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            FilledTonalButton(onClick = { copy(context, item.text) }) { Text(stringResource(R.string.ocr_copy)) }
-            SelectionContainer { Text(item.text, style = MaterialTheme.typography.bodyMedium) }
+            Surface(
+                Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+            ) {
+                SelectionContainer {
+                    Text(item.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(16.dp))
+                }
+            }
         }
     }
 }

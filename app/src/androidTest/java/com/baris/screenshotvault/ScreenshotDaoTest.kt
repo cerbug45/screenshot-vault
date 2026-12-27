@@ -52,6 +52,9 @@ class ScreenshotDaoTest {
         assertEquals(listOf(new, old), dao.observeAll(false, newestFirst = true).first().map { it.id })
         assertEquals(listOf(old, new), dao.observeAll(false, newestFirst = false).first().map { it.id })
 
+        assertEquals(listOf(new), dao.observeRecent(1).first().map { it.id })
+        assertEquals(listOf(new, old), dao.observeRecent(5).first().map { it.id })
+
         dao.setFavorite(old, true)
         assertEquals(listOf(old), dao.observeAll(true, newestFirst = true).first().map { it.id })
 

@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.baris.screenshotvault.data.HeavyWorkGate
 import com.baris.screenshotvault.data.ocr.OcrProcessor
 import com.baris.screenshotvault.data.repository.DefaultScreenshotRepository
+import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.feature.search.SearchState
 import com.baris.screenshotvault.feature.search.SearchViewModel
 import kotlin.coroutines.EmptyCoroutineContext
@@ -64,6 +65,18 @@ class SearchViewModelTest {
         model.setQuery("")
         advanceUntilIdle()
         assertEquals(SearchState.Idle, model.state.value)
+    }
+
+    @Test
+    fun suggestsOnlyCategoriesThatWouldFindSomething() = runTest(dispatcher) {
+        repeat(3) { repository.importImage("content://a/$it") }
+        repository.setCategory(1, CatalogCategory.FOOD)
+        repository.setCategory(2, CatalogCategory.TRAVEL)
+        repository.setCategory(3, CatalogCategory.TRAVEL)
+        val model = SearchViewModel(repository, SavedStateHandle())
+        model.suggestions.launchIn(backgroundScope)
+        advanceUntilIdle()
+        assertEquals(listOf(CatalogCategory.TRAVEL, CatalogCategory.FOOD), model.suggestions.value)
     }
 
     @Test

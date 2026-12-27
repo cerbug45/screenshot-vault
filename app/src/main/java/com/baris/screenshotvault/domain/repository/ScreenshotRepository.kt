@@ -11,6 +11,9 @@ import kotlinx.coroutines.flow.Flow
 
 interface ScreenshotRepository {
     fun observe(favoritesOnly: Boolean, sort: SortOrder, category: CatalogCategory? = null): Flow<List<Screenshot>>
+
+    /** The [limit] screenshots added last, newest first. */
+    fun observeRecent(limit: Int): Flow<List<Screenshot>>
     fun observeCategoryCounts(): Flow<Map<CatalogCategory, Int>>
 
     /** A choice by the user, which automatic classification never replaces. */

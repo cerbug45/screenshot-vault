@@ -1,10 +1,7 @@
 package com.baris.screenshotvault.feature.settings
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -12,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -24,6 +20,8 @@ import androidx.lifecycle.viewModelScope
 import com.baris.screenshotvault.R
 import com.baris.screenshotvault.core.category.VisualMapper
 import com.baris.screenshotvault.core.database.ScreenshotDao
+import com.baris.screenshotvault.core.designsystem.Group
+import com.baris.screenshotvault.core.designsystem.GroupRow
 import com.baris.screenshotvault.data.vision.VisualScheduler
 import com.baris.screenshotvault.data.vision.VisualSwitch
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -70,19 +68,18 @@ class VisualSettingsViewModel @Inject constructor(
 @Composable
 fun VisualSection(viewModel: VisualSettingsViewModel = hiltViewModel()) {
     val counts by viewModel.counts.collectAsStateWithLifecycle()
-    Text(stringResource(R.string.visual_title), style = MaterialTheme.typography.titleMedium)
-    Row(
-        Modifier.fillMaxWidth().toggleable(value = viewModel.enabled, role = Role.Switch, onValueChange = viewModel::set),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(stringResource(R.string.visual_switch), Modifier.weight(1f))
-        Switch(checked = viewModel.enabled, onCheckedChange = null)
-    }
-    counts?.let {
-        Text(stringResource(R.string.visual_progress, it.done, it.total, it.failed))
-        if (it.failed > 0 && viewModel.enabled) {
-            TextButton(onClick = viewModel::retryFailed) { Text(stringResource(R.string.retry)) }
+    Group {
+        GroupRow(
+            stringResource(R.string.visual_switch),
+            Modifier.toggleable(value = viewModel.enabled, role = Role.Switch, onValueChange = viewModel::set),
+            icon = R.drawable.ic_eye,
+            text = counts?.let { stringResource(R.string.visual_progress, it.done, it.total, it.failed) },
+        ) { Switch(checked = viewModel.enabled, onCheckedChange = null) }
+        val failed = counts?.failed ?: 0
+        if (failed > 0 && viewModel.enabled) {
+            TextButton(onClick = viewModel::retryFailed, Modifier.padding(horizontal = 8.dp)) {
+                Text(stringResource(R.string.retry))
+            }
         }
     }
 }

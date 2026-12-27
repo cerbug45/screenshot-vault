@@ -7,6 +7,7 @@ import com.baris.screenshotvault.data.importing.ImportManager
 import com.baris.screenshotvault.data.importing.ImportProcessor
 import com.baris.screenshotvault.data.importing.ImportState
 import com.baris.screenshotvault.data.repository.DefaultScreenshotRepository
+import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.ImportError
 import com.baris.screenshotvault.domain.model.SortOrder
 import com.baris.screenshotvault.feature.gallery.GalleryViewModel
@@ -51,7 +52,10 @@ class GalleryViewModelTest {
     }
 
     private fun TestScope.viewModel(saved: SavedStateHandle = SavedStateHandle(), manager: ImportManager = manager()) =
-        GalleryViewModel(repository, manager, saved).also { it.grid.launchIn(backgroundScope) }
+        GalleryViewModel(repository, manager, saved).also {
+            it.grid.launchIn(backgroundScope)
+            it.categories.launchIn(backgroundScope)
+        }
 
     private fun GalleryViewModel.ids() = (grid.value as GridState.Content).items.map { it.id }
 
@@ -102,6 +106,17 @@ class GalleryViewModelTest {
         model.showFavoritesOnly(true)
         advanceUntilIdle()
         assertEquals(listOf(2L), model.ids())
+
+        repository.setCategory(1, CatalogCategory.TRAVEL)
+        advanceUntilIdle()
+        assertEquals(listOf(CatalogCategory.TRAVEL), model.categories.value)
+        model.showCategory(CatalogCategory.TRAVEL)
+        advanceUntilIdle()
+        assertEquals(emptyList<Long>(), model.ids())
+        model.showAll()
+        advanceUntilIdle()
+        assertEquals(listOf(1L, 2L), model.ids())
+        model.showFavoritesOnly(true)
 
         val restored = viewModel(saved)
         advanceUntilIdle()

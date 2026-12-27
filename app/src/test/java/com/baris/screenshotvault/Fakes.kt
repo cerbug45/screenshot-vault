@@ -108,6 +108,8 @@ class FakeDao : ScreenshotDao {
             if (newestFirst) filtered.reversed() else filtered
         }
 
+    override fun observeRecent(limit: Int) = observeAll(favoritesOnly = false, newestFirst = true, categoryId = 0).map { it.take(limit) }
+
     override fun observeById(id: Long) = rows.map { list -> list.find { it.id == id } }
     override suspend fun findById(id: Long) = rows.value.find { it.id == id }
     override suspend fun findDuplicate(uri: String, hash: String) =

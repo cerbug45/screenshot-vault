@@ -14,17 +14,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
-
-@HiltViewModel
-class CategoriesViewModel @Inject constructor(repository: ScreenshotRepository) : ViewModel() {
-    /** Null until the database has answered. */
-    val counts: StateFlow<Map<CatalogCategory, Int>?> = repository.observeCategoryCounts()
-        .catch { emit(emptyMap()) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel

@@ -5,12 +5,16 @@
     <string name="nav_gallery">Galeri</string>
     <string name="nav_search">Cari</string>
     <string name="nav_favorites">Favorit</string>
+    <string name="nav_collections">Koleksi</string>
     <string name="home_tagline">Temukan apa pun yang tersembunyi di tangkapan layar Anda.</string>
     <string name="home_total">Tangkapan layar</string>
     <string name="home_favorites">Favorit</string>
     <string name="home_search_hint">Cari di dalam tangkapan layar</string>
+    <string name="home_recent">Baru ditambahkan</string>
+    <string name="see_all">Lihat semua</string>
     <string name="empty_gallery">Belum ada tangkapan layar. Ketuk Impor untuk memilih gambar.</string>
     <string name="empty_search">Ketik untuk mencari teks di tangkapan layar Anda.</string>
+    <string name="search_suggestions">Cari menurut kategori</string>
     <string name="empty_favorites">Belum ada favorit.</string>
     <string name="import_images">Impor</string>
     <string name="filter_all">Semua</string>
@@ -68,9 +72,9 @@
         <item quantity="other">%1$d tangkapan layar tidak dapat dibaca</item>
     </plurals>
     <string name="categories">Kategori</string>
-    <string name="all_categories">Semua kategori</string>
     <string name="empty_category">Tidak ada tangkapan layar di kategori ini.</string>
     <string name="category_title">Kategori</string>
+    <string name="subcategory_title">Subkategori</string>
     <string name="category_waiting">Kategori diberikan setelah teks dibaca.</string>
     <string name="category_manual">Dipilih oleh Anda</string>
     <string name="category_automatic">Ditentukan otomatis</string>
@@ -91,7 +95,6 @@
     <string name="category_nature">Alam</string>
     <string name="category_entertainment">Hiburan dan hobi</string>
     <string name="settings">Setelan</string>
-    <string name="settings_back">Kembali</string>
     <string name="settings_theme">Tema</string>
     <string name="theme_system">Ikuti sistem</string>
     <string name="theme_light">Terang</string>
@@ -102,13 +105,14 @@
     <string name="settings_version">Versi %1$s</string>
     <string name="intro_import_title">Tambahkan tangkapan layar</string>
     <string name="intro_import_text">Pilih gambar yang Anda inginkan. Aplikasi tidak meminta akses ke seluruh penyimpanan.</string>
-    <string name="intro_search_title">Cari teks di dalamnya</string>
-    <string name="intro_search_text">Teks dibaca di perangkat Anda. Aksara Arab dan Sirilik belum didukung.</string>
+    <string name="intro_search_title">Temukan dengan satu kata</string>
+    <string name="intro_search_text">Teks dibaca di perangkat Anda dan tangkapan layar dikelompokkan ke dalam kategori. Aksara Arab dan Sirilik belum didukung.</string>
     <string name="intro_private_title">Tetap di ponsel Anda</string>
     <string name="intro_private_text">Semua berfungsi tanpa internet. Menghapus item di sini tidak menghapus file asli.</string>
     <string name="intro_skip">Lewati</string>
     <string name="intro_next">Berikutnya</string>
     <string name="intro_start">Mulai</string>
+    <string name="intro_page">Halaman %1$d dari %2$d</string>
     <string name="backup_title">Cadangan</string>
     <string name="backup_text">Simpan gambar, favorit, dan kategori ke file ZIP. File tidak dienkripsi, jadi simpan di tempat aman.</string>
     <string name="backup_export">Ekspor cadangan</string>
@@ -237,7 +241,6 @@
     <string name="subcategory_entertainment_book">Buku</string>
     <string name="subcategory_outdated">Kategori berubah saat Anda memilih. Pilihan subkategori tidak disimpan.</string>
     <string name="tags_title">Tag</string>
-    <string name="tags_empty">Tidak ada tag</string>
     <string name="tag_add">Tambah tag</string>
     <string name="tag_name">Nama tag</string>
     <string name="tag_remove">Hapus tag %1$s</string>

@@ -1,43 +1,74 @@
 package com.baris.screenshotvault.core.navigation
 
-import com.baris.screenshotvault.feature.albums.AlbumImportRoute
-import com.baris.screenshotvault.feature.category.CategoryRoute
-import com.baris.screenshotvault.feature.category.CategoriesRoute
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
-import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.baris.screenshotvault.R
 import com.baris.screenshotvault.core.settings.AppPrefs
-import com.baris.screenshotvault.feature.settings.SettingsScreen
+import com.baris.screenshotvault.feature.albums.AlbumImportRoute
+import com.baris.screenshotvault.feature.category.CategoryRoute
+import com.baris.screenshotvault.feature.collections.CollectionsRoute
 import com.baris.screenshotvault.feature.detail.DetailRoute
 import com.baris.screenshotvault.feature.favorites.FavoritesRoute
 import com.baris.screenshotvault.feature.gallery.GalleryRoute
+import com.baris.screenshotvault.feature.home.HomeActions
 import com.baris.screenshotvault.feature.home.HomeRoute
 import com.baris.screenshotvault.feature.search.SearchRoute
+import com.baris.screenshotvault.feature.settings.SettingsScreen
 
-enum class TopDestination(val route: String, @StringRes val label: Int, @DrawableRes val icon: Int) {
-    Home("home", R.string.nav_home, R.drawable.ic_home),
-    Gallery("gallery", R.string.nav_gallery, R.drawable.ic_gallery),
-    Search("search", R.string.nav_search, R.drawable.ic_search),
-    Favorites("favorites", R.string.nav_favorites, R.drawable.ic_favorite),
+private const val DETAIL_ROUTE = "detail/{id}"
+private const val SETTINGS_ROUTE = "settings"
+private const val FAVORITES_ROUTE = "favorites"
+private const val ALBUMS_ROUTE = "albums"
+private const val CATEGORY_ROUTE = "category/{key}"
+
+/** Short, so that moving about feels immediate. */
+private const val FADE_MS = 160
+
+/** The tabs. [children] are the screens inside a tab, which keep it marked in the bar. */
+enum class TopDestination(
+    val route: String,
+    @StringRes val label: Int,
+    @DrawableRes val icon: Int,
+    @DrawableRes val selectedIcon: Int,
+    val children: Set<String> = emptySet(),
+) {
+    Home("home", R.string.nav_home, R.drawable.ic_home, R.drawable.ic_home_filled, setOf(SETTINGS_ROUTE)),
+    Gallery("gallery", R.string.nav_gallery, R.drawable.ic_gallery, R.drawable.ic_gallery_filled),
+    Search("search", R.string.nav_search, R.drawable.ic_search, R.drawable.ic_search),
+    Collections(
+        "collections", R.string.nav_collections, R.drawable.ic_collections, R.drawable.ic_collections_filled,
+        setOf(FAVORITES_ROUTE, ALBUMS_ROUTE, CATEGORY_ROUTE),
+    ),
 }
 
 private fun NavHostController.openTopLevel(destination: TopDestination) {
@@ -48,73 +79,105 @@ private fun NavHostController.openTopLevel(destination: TopDestination) {
     }
 }
 
-private const val DETAIL_ROUTE = "detail/{id}"
-private const val ALBUMS_ROUTE = "albums"
-private const val CATEGORIES_ROUTE = "categories"
-private const val CATEGORY_ROUTE = "category/{key}"
+/** Touching the tab the user is already in goes back to its first screen. */
+private fun NavHostController.selectTab(destination: TopDestination, current: String?) {
+    if (current in destination.children && popBackStack(destination.route, inclusive = false)) return
+    openTopLevel(destination)
+}
+
+private fun NavHostController.open(route: String) = navigate(route) { launchSingleTop = true }
 
 @Composable
 fun VaultNavHost(prefs: AppPrefs) {
     val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
+    // Set when Home's search bar is touched, so that the keyboard is ready without a second touch.
+    var focusSearch by remember { mutableStateOf(false) }
 
     Scaffold(
         bottomBar = {
-            if (entry?.destination?.route != DETAIL_ROUTE) NavigationBar {
-                TopDestination.entries.forEach { destination ->
-                    NavigationBarItem(
-                        selected = entry?.destination?.route == destination.route,
-                        onClick = { navController.openTopLevel(destination) },
-                        icon = { Icon(painterResource(destination.icon), contentDescription = null) },
-                        label = { Text(stringResource(destination.label)) },
-                    )
-                }
-            }
+            val current = entry?.destination?.route
+            if (current != DETAIL_ROUTE) VaultBar(current) { navController.selectTab(it, current) }
         },
     ) { padding ->
-        NavHost(navController, startDestination = TopDestination.Home.route, modifier = Modifier.padding(padding)) {
+        NavHost(
+            navController,
+            startDestination = TopDestination.Home.route,
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+            enterTransition = { fadeIn(tween(FADE_MS)) },
+            exitTransition = { fadeOut(tween(FADE_MS)) },
+        ) {
+            val openDetail: (Long) -> Unit = { navController.open("detail/$it") }
             composable(TopDestination.Home.route) {
                 HomeRoute(
-                    onSearch = { navController.openTopLevel(TopDestination.Search) },
-                    onSettings = { navController.navigate("settings") { launchSingleTop = true } },
+                    HomeActions(
+                        onSearch = {
+                            focusSearch = true
+                            navController.openTopLevel(TopDestination.Search)
+                        },
+                        onSettings = { navController.open(SETTINGS_ROUTE) },
+                        onGallery = { navController.openTopLevel(TopDestination.Gallery) },
+                        onFavorites = { navController.open(FAVORITES_ROUTE) },
+                        onAlbums = { navController.open(ALBUMS_ROUTE) },
+                        onCollections = { navController.openTopLevel(TopDestination.Collections) },
+                        onOpen = openDetail,
+                        onCategory = { navController.open("category/${it.key}") },
+                    ),
                 )
             }
-            composable(TopDestination.Gallery.route) {
-                GalleryRoute(
-                    onOpen = { navController.navigate("detail/$it") { launchSingleTop = true } },
-                    onAlbums = { navController.navigate(ALBUMS_ROUTE) { launchSingleTop = true } },
-                    onCategories = { navController.navigate(CATEGORIES_ROUTE) { launchSingleTop = true } },
-                )
-            }
+            composable(TopDestination.Gallery.route) { GalleryRoute(onOpen = openDetail) }
             composable(TopDestination.Search.route) {
-                SearchRoute(onOpen = { navController.navigate("detail/$it") { launchSingleTop = true } })
+                SearchRoute(onOpen = openDetail, focus = focusSearch, onFocused = { focusSearch = false })
             }
-            composable(TopDestination.Favorites.route) {
-                FavoritesRoute(onOpen = { navController.navigate("detail/$it") { launchSingleTop = true } })
+            composable(TopDestination.Collections.route) {
+                CollectionsRoute(
+                    onFavorites = { navController.open(FAVORITES_ROUTE) },
+                    onAlbums = { navController.open(ALBUMS_ROUTE) },
+                    onCategory = { navController.open("category/${it.key}") },
+                )
             }
-            composable("settings") {
-                SettingsScreen(prefs, onBack = { navController.popBackStack() })
+            composable(FAVORITES_ROUTE) {
+                FavoritesRoute(onBack = { navController.popBackStack() }, onOpen = openDetail)
             }
+            composable(SETTINGS_ROUTE) { SettingsScreen(prefs, onBack = { navController.popBackStack() }) }
             composable(ALBUMS_ROUTE) {
                 AlbumImportRoute(
                     onBack = { navController.popBackStack() },
-                    onImportStarted = { navController.popBackStack() },
-                )
-            }
-            composable(CATEGORIES_ROUTE) {
-                CategoriesRoute(
-                    onBack = { navController.popBackStack() },
-                    onOpenCategory = { navController.navigate("category/${it.key}") { launchSingleTop = true } },
+                    onImportStarted = {
+                        // The gallery shows the progress; Collections should not come back to a finished choice.
+                        navController.popBackStack()
+                        navController.openTopLevel(TopDestination.Gallery)
+                    },
                 )
             }
             composable(CATEGORY_ROUTE, arguments = listOf(navArgument("key") { type = NavType.StringType })) {
-                CategoryRoute(
-                    onBack = { navController.popBackStack() },
-                    onOpen = { navController.navigate("detail/$it") { launchSingleTop = true } },
-                )
+                CategoryRoute(onBack = { navController.popBackStack() }, onOpen = openDetail)
             }
             composable(DETAIL_ROUTE, arguments = listOf(navArgument("id") { type = NavType.LongType })) {
                 DetailRoute(onBack = { navController.popBackStack(DETAIL_ROUTE, inclusive = true) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun VaultBar(current: String?, onSelect: (TopDestination) -> Unit) {
+    Column {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+            TopDestination.entries.forEach { destination ->
+                val selected = current == destination.route || current in destination.children
+                NavigationBarItem(
+                    selected = selected,
+                    onClick = { onSelect(destination) },
+                    icon = {
+                        Icon(
+                            painterResource(if (selected) destination.selectedIcon else destination.icon),
+                            contentDescription = null,
+                        )
+                    },
+                    label = { Text(stringResource(destination.label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                )
             }
         }
     }

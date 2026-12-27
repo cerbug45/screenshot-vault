@@ -3,6 +3,7 @@ package com.baris.screenshotvault.feature.search
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.OcrProgress
 import com.baris.screenshotvault.domain.model.Screenshot
 import com.baris.screenshotvault.domain.repository.ScreenshotRepository
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -35,6 +37,7 @@ sealed interface SearchState {
 
 private const val PAGE_SIZE = 60
 private const val TYPING_PAUSE_MS = 250L
+private const val SUGGESTIONS = 6
 
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 @HiltViewModel
@@ -54,6 +57,14 @@ class SearchViewModel @Inject constructor(
     val progress: StateFlow<OcrProgress?> = repository.observeOcrProgress()
         .catch { }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** What to offer before anything is typed: the fullest categories, whose names search understands. */
+    val suggestions: StateFlow<List<CatalogCategory>> = repository.observeCategoryCounts()
+        .map { counts ->
+            CatalogCategory.sorted.filter { (counts[it] ?: 0) > 0 }.sortedByDescending { counts[it] }.take(SUGGESTIONS)
+        }
+        .catch { emit(emptyList()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private fun results(text: String): Flow<SearchState> = flow {
         emit(SearchState.Loading)

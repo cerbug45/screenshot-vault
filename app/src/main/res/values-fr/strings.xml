@@ -5,12 +5,16 @@
     <string name="nav_gallery">Galerie</string>
     <string name="nav_search">Recherche</string>
     <string name="nav_favorites">Favoris</string>
+    <string name="nav_collections">Collections</string>
     <string name="home_tagline">Retrouvez tout ce qui se cache dans vos captures d’écran.</string>
     <string name="home_total">Captures</string>
     <string name="home_favorites">Favoris</string>
     <string name="home_search_hint">Chercher dans les captures</string>
+    <string name="home_recent">Ajoutées récemment</string>
+    <string name="see_all">Tout voir</string>
     <string name="empty_gallery">Aucune capture pour l’instant. Touchez Importer pour choisir des images.</string>
     <string name="empty_search">Saisissez un mot à chercher dans vos captures.</string>
+    <string name="search_suggestions">Chercher par catégorie</string>
     <string name="empty_favorites">Aucun favori pour l’instant.</string>
     <string name="import_images">Importer</string>
     <string name="filter_all">Tout</string>
@@ -76,9 +80,9 @@
         <item quantity="other">%1$d captures n’ont pas pu être lues</item>
     </plurals>
     <string name="categories">Catégories</string>
-    <string name="all_categories">Toutes les catégories</string>
     <string name="empty_category">Aucune capture dans cette catégorie.</string>
     <string name="category_title">Catégorie</string>
+    <string name="subcategory_title">Sous-catégorie</string>
     <string name="category_waiting">La catégorie est attribuée une fois le texte lu.</string>
     <string name="category_manual">Choisie par vous</string>
     <string name="category_automatic">Attribuée automatiquement</string>
@@ -99,7 +103,6 @@
     <string name="category_nature">Nature</string>
     <string name="category_entertainment">Divertissement et loisirs</string>
     <string name="settings">Paramètres</string>
-    <string name="settings_back">Retour</string>
     <string name="settings_theme">Thème</string>
     <string name="theme_system">Suivre le système</string>
     <string name="theme_light">Clair</string>
@@ -110,13 +113,14 @@
     <string name="settings_version">Version %1$s</string>
     <string name="intro_import_title">Ajoutez vos captures</string>
     <string name="intro_import_text">Choisissez les images voulues. L’application ne demande pas l’accès à tout votre stockage.</string>
-    <string name="intro_search_title">Cherchez le texte qu’elles contiennent</string>
-    <string name="intro_search_text">Le texte est lu sur votre appareil. L’arabe et le cyrillique ne sont pas encore pris en charge.</string>
+    <string name="intro_search_title">Retrouvez-la avec un mot</string>
+    <string name="intro_search_text">Le texte est lu sur votre appareil et les captures sont classées par catégorie. L’arabe et le cyrillique ne sont pas encore pris en charge.</string>
     <string name="intro_private_title">Tout reste sur votre téléphone</string>
     <string name="intro_private_text">Tout fonctionne hors ligne. Retirer un élément ici ne supprime pas votre fichier d’origine.</string>
     <string name="intro_skip">Passer</string>
     <string name="intro_next">Suivant</string>
     <string name="intro_start">Commencer</string>
+    <string name="intro_page">Page %1$d sur %2$d</string>
     <string name="backup_title">Sauvegarde</string>
     <string name="backup_text">Enregistrez vos images, favoris et catégories dans un fichier ZIP. Le fichier n’est pas chiffré ; conservez-le en lieu sûr.</string>
     <string name="backup_export">Exporter la sauvegarde</string>
@@ -251,7 +255,6 @@
     <string name="subcategory_entertainment_book">Livres</string>
     <string name="subcategory_outdated">La catégorie a changé pendant votre choix. La sous-catégorie n’a pas été enregistrée.</string>
     <string name="tags_title">Étiquettes</string>
-    <string name="tags_empty">Aucune étiquette</string>
     <string name="tag_add">Ajouter une étiquette</string>
     <string name="tag_name">Nom de l’étiquette</string>
     <string name="tag_remove">Retirer l’étiquette %1$s</string>

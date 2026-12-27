@@ -4,12 +4,16 @@
     <string name="nav_gallery">Galeri</string>
     <string name="nav_search">Ara</string>
     <string name="nav_favorites">Favoriler</string>
+    <string name="nav_collections">Koleksiyonlar</string>
     <string name="home_tagline">Ekran görüntülerinde saklı her şeyi bul.</string>
     <string name="home_total">Ekran görüntüsü</string>
     <string name="home_favorites">Favori</string>
     <string name="home_search_hint">Ekran görüntülerinde ara</string>
+    <string name="home_recent">Son eklenenler</string>
+    <string name="see_all">Tümünü gör</string>
     <string name="empty_gallery">Henüz ekran görüntüsü yok. Görüntü seçmek için İçe aktar’a dokunun.</string>
     <string name="empty_search">Ekran görüntülerinin içindeki metni aramak için yazın.</string>
+    <string name="search_suggestions">Kategoriyle ara</string>
     <string name="empty_favorites">Henüz favori yok.</string>
     <string name="import_images">İçe aktar</string>
     <string name="filter_all">Tümü</string>
@@ -71,9 +75,9 @@
         <item quantity="other">%1$d görüntü okunamadı</item>
     </plurals>
     <string name="categories">Kategoriler</string>
-    <string name="all_categories">Tüm kategoriler</string>
     <string name="empty_category">Bu kategoride ekran görüntüsü yok.</string>
     <string name="category_title">Kategori</string>
+    <string name="subcategory_title">Alt kategori</string>
     <string name="category_waiting">Yazı okunduktan sonra kategori atanır.</string>
     <string name="category_manual">Siz seçtiniz</string>
     <string name="category_automatic">Otomatik atandı</string>
@@ -94,7 +98,6 @@
     <string name="category_nature">Doğa</string>
     <string name="category_entertainment">Eğlence ve hobi</string>
     <string name="settings">Ayarlar</string>
-    <string name="settings_back">Geri</string>
     <string name="settings_theme">Tema</string>
     <string name="theme_system">Sistemi izle</string>
     <string name="theme_light">Açık</string>
@@ -105,13 +108,14 @@
     <string name="settings_version">Sürüm %1$s</string>
     <string name="intro_import_title">Ekran görüntülerinizi ekleyin</string>
     <string name="intro_import_text">İstediğiniz görselleri seçin. Uygulama tüm depolamanıza erişim istemez.</string>
-    <string name="intro_search_title">İçindeki yazıda arayın</string>
-    <string name="intro_search_text">Yazı cihazınızda okunur. Arap ve Kiril alfabeleri henüz desteklenmiyor.</string>
+    <string name="intro_search_title">Bir sözcükle bulun</string>
+    <string name="intro_search_text">Yazılar cihazınızda okunur, görüntüler kategorilere ayrılır. Arap ve Kiril alfabeleri henüz desteklenmiyor.</string>
     <string name="intro_private_title">Telefonunuzda kalır</string>
     <string name="intro_private_text">Her şey çevrimdışı çalışır. Buradan kaldırdığınızda özgün dosyanız silinmez.</string>
     <string name="intro_skip">Atla</string>
     <string name="intro_next">İleri</string>
     <string name="intro_start">Başla</string>
+    <string name="intro_page">Sayfa %1$d / %2$d</string>
     <string name="backup_title">Yedekleme</string>
     <string name="backup_text">Görüntülerinizi, favorilerinizi ve kategorilerinizi bir ZIP dosyasına kaydedin. Dosya şifreli değildir; güvenli bir yerde saklayın.</string>
     <string name="backup_export">Yedeği dışa aktar</string>
@@ -243,7 +247,6 @@
     <string name="subcategory_entertainment_book">Kitap</string>
     <string name="subcategory_outdated">Seçim yaparken kategori değişti. Alt kategori seçiminiz kaydedilmedi.</string>
     <string name="tags_title">Etiketler</string>
-    <string name="tags_empty">Etiket yok</string>
     <string name="tag_add">Etiket ekle</string>
     <string name="tag_name">Etiket adı</string>
     <string name="tag_remove">%1$s etiketini kaldır</string>

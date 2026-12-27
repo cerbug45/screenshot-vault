@@ -4,12 +4,16 @@
     <string name="nav_gallery">Gallery</string>
     <string name="nav_search">Search</string>
     <string name="nav_favorites">Favorites</string>
+    <string name="nav_collections">Collections</string>
     <string name="home_tagline">Find anything hidden inside your screenshots.</string>
     <string name="home_total">Screenshots</string>
     <string name="home_favorites">Favorites</string>
     <string name="home_search_hint">Search inside screenshots</string>
+    <string name="home_recent">Recently added</string>
+    <string name="see_all">See all</string>
     <string name="empty_gallery">No screenshots yet. Tap Import to choose images.</string>
     <string name="empty_search">Type to search the text inside your screenshots.</string>
+    <string name="search_suggestions">Search by category</string>
     <string name="empty_favorites">No favorites yet.</string>
     <string name="import_images">Import</string>
     <string name="filter_all">All</string>
@@ -71,9 +75,9 @@
         <item quantity="other">%1$d screenshots couldn’t be read</item>
     </plurals>
     <string name="categories">Categories</string>
-    <string name="all_categories">All categories</string>
     <string name="empty_category">No screenshots in this category.</string>
     <string name="category_title">Category</string>
+    <string name="subcategory_title">Subcategory</string>
     <string name="category_waiting">A category is assigned once the text has been read.</string>
     <string name="category_manual">Chosen by you</string>
     <string name="category_automatic">Assigned automatically</string>
@@ -94,7 +98,6 @@
     <string name="category_nature">Nature</string>
     <string name="category_entertainment">Entertainment and hobbies</string>
     <string name="settings">Settings</string>
-    <string name="settings_back">Back</string>
     <string name="settings_theme">Theme</string>
     <string name="theme_system">Follow system</string>
     <string name="theme_light">Light</string>
@@ -105,13 +108,14 @@
     <string name="settings_version">Version %1$s</string>
     <string name="intro_import_title">Add your screenshots</string>
     <string name="intro_import_text">Pick the images you want. The app does not ask for access to your whole storage.</string>
-    <string name="intro_search_title">Search the text inside</string>
-    <string name="intro_search_text">Text is read on your device. Arabic and Cyrillic scripts are not supported yet.</string>
+    <string name="intro_search_title">Find it by a word</string>
+    <string name="intro_search_text">Text is read on your device and screenshots are sorted into categories. Arabic and Cyrillic scripts are not supported yet.</string>
     <string name="intro_private_title">Stays on your phone</string>
     <string name="intro_private_text">Everything works offline. Removing an item here does not delete your original file.</string>
     <string name="intro_skip">Skip</string>
     <string name="intro_next">Next</string>
     <string name="intro_start">Get started</string>
+    <string name="intro_page">Page %1$d of %2$d</string>
     <string name="backup_title">Backup</string>
     <string name="backup_text">Save your images, favorites and categories to a ZIP file. The file is not encrypted, so keep it somewhere safe.</string>
     <string name="backup_export">Export backup</string>
@@ -243,7 +247,6 @@
     <string name="subcategory_entertainment_book">Books</string>
     <string name="subcategory_outdated">The category changed while you were choosing. Your subcategory choice was not saved.</string>
     <string name="tags_title">Tags</string>
-    <string name="tags_empty">No tags</string>
     <string name="tag_add">Add tag</string>
     <string name="tag_name">Tag name</string>
     <string name="tag_remove">Remove tag %1$s</string>

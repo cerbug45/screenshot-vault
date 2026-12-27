@@ -59,6 +59,15 @@ interface ScreenshotDao {
     )
     fun observeAll(favoritesOnly: Boolean, newestFirst: Boolean, categoryId: Long = 0): Flow<List<ScreenshotEntity>>
 
+    /** The newest few, without their text. */
+    @Query(
+        "SELECT id, uri, sourceId, displayName, mimeType, fileSize, width, height, dateAdded, dateModified, " +
+            "indexedAt, '' AS extractedText, categoryId, categoryIsManual, isFavorite, ocrStatus, ocrError, " +
+            "contentHash, storageType, ocrAttempts, subcategoryId, categoryConfidence, classifierVersion, contentFormat " +
+            "FROM screenshot ORDER BY dateAdded DESC, id DESC LIMIT :limit",
+    )
+    fun observeRecent(limit: Int): Flow<List<ScreenshotEntity>>
+
     // Categories. The rows use fixed ids, so inserting them again changes nothing.
 
     @Query("INSERT OR IGNORE INTO category (id, `key`, customName, color, isCustom) VALUES (:id, :key, NULL, 0, 0)")

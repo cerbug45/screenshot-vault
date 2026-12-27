@@ -1,27 +1,28 @@
 package com.baris.screenshotvault.feature.category
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,17 +33,25 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.baris.screenshotvault.R
+import com.baris.screenshotvault.core.designsystem.Chevron
+import com.baris.screenshotvault.core.designsystem.Group
+import com.baris.screenshotvault.core.designsystem.GroupRow
+import com.baris.screenshotvault.core.designsystem.ScreenHeader
 import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.OcrStatus
 import com.baris.screenshotvault.domain.model.Screenshot
 import com.baris.screenshotvault.domain.model.Subcategory
 import com.baris.screenshotvault.feature.gallery.GridStateContent
+import java.text.NumberFormat
 
 @get:StringRes
 val CatalogCategory.label: Int
@@ -61,6 +70,25 @@ val CatalogCategory.label: Int
         CatalogCategory.PEOPLE_PETS -> R.string.category_people_pets
         CatalogCategory.NATURE -> R.string.category_nature
         CatalogCategory.ENTERTAINMENT -> R.string.category_entertainment
+    }
+
+@get:DrawableRes
+val CatalogCategory.icon: Int
+    get() = when (this) {
+        CatalogCategory.SHOPPING -> R.drawable.ic_category_shopping
+        CatalogCategory.RECEIPTS -> R.drawable.ic_category_receipts
+        CatalogCategory.TRAVEL -> R.drawable.ic_category_travel
+        CatalogCategory.FOOD -> R.drawable.ic_category_food
+        CatalogCategory.SOCIAL -> R.drawable.ic_category_social
+        CatalogCategory.WORK_EDUCATION -> R.drawable.ic_category_work_education
+        CatalogCategory.DOCUMENTS -> R.drawable.ic_category_documents
+        CatalogCategory.TECHNOLOGY -> R.drawable.ic_category_technology
+        CatalogCategory.OTHER -> R.drawable.ic_category_other
+        CatalogCategory.FINANCE -> R.drawable.ic_category_finance
+        CatalogCategory.HEALTH -> R.drawable.ic_category_health
+        CatalogCategory.PEOPLE_PETS -> R.drawable.ic_category_people_pets
+        CatalogCategory.NATURE -> R.drawable.ic_category_nature
+        CatalogCategory.ENTERTAINMENT -> R.drawable.ic_category_entertainment
     }
 
 @get:StringRes
@@ -128,47 +156,75 @@ val Subcategory.label: Int
     }
 
 @Composable
-private fun Header(title: String, onBack: () -> Unit) {
-    Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) {
-            Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
-        }
-        Text(title, style = MaterialTheme.typography.headlineSmall)
+fun CategoryRoute(onBack: () -> Unit, onOpen: (Long) -> Unit, viewModel: CategoryViewModel = hiltViewModel()) {
+    val grid by viewModel.grid.collectAsStateWithLifecycle()
+    Column(Modifier.fillMaxSize()) {
+        ScreenHeader(stringResource(viewModel.category.label), onBack)
+        GridStateContent(
+            grid,
+            emptyMessage = R.string.empty_category,
+            onRetry = viewModel::retry,
+            onOpen = onOpen,
+            emptyIcon = viewModel.category.icon,
+        )
     }
 }
 
+/** Categories side by side, as many as fit. Tiles in one row are equally tall, whatever the length of their names. */
 @Composable
-fun CategoriesRoute(
-    onBack: () -> Unit,
-    onOpenCategory: (CatalogCategory) -> Unit,
-    viewModel: CategoriesViewModel = hiltViewModel(),
+fun CategoryTiles(
+    categories: List<Pair<CatalogCategory, Int>>,
+    onOpen: (CatalogCategory) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val counts by viewModel.counts.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxSize()) {
-        Header(stringResource(R.string.categories), onBack)
-        val current = counts
-        if (current == null) {
-            Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
-        } else {
-            LazyColumn(Modifier.fillMaxSize()) {
-                items(CatalogCategory.sorted) { category ->
-                    ListItem(
-                        headlineContent = { Text(stringResource(category.label)) },
-                        trailingContent = { Text((current[category] ?: 0).toString()) },
-                        modifier = Modifier.clickable { onOpenCategory(category) },
-                    )
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val columns = ((maxWidth + TILE_GAP) / (TILE_WIDTH + TILE_GAP)).toInt().coerceAtLeast(1)
+        Column(verticalArrangement = Arrangement.spacedBy(TILE_GAP)) {
+            categories.chunked(columns).forEach { row ->
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(TILE_GAP)) {
+                    row.forEach { (category, count) ->
+                        CategoryTile(category, count, { onOpen(category) }, Modifier.weight(1f).fillMaxHeight())
+                    }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
     }
 }
 
+private val TILE_WIDTH = 150.dp
+private val TILE_GAP = 12.dp
+
+/** A category and how much is in it. An empty one stays available but steps back. */
 @Composable
-fun CategoryRoute(onBack: () -> Unit, onOpen: (Long) -> Unit, viewModel: CategoryViewModel = hiltViewModel()) {
-    val grid by viewModel.grid.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxSize()) {
-        Header(stringResource(viewModel.category.label), onBack)
-        GridStateContent(grid, emptyMessage = R.string.empty_category, onRetry = viewModel::retry, onOpen = onOpen)
+private fun CategoryTile(category: CatalogCategory, count: Int, onClick: () -> Unit, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Surface(onClick, modifier, shape = MaterialTheme.shapes.medium, color = colors.surfaceContainerLow) {
+        Row(
+            Modifier.heightIn(min = 84.dp).padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(
+                painterResource(category.icon),
+                contentDescription = null,
+                tint = if (count > 0) colors.primary else colors.outline,
+            )
+            Column {
+                Text(
+                    stringResource(category.label),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (count > 0) colors.onSurface else colors.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    NumberFormat.getIntegerInstance().format(count),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 
@@ -186,33 +242,38 @@ fun CategorySection(
     var choosing by rememberSaveable { mutableStateOf(false) }
     // The key of the category whose subcategories are being offered.
     var choosingFor by rememberSaveable { mutableStateOf<String?>(null) }
-    HorizontalDivider()
-    Text(stringResource(R.string.category_title), style = MaterialTheme.typography.titleMedium)
     val category = item.category
-    Text(
-        stringResource(
-            when {
-                category != null -> category.label
-                item.ocrStatus == OcrStatus.COMPLETED -> R.string.category_none
-                else -> R.string.category_waiting
+    Group {
+        GroupRow(
+            title = stringResource(
+                when {
+                    category != null -> category.label
+                    item.ocrStatus == OcrStatus.COMPLETED -> R.string.category_none
+                    else -> R.string.category_title
+                },
+            ),
+            icon = category?.icon ?: R.drawable.ic_category,
+            text = when {
+                category == null && item.ocrStatus == OcrStatus.COMPLETED -> null
+                category == null -> stringResource(R.string.category_waiting)
+                item.categoryIsManual -> stringResource(R.string.category_manual)
+                else -> stringResource(R.string.category_automatic)
             },
-        ),
-    )
-    item.subcategory?.let { Text(stringResource(it.label)) }
-    if (category != null) {
-        Text(
-            stringResource(if (item.categoryIsManual) R.string.category_manual else R.string.category_automatic),
-            style = MaterialTheme.typography.bodySmall,
-        )
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        OutlinedButton(onClick = { choosing = true }) { Text(stringResource(R.string.category_change)) }
+            modifier = Modifier.clickable(onClickLabel = stringResource(R.string.category_change)) { choosing = true },
+        ) { Chevron() }
         if (category != null && category.subcategories.isNotEmpty()) {
-            OutlinedButton(onClick = { choosingFor = category.key }) {
-                Text(stringResource(R.string.subcategory_change))
-            }
+            GroupRow(
+                title = stringResource(item.subcategory?.label ?: R.string.subcategory_none),
+                icon = R.drawable.ic_tag,
+                text = stringResource(R.string.subcategory_title),
+                modifier = Modifier.clickable(onClickLabel = stringResource(R.string.subcategory_change)) {
+                    choosingFor = category.key
+                },
+            ) { Chevron() }
         }
-        TextButton(onClick = onRecalculate) { Text(stringResource(R.string.category_recalculate)) }
+        TextButton(onClick = onRecalculate, modifier = Modifier.padding(horizontal = 8.dp)) {
+            Text(stringResource(R.string.category_recalculate))
+        }
     }
     if (choosing) {
         ChoiceDialog(
@@ -271,9 +332,15 @@ private fun <T> ChoiceDialog(
                         onDismiss()
                         onSelect(option)
                     }
-                    Row(Modifier.fillMaxWidth().clickable { choose() }, verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = option == selected, onClick = { choose() })
-                        Text(stringResource(label(option)))
+                    Row(
+                        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
+                            .selectable(selected = option == selected, role = Role.RadioButton, onClick = choose)
+                            .heightIn(min = 48.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        RadioButton(selected = option == selected, onClick = null)
+                        Text(stringResource(label(option)), style = MaterialTheme.typography.bodyLarge)
                     }
                 }
             }

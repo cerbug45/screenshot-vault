@@ -73,6 +73,9 @@ class DefaultScreenshotRepository @Inject constructor(
         dao.observeAll(favoritesOnly, sort == SortOrder.NEWEST, category?.id ?: 0).map { rows -> rows.map { it.toModel() } }
             .distinctUntilChanged()
 
+    override fun observeRecent(limit: Int): Flow<List<Screenshot>> =
+        dao.observeRecent(limit).map { rows -> rows.map { it.toModel() } }.distinctUntilChanged()
+
     override fun observeTags(id: Long): Flow<List<ImageTag>> =
         dao.observeTags(id).map { it.oncePerName() }.distinctUntilChanged()
 

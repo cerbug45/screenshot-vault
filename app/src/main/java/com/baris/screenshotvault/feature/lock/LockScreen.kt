@@ -7,8 +7,10 @@ import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -30,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.baris.screenshotvault.R
+import com.baris.screenshotvault.core.designsystem.IconBadge
 import com.baris.screenshotvault.core.security.AppLock
 import com.baris.screenshotvault.core.security.DeviceAuthenticator
 import com.baris.screenshotvault.core.security.LockAction
@@ -51,9 +54,10 @@ fun LockScreen(controller: LockController) {
     Surface(Modifier.fillMaxSize()) {
         Column(
             Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            IconBadge(R.drawable.ic_lock)
             Text(
                 stringResource(R.string.lock_screen_title),
                 style = MaterialTheme.typography.headlineMedium,
@@ -61,13 +65,16 @@ fun LockScreen(controller: LockController) {
                 modifier = Modifier.semantics { heading() },
             )
             if (!lock.deviceSecure) {
-                LockMessage(stringResource(R.string.lock_removed))
+                LockMessage(stringResource(R.string.lock_removed), Modifier.widthIn(max = 360.dp))
                 Button(onClick = { openSecuritySettings(context) }) {
                     Text(stringResource(R.string.lock_open_settings))
                 }
             } else {
-                lock.error?.let { LockMessage(stringResource(it.message)) }
-                Button(onClick = { controller.authenticator.authenticate(LockAction.Unlock) }) {
+                lock.error?.let { LockMessage(stringResource(it.message), Modifier.widthIn(max = 360.dp)) }
+                Button(
+                    onClick = { controller.authenticator.authenticate(LockAction.Unlock) },
+                    modifier = Modifier.widthIn(min = 200.dp).heightIn(min = 52.dp),
+                ) {
                     Text(stringResource(R.string.lock_unlock))
                 }
                 if (lock.error != null) {
@@ -81,11 +88,12 @@ fun LockScreen(controller: LockController) {
 }
 
 @Composable
-fun LockMessage(text: String) {
+fun LockMessage(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
         color = MaterialTheme.colorScheme.error,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        style = MaterialTheme.typography.bodyMedium,
+        modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
 }
 
