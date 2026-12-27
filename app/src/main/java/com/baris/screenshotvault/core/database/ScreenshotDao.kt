@@ -563,10 +563,11 @@ interface ScreenshotDao {
 
     /** A record from a backup is written whole or not at all. */
     @Transaction
-    suspend fun insertRestored(row: ScreenshotEntity, text: String?, indexBody: String?, tags: List<TagOnImage>) {
+    suspend fun insertRestored(row: ScreenshotEntity, text: String?, indexBody: String?, tags: List<TagOnImage>): Long {
         val id = insert(row)
         if (text != null && indexBody != null) saveText(id, text, indexBody, System.currentTimeMillis())
         mergeTags(id, tags)
+        return id
     }
 
     @Query(

@@ -12,14 +12,16 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /*
- * The manifest entry of one image. Version 2 is only read. Version 3 stores keys, not ids.
+ * The manifest entry of one image. Versions 2 and 3 are only read. Since version 3, keys are stored and not ids. Version 4
+ * has the same entry and adds what [Extras] and the vault hold, see ExtrasJson.kt.
  * A new field needs a new version: an older app would drop it without saying so.
  */
 
 internal const val BACKUP_V2 = 2
 internal const val BACKUP_V3 = 3
+internal const val BACKUP_V4 = 4
 
-/** Throws UNSUPPORTED for a value that version 3 cannot name, so that it is never left out silently. */
+/** Throws UNSUPPORTED for a value that has no key, so that it is never left out silently. */
 internal fun manifestItem(
     id: String,
     row: ScreenshotEntity,
@@ -110,6 +112,6 @@ private fun JSONObject.optional(name: String): String? = if (has(name)) getStrin
 
 private fun JSONObject.confidence(): Float? = if (has("confidence")) getDouble("confidence").toFloat() else null
 
-private fun unsupported(): Nothing = throw BackupException(BackupError.UNSUPPORTED)
+internal fun unsupported(): Nothing = throw BackupException(BackupError.UNSUPPORTED)
 
-private fun invalid(): Nothing = throw BackupException(BackupError.INVALID)
+internal fun invalid(): Nothing = throw BackupException(BackupError.INVALID)

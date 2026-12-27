@@ -2,20 +2,13 @@ package com.baris.screenshotvault
 
 import com.baris.screenshotvault.core.category.CategoryClassifier
 import android.net.Uri
-import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.baris.screenshotvault.core.database.BuiltInCategories
 import com.baris.screenshotvault.core.database.SourceEntity
 import com.baris.screenshotvault.core.database.TagOnImage
-import com.baris.screenshotvault.core.database.VaultDatabase
-import com.baris.screenshotvault.data.backup.BackupManager
 import com.baris.screenshotvault.data.backup.BackupState
-import com.baris.screenshotvault.data.image.AndroidImageStore
-import com.baris.screenshotvault.data.ocr.OcrScheduler
-import com.baris.screenshotvault.data.repository.DefaultScreenshotRepository
 import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.ContentFormat
 import com.baris.screenshotvault.domain.model.Subcategory
@@ -25,27 +18,25 @@ import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 private const val NAME = "backup-v3.db"
 
-/** Uses its own database, with no text recognition running behind the test. */
+/** What a backup keeps of an image, in the form that version 3 introduced. */
 @RunWith(AndroidJUnit4::class)
 class BackupV3Test {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private lateinit var database: VaultDatabase
-    private lateinit var repository: DefaultScreenshotRepository
-    private lateinit var manager: BackupManager
-    private val dao get() = database.screenshotDao()
+    private val bench = BackupBench(context, NAME)
+    private val database = bench.database
+    private val repository = bench.repository
+    private val manager = bench.manager()
+    private val dao = bench.dao
     private val file = File(context.cacheDir, "backup-v3-test.zip")
     private val uri = Uri.fromFile(file)
 
@@ -53,27 +44,14 @@ class BackupV3Test {
     private val removed = TagOnImage("receipt_total", null, TagKind.TOPIC, TagSource.AUTO, 0.5f, true)
     private val own = TagOnImage(null, "Tatil", TagKind.TOPIC, TagSource.USER, null, false)
 
-    @Before
-    fun open() {
-        context.deleteDatabase(NAME)
-        database = Room.databaseBuilder<VaultDatabase>(context, NAME)
-            .setDriver(BundledSQLiteDriver()).addCallback(BuiltInCategories).build()
-        repository = DefaultScreenshotRepository(dao, AndroidImageStore(context), object : OcrScheduler {
-            override fun schedule() = Unit
-        })
-        manager = BackupManager(context, dao, repository, CoroutineScope(Dispatchers.Default))
-    }
-
     @After
     fun close() = runBlocking {
-        ids().forEach { repository.delete(it) }
-        database.close()
-        context.deleteDatabase(NAME)
+        bench.close()
         file.delete()
         Unit
     }
 
-    private suspend fun ids() = dao.allUris().map { dao.findDuplicate(it, "")!!.id }
+    private suspend fun ids() = bench.ids()
 
     private suspend fun add(): Long {
         repository.importImage(textImage(context, "v3.png", listOf("Backup three")))
@@ -135,7 +113,7 @@ class BackupV3Test {
     fun everythingComesBackAndASecondImportAddsNothing() = runBlocking {
         val id = addFull()
         manager.export(uri)
-        assertEquals(3, JSONObject(entries().getValue("manifest.json").decodeToString()).getInt("version"))
+        assertEquals(4, JSONObject(entries().getValue("manifest.json").decodeToString()).getInt("version"))
         repository.delete(id)
         assertEquals(BackupState.Imported(1, 0, 0), manager.import(uri))
         assertFull(ids().single())
@@ -221,6 +199,28 @@ class BackupV3Test {
         dao.setClassifierVersion(again, CategoryClassifier.VERSION)
         manager.import(uri)
         assertEquals(listOf(own), dao.tagsOf(again))
+    }
+
+    @Test
+    fun versionThreeStillRestores() = runBlocking {
+        val id = addFull()
+        manager.export(uri)
+        repository.delete(id)
+        edit {
+            it.put("version", 3)
+            it.remove("extras")
+        }
+        assertEquals(BackupState.Imported(1, 0, 0), manager.import(uri))
+        assertFull(ids().single())
+    }
+
+    @Test
+    fun aVersionFromTheFutureIsRefused() = runBlocking {
+        val id = addFull()
+        manager.export(uri)
+        repository.delete(id)
+        edit { it.put("version", 5) }
+        assertRejected()
     }
 
     @Test

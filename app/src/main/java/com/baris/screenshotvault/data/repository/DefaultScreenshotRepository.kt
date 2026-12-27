@@ -333,10 +333,17 @@ class DefaultScreenshotRepository @Inject constructor(
      * Files are prepared first, outside any transaction. The database is then written in one transaction that does
      * no image work. After a failure the new files are removed; [removeOrphans] takes those a killed process left.
      * An image this device cannot read is counted and left out; any other failure ends the restore.
+     *
+     * [others] runs in the same transaction with the id each entry has now, or null for one that was left out.
      */
-    suspend fun restoreAll(entries: List<RestoreEntry>): RestoreReport = writes.withLock {
+    suspend fun restoreAll(
+        entries: List<RestoreEntry>,
+        onPrepared: (Int) -> Unit = {},
+        others: suspend (List<Long?>) -> Unit = {},
+    ): RestoreReport = writes.withLock {
         withContext(NonCancellable) {
             val staged = ArrayList<Staged>()
+            val ids = arrayOfNulls<Long>(entries.size)
             val added = ArrayList<StoredImage>()
             val replaced = ArrayList<StoredImage>()
             val hashes = HashSet<String>()
@@ -349,7 +356,7 @@ class DefaultScreenshotRepository @Inject constructor(
             var committed = false
             try {
                 dao.ensureCategories()
-                for (entry in entries) {
+                for ((index, entry) in entries.withIndex()) {
                     val source = entry.extract()
                     try {
                         val info = store.inspect(source)
@@ -361,13 +368,14 @@ class DefaultScreenshotRepository @Inject constructor(
                                 stored = store.keep(source, info).also { added += it }
                             }
                         }
-                        staged += Staged(entry, source, info, stored)
+                        staged += Staged(index, entry, source, info, stored)
                     } catch (e: ImageStoreException) {
                         if (e.error != ImportError.CORRUPT && e.error != ImportError.UNSUPPORTED_TYPE) throw e
                         skipped++
                     } finally {
                         entry.release()
                     }
+                    onPrepared(index + 1)
                 }
                 dao.inTransaction {
                     for (item in staged) {
@@ -375,7 +383,7 @@ class DefaultScreenshotRepository @Inject constructor(
                         val albumId = saved.albumUri?.let { dao.albumId(it) }
                         val row = dao.findDuplicate(item.source, item.info.contentHash)
                         if (row == null) {
-                            insertRestored(checkNotNull(item.stored), item.info, saved, albumId)
+                            ids[item.index] = insertRestored(checkNotNull(item.stored), item.info, saved, albumId)
                             restored++
                         } else {
                             val stored = item.stored
@@ -384,6 +392,7 @@ class DefaultScreenshotRepository @Inject constructor(
                                 dao.retry(row.id)
                                 if (row.uri != stored.uri) replaced += StoredImage(row.uri, row.storageType)
                             }
+                            ids[item.index] = row.id
                             mergeRestored(row.id, saved, albumId)
                             existing++
                         }
@@ -393,6 +402,7 @@ class DefaultScreenshotRepository @Inject constructor(
                     albumsUnmatched = wantAlbum.count { (hash, source) ->
                         dao.findDuplicate(source, hash)?.sourceId == null
                     }
+                    others(ids.toList())
                 }
                 committed = true
             } finally {
@@ -405,11 +415,11 @@ class DefaultScreenshotRepository @Inject constructor(
         }
     }
 
-    private class Staged(val entry: RestoreEntry, val source: String, val info: ImageInfo, val stored: StoredImage?)
+    private class Staged(val index: Int, val entry: RestoreEntry, val source: String, val info: ImageInfo, val stored: StoredImage?)
 
-    private suspend fun insertRestored(stored: StoredImage, info: ImageInfo, saved: RestoredDetails, albumId: Long?) {
+    private suspend fun insertRestored(stored: StoredImage, info: ImageInfo, saved: RestoredDetails, albumId: Long?): Long {
         val text = saved.text
-        dao.insertRestored(
+        return dao.insertRestored(
             ScreenshotEntity(
                 uri = stored.uri, sourceId = albumId, displayName = saved.displayName, mimeType = info.mimeType,
                 fileSize = info.fileSize, width = info.width, height = info.height, dateAdded = saved.dateAdded,

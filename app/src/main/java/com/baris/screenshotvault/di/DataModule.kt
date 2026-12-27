@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.di
 
+import com.baris.screenshotvault.core.database.BackupDao
 import com.baris.screenshotvault.core.database.ReminderDao
 import com.baris.screenshotvault.data.reminder.ReminderAlarm
 import com.baris.screenshotvault.data.reminder.ReminderCenter
@@ -97,6 +98,9 @@ object DatabaseModule {
 
     @Provides
     fun provideReminderDao(database: VaultDatabase): ReminderDao = database.reminderDao()
+
+    @Provides
+    fun provideBackupDao(database: VaultDatabase): BackupDao = database.backupDao()
 
     @Provides
     fun provideOrganizerDao(database: VaultDatabase): OrganizerDao = database.organizerDao()

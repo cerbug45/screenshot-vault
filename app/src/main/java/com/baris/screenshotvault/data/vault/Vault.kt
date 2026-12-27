@@ -53,6 +53,19 @@ sealed interface UnlockResult {
 }
 
 /**
+ * A vault on its way out of or into a device. [sealedKey] is its key, sealed with the user's secret; [files] are its sealed
+ * images, only given on the way out.
+ */
+class VaultCopy(
+    val kind: SecretKind,
+    val iterations: Int,
+    val salt: ByteArray,
+    val sealedKey: ByteArray,
+    val items: List<VaultItemEntity>,
+    val files: List<File> = emptyList(),
+)
+
+/**
  * The private vault: texts and images sealed with a key that only exists in memory while the vault is open. That key is
  * random; what is stored of it is sealed with the user's PIN or password and wrapped by the device's own hardware.
  */
@@ -121,19 +134,21 @@ class Vault internal constructor(
 
     suspend fun unlock(secret: CharArray): UnlockResult = withContext(Dispatchers.Default) {
         lock.withLock {
-            val wait = Attempts.remaining(store, now())
-            if (wait > 0) return@withContext UnlockResult.Refused(wait)
-            // Counted before it is tried, so that closing the app in between does not make an attempt free.
-            store.failures++
-            store.waitingSince = now()
-            val found = try {
-                keyFor(checkNotNull(store.header), secret)
-            } catch (_: WrongKeyException) {
-                return@withContext UnlockResult.Refused(Attempts.remaining(store, now()))
-            }
-            store.failures = 0
-            opened(found)
+            opened(attempt(secret) ?: return@withContext UnlockResult.Refused(Attempts.remaining(store, now())))
             UnlockResult.Opened
+        }
+    }
+
+    /** The key, or null if [secret] is wrong or it is too soon to try again. */
+    private fun attempt(secret: CharArray): ByteArray? {
+        if (Attempts.remaining(store, now()) > 0) return null
+        // Counted before it is tried, so that closing the app in between does not make an attempt free.
+        store.failures++
+        store.waitingSince = now()
+        return try {
+            keyFor(checkNotNull(store.header), secret).also { store.failures = 0 }
+        } catch (_: WrongKeyException) {
+            null
         }
     }
 
@@ -278,6 +293,106 @@ class Vault internal constructor(
         directory.listFiles()?.filter { it.name !in files && System.currentTimeMillis() - it.lastModified() > DAY_MS }?.forEach { it.delete() }
     }
 
+    // Backup
+
+    /**
+     * The vault in a form that can leave this device, without what ties it to the device. What is left is only as strong as
+     * the secret, so it takes the secret to get it, and it belongs into an encrypted file. Null if the secret is refused.
+     */
+    suspend fun copyOut(secret: CharArray): VaultCopy? = withContext(Dispatchers.Default) {
+        lock.withLock {
+            val key = attempt(secret) ?: return@withContext null
+            val header = checkNotNull(store.header)
+            val items = dao.all()
+            val files = items.mapNotNull { read(key, it)?.image?.file }.map { File(directory, it) }
+            VaultCopy(header.kind, header.iterations, header.salt, device.unwrap(header.wrapped), items, files)
+        }
+    }
+
+    /** True if there is a vault here that [copy] cannot simply be added to, because it was made with another secret. */
+    fun isOther(copy: VaultCopy): Boolean {
+        val header = store.header ?: return false
+        return try {
+            !device.unwrap(header.wrapped).contentEquals(copy.sealedKey)
+        } catch (_: WrongKeyException) {
+            true
+        }
+    }
+
+    /** [copy] sealed for the vault that is here. Null if one of the secrets is refused. */
+    suspend fun convert(copy: VaultCopy, copySecret: CharArray, ownSecret: CharArray): VaultCopy? = withContext(Dispatchers.Default) {
+        lock.withLock {
+            val stretched = VaultCrypto.stretch(copySecret, copy.salt, copy.iterations)
+            val from = try {
+                VaultCrypto.open(stretched, copy.sealedKey, KEY)
+            } catch (_: WrongKeyException) {
+                return@withContext null
+            } finally {
+                stretched.fill(0)
+            }
+            val to = attempt(ownSecret) ?: return@withContext null
+            val header = checkNotNull(store.header)
+            val items = copy.items.map { row ->
+                val plain = VaultCrypto.open(VaultCrypto.derive(from, ITEMS), row.payload, ITEMS)
+                VaultItemEntity(payload = VaultCrypto.seal(VaultCrypto.derive(to, ITEMS), plain, ITEMS), createdAt = row.createdAt)
+            }
+            VaultCopy(header.kind, header.iterations, header.salt, device.unwrap(header.wrapped), items)
+        }
+    }
+
+    /**
+     * Adds a copy to the vault that is here, or makes it the vault if there is none. [files] are the sealed images by
+     * name. [work] is the rest of a restore; it is handed what adds the entries and says how many were new, to be called in
+     * its own transaction. If it fails, the vault is as it was. An entry that is here already, which its time tells, stays
+     * as it is.
+     */
+    suspend fun <T> takeCopy(copy: VaultCopy, files: Map<String, (OutputStream) -> Unit>, work: suspend (addEntries: suspend () -> Int) -> T): T = withContext(Dispatchers.IO) {
+        lock.withLock {
+            check(!isOther(copy)) { "sealed with another key" }
+            directory.mkdirs()
+            val created = ArrayList<File>()
+            val isNew = store.header == null
+            var done = false
+            try {
+                for ((name, write) in files) {
+                    require(FILE_NAME.matches(name)) { "not a vault file" }
+                    val target = File(directory, name)
+                    if (target.exists()) continue
+                    val temporary = File(directory, "$name.tmp")
+                    try {
+                        FileOutputStream(temporary).use { file ->
+                            write(file)
+                            file.fd.sync()
+                        }
+                        if (!temporary.renameTo(target)) throw IOException("rename failed")
+                        created += target
+                    } finally {
+                        temporary.delete()
+                    }
+                }
+                // Before the entries: without its key an entry would be lost, while a vault without entries can be filled again.
+                if (isNew) store.header = VaultHeader(copy.kind, copy.iterations, copy.salt, device.wrap(copy.sealedKey))
+                val result = work {
+                    val here = dao.all().map { it.createdAt }.toSet()
+                    val missing = copy.items.filter { it.createdAt !in here }
+                    dao.addAll(missing.map { VaultItemEntity(payload = it.payload, createdAt = it.createdAt) })
+                    missing.size
+                }
+                done = true
+                if (isNew) {
+                    store.failures = 0
+                    mutableState.value = VaultState.LOCKED
+                }
+                result
+            } finally {
+                if (!done) {
+                    created.forEach { it.delete() }
+                    if (isNew) store.header = null
+                }
+            }
+        }
+    }
+
     private fun InputStream.copyTo(output: OutputStream?, digest: MessageDigest): Long {
         val buffer = ByteArray(64 * 1024)
         var total = 0L
@@ -300,6 +415,9 @@ class Vault internal constructor(
         const val ITEMS = "vault-items-1"
         const val KEY = "vault-key-1"
         const val DAY_MS = 86_400_000L
+
+        /** What [takeIn] calls its files. A name from a backup must not lead anywhere else. */
+        val FILE_NAME = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
         fun ByteArray.hex() = joinToString("") { "%02x".format(it) }
     }
 }

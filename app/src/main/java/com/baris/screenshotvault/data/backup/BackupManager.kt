@@ -7,7 +7,13 @@ import android.webkit.MimeTypeMap
 import com.baris.screenshotvault.core.database.ScreenshotDao
 import com.baris.screenshotvault.data.repository.DefaultScreenshotRepository
 import com.baris.screenshotvault.data.repository.RestoreEntry
+import com.baris.screenshotvault.data.repository.RestoreReport
 import com.baris.screenshotvault.data.repository.RestoredDetails
+import com.baris.screenshotvault.data.reminder.ReminderCenter
+import com.baris.screenshotvault.data.vault.Vault
+import com.baris.screenshotvault.data.vault.VaultCopy
+import com.baris.screenshotvault.core.vault.DamagedStreamException
+import com.baris.screenshotvault.core.vault.SecretKind
 import com.baris.screenshotvault.di.ApplicationScope
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -17,8 +23,10 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.util.zip.CRC32
 import java.util.zip.ZipEntry
+import java.util.zip.Deflater
 import java.util.zip.ZipException
 import java.util.zip.ZipFile
+import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -34,44 +42,135 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-enum class BackupError { INVALID, UNSUPPORTED, NO_SPACE, UNKNOWN }
+/** PASSWORD: the backup is encrypted and none or a wrong one was given. VAULT: it holds another vault than this device. */
+enum class BackupError { INVALID, UNSUPPORTED, NO_SPACE, UNKNOWN, PASSWORD, VAULT }
 
-internal class BackupException(val error: BackupError) : IOException(error.name)
+internal class BackupException(val error: BackupError, val kind: SecretKind? = null) : IOException(error.name)
+
+enum class BackupStep { SAVING, CHECKING, WRITING, READING, RESTORING }
 
 sealed interface BackupState {
     data object Idle : BackupState
-    data object Working : BackupState
-    data class Exported(val saved: Int, val skipped: Int, val textOmitted: Int = 0) : BackupState
-    data class Imported(val restored: Int, val existing: Int, val skipped: Int, val albumsUnmatched: Int = 0) : BackupState
+
+    /** [total] is 0 when it is not known how much there is to do. */
+    data class Working(val step: BackupStep, val done: Int = 0, val total: Int = 0) : BackupState
+
+    /** [vault] is how many entries of the private vault are in it. */
+    data class Exported(
+        val saved: Int, val skipped: Int, val textOmitted: Int = 0, val vault: Int = 0, val encrypted: Boolean = false,
+    ) : BackupState
+
+    /** [others] are new albums, products, trips and reminders, [vault] new entries of the private vault. */
+    data class Imported(
+        val restored: Int, val existing: Int, val skipped: Int, val albumsUnmatched: Int = 0, val others: Int = 0, val vault: Int = 0,
+    ) : BackupState
+
+    /** The import waits for the password of the backup. [wrong]: the last one did not fit. */
+    data class NeedsPassword(val wrong: Boolean) : BackupState
+
+    /** The import waits: the vault in the backup is another one than the vault here, so both secrets are needed, or neither. */
+    data class OtherVault(val kind: SecretKind, val ownKind: SecretKind, val wrong: Boolean) : BackupState
+
+    /** The app was closed in the middle of the last backup or restore. */
+    data class Interrupted(val restoring: Boolean) : BackupState
+
     /** [restoring]: an import failed, so nothing was restored. */
     data class Error(val error: BackupError, val restoring: Boolean = false) : BackupState
+}
+
+/** How to save. Without a [password] the file can be read by anyone, so the [vault] is only ever saved with one. */
+class ExportOptions(val password: CharArray? = null, val vault: VaultCopy? = null) {
+    init { require(vault == null || password != null) }
+}
+
+/** What to do if the backup holds another vault than this device. */
+sealed interface VaultChoice {
+    data object Ask : VaultChoice
+    data object Skip : VaultChoice
+    class Join(val secret: CharArray, val ownSecret: CharArray) : VaultChoice
 }
 
 /**
  * A backup is a ZIP of `images/`, `texts/` and, last, `manifest.json`. It is built and checked in the cache before it
  * reaches the chosen file, and checked again before anything is restored from it. A copy cut short has no ZIP
  * directory, so it is rejected. Entry names are only used to find entries, never as file paths.
+ *
+ * With a password the ZIP is sealed as a whole, see [SealedBackup], and may also hold the private vault in `vault/`. It is
+ * sealed while it is being written, so its contents are never on the disk in the clear.
  */
 @Singleton
 class BackupManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val dao: ScreenshotDao,
     private val repository: DefaultScreenshotRepository,
+    private val extras: ExtrasStore,
+    private val vault: Vault,
+    private val reminders: ReminderCenter,
     @ApplicationScope private val scope: CoroutineScope,
 ) {
+    private val marks = context.getSharedPreferences("backup", Context.MODE_PRIVATE)
     private val mutableState = MutableStateFlow<BackupState>(BackupState.Idle)
     val state = mutableState.asStateFlow()
 
-    fun startExport(target: Uri) = launchWork { export(target) }
+    /** An import that waits for an answer. Only in memory, like what the user has typed for it. */
+    private var waiting: Request? = null
 
-    fun startImport(source: Uri) = launchWork(restoring = true) { import(source) }
+    private class Request(val source: Uri, val password: CharArray?, val vault: VaultChoice)
+
+    /** Clears up after a process that was killed. Nothing was restored then: that happens in one transaction, at the end. */
+    private val tidied = scope.launch(Dispatchers.IO) {
+        val interrupted = marks.getString(RUNNING, null) ?: return@launch
+        File(context.cacheDir, WORK_DIR).deleteRecursively()
+        marks.edit().remove(RUNNING).commit()
+        mutableState.compareAndSet(BackupState.Idle, BackupState.Interrupted(interrupted == IMPORT))
+    }
+
+    fun startExport(target: Uri, options: ExportOptions = ExportOptions()) = launchWork { export(target, options) }
+
+    fun startImport(source: Uri) = launchImport(Request(source, null, VaultChoice.Ask))
+
+    fun answer(password: CharArray) = waiting?.let { launchImport(Request(it.source, password, it.vault)) }
+
+    fun answer(choice: VaultChoice) = waiting?.let { launchImport(Request(it.source, it.password, choice)) }
+
+    /** The import is not wanted after all, or a result has been read. */
+    fun dismiss() {
+        if (mutableState.value is BackupState.Working) return
+        waiting = null
+        mutableState.value = BackupState.Idle
+    }
+
+    /** The user chose a file, but what to save is no longer known because the app was closed in between. */
+    fun discard(target: Uri) {
+        scope.launch(Dispatchers.IO) { removeFailed(target, written = false) }
+        mutableState.value = BackupState.Error(BackupError.UNKNOWN)
+    }
+
+    private fun launchImport(request: Request) {
+        launchWork(restoring = true) {
+            waiting = null
+            try {
+                import(request.source, request.password, request.vault)
+            } catch (e: BackupException) {
+                val question = when (e.error) {
+                    BackupError.PASSWORD -> BackupState.NeedsPassword(wrong = request.password != null)
+                    BackupError.VAULT -> e.kind?.let { BackupState.OtherVault(it, vault.secretKind ?: it, wrong = request.vault is VaultChoice.Join) }
+                    else -> null
+                } ?: throw e
+                waiting = request
+                question
+            }
+        }
+    }
 
     /** Runs outside the screen, so leaving Settings does not cut a backup short. */
     private fun launchWork(restoring: Boolean = false, work: suspend () -> BackupState) {
-        if (mutableState.value == BackupState.Working) return
-        mutableState.value = BackupState.Working
+        if (mutableState.value is BackupState.Working) return
+        progress(if (restoring) BackupStep.READING else BackupStep.SAVING)
         scope.launch {
-            mutableState.value = try {
+            tidied.join()
+            marks.edit().putString(RUNNING, if (restoring) IMPORT else EXPORT).commit()
+            val result = try {
                 work()
             } catch (e: CancellationException) {
                 throw e
@@ -80,65 +179,101 @@ class BackupManager @Inject constructor(
             } catch (e: Exception) {
                 BackupState.Error(BackupError.UNKNOWN, restoring)
             }
+            marks.edit().remove(RUNNING).commit()
+            mutableState.value = result
         }
     }
 
-    suspend fun export(target: Uri): BackupState.Exported = withContext(Dispatchers.IO) {
+    private fun progress(step: BackupStep, done: Int = 0, total: Int = 0) {
+        mutableState.value = BackupState.Working(step, done, total)
+    }
+
+    suspend fun export(target: Uri, options: ExportOptions = ExportOptions()): BackupState.Exported = withContext(Dispatchers.IO) {
         var writing = false
         var done = false
         try {
             withWorkFile { work ->
-                val result = build(work)
-                ZipFile(work).use { verify(it) }
+                val password = options.password
+                val result = build(work, password, options.vault)
+                progress(BackupStep.CHECKING)
+                if (password == null) ZipFile(work).use { verify(it) } else verifySealed(work, password, result.entries)
+                progress(BackupStep.WRITING)
                 writing = true
                 val output = context.contentResolver.openOutputStream(target, "wt") ?: throw IOException()
                 output.use { out -> work.inputStream().use { it.copyTo(out) } }
                 done = true
-                result
+                result.summary
             }
         } finally {
             if (!done) removeFailed(target, writing)
         }
     }
 
-    private suspend fun build(work: File): BackupState.Exported {
+    private class Built(val summary: BackupState.Exported, val entries: Int)
+
+    private suspend fun build(work: File, password: CharArray?, copy: VaultCopy?): Built {
         val uris = dao.allUris()
         val items = JSONArray()
+        // The number of each image in the backup, by its id here.
+        val numbers = HashMap<Long, Long>()
         var index = 0
         var textOmitted = 0
-        ZipOutputStream(work.outputStream().buffered()).use { zip ->
-            for (uri in uris) {
+        var entries = 0
+        var vaultMissing = 0
+        val file = work.outputStream().buffered()
+        val target = if (password == null) file else SealedBackup.sealing(file, password)
+        ZipOutputStream(target).use { zip ->
+            fun entry(name: String, level: Int, write: (OutputStream) -> Unit) {
+                zip.setLevel(level)
+                zip.putNextEntry(ZipEntry(name))
+                write(zip)
+                zip.closeEntry()
+                entries++
+            }
+            uris.forEachIndexed { position, uri ->
+                progress(BackupStep.SAVING, position, uris.size)
                 // One row at a time, so recognised text is never all in memory.
-                val row = dao.findDuplicate(uri, "") ?: continue
+                val row = dao.findDuplicate(uri, "") ?: return@forEachIndexed
                 // An image the user has since moved or deleted is left out and reported.
                 val input = try {
                     context.contentResolver.openInputStream(Uri.parse(row.uri))
                 } catch (e: Exception) {
                     null
-                } ?: continue
+                } ?: return@forEachIndexed
                 val name = "${index++}"
-                zip.putNextEntry(ZipEntry("images/$name"))
-                val complete = input.use { copyIfReadable(it, zip) }
-                zip.closeEntry()
-                if (!complete) continue
+                var complete = false
+                // Images are compressed already; trying again would only take time.
+                entry("images/$name", Deflater.NO_COMPRESSION) { out -> complete = input.use { copyIfReadable(it, out) } }
+                if (!complete) return@forEachIndexed
                 val read = row.extractedText.takeIf { row.ocrStatus == "COMPLETED" }?.toByteArray()
                 val text = read?.takeIf { it.size <= MAX_TEXT }
                 if (read != null && text == null) textOmitted++
-                if (text != null) {
-                    zip.putNextEntry(ZipEntry("texts/$name"))
-                    zip.write(text)
-                    zip.closeEntry()
-                }
+                if (text != null) entry("texts/$name", Deflater.DEFAULT_COMPRESSION) { it.write(text) }
                 val album = row.sourceId?.let { dao.albumUri(it) }
                 items.put(manifestItem(name, row, text != null, dao.tagsOf(row.id), album))
+                numbers[row.id] = name.toLong()
             }
-            val manifest = JSONObject().put("version", BACKUP_V3).put("items", items).toString().toByteArray()
+            copy?.files?.forEach { sealed ->
+                // Someone may have deleted the entry since the copy was made.
+                val input = try {
+                    sealed.inputStream()
+                } catch (_: FileNotFoundException) {
+                    vaultMissing++
+                    return@forEach
+                }
+                entry("vault/${sealed.name}", Deflater.NO_COMPRESSION) { out -> input.use { it.copyTo(out) } }
+            }
+            val manifest = JSONObject().put("version", BACKUP_V4).put("items", items)
+                .put("extras", extras.read().withImages(numbers::get).toJson())
+                .put("vault", copy?.toJson())
+                .toString().toByteArray()
             if (manifest.size > MAX_MANIFEST) throw BackupException(BackupError.UNSUPPORTED)
-            zip.putNextEntry(ZipEntry(MANIFEST))
-            zip.write(manifest)
-            zip.closeEntry()
+            entry(MANIFEST, Deflater.DEFAULT_COMPRESSION) { it.write(manifest) }
         }
-        return BackupState.Exported(items.length(), uris.size - items.length(), textOmitted)
+        val summary = BackupState.Exported(
+            items.length(), uris.size - items.length() + vaultMissing, textOmitted, copy?.items?.size ?: 0, encrypted = password != null,
+        )
+        return Built(summary, entries)
     }
 
     /** False if the source failed part way. Failures to write are not caught: they end the export. */
@@ -168,26 +303,38 @@ class BackupManager @Inject constructor(
         }
     }
 
-    suspend fun import(source: Uri): BackupState.Imported = withContext(Dispatchers.IO) {
+    suspend fun import(source: Uri, password: CharArray? = null, choice: VaultChoice = VaultChoice.Ask): BackupState.Imported = withContext(Dispatchers.IO) {
         withWorkFile { work ->
+            progress(BackupStep.READING)
             val input = context.contentResolver.openInputStream(source) ?: throw FileNotFoundException()
-            input.use { from -> work.outputStream().use { from.copyTo(it) } }
             try {
-                ZipFile(work).use { restoreFrom(it) }
+                input.buffered().use { from ->
+                    from.mark(SealedBackup.headBytes)
+                    val head = ByteArray(SealedBackup.headBytes)
+                    var count = 0
+                    while (count < head.size) count += from.read(head, count, head.size - count).takeIf { it > 0 } ?: break
+                    from.reset()
+                    val plain = if (!SealedBackup.isSealed(head)) from
+                    else SealedBackup.opening(from, password ?: throw BackupException(BackupError.PASSWORD))
+                    work.outputStream().use { plain.copyTo(it) }
+                }
+                ZipFile(work).use { restoreFrom(it, choice) }
             } catch (e: ZipException) {
                 throw BackupException(BackupError.INVALID)
             } catch (e: JSONException) {
+                throw BackupException(BackupError.INVALID)
+            } catch (e: DamagedStreamException) {
                 throw BackupException(BackupError.INVALID)
             }
         }
     }
 
-    private suspend fun restoreFrom(zip: ZipFile): BackupState.Imported {
+    private suspend fun restoreFrom(zip: ZipFile, choice: VaultChoice): BackupState.Imported {
         // The whole file is checked first, so a damaged backup changes nothing.
         verify(zip)
         val manifest = JSONObject(zip.readText(MANIFEST, MAX_MANIFEST))
         val version = manifest.getInt("version")
-        if (version != BACKUP_V2 && version != BACKUP_V3) throw BackupException(BackupError.UNSUPPORTED)
+        if (version !in BACKUP_V2..BACKUP_V4) throw BackupException(BackupError.UNSUPPORTED)
         val array = manifest.getJSONArray("items")
         val items = (0 until array.length()).map { array.getJSONObject(it) }
         // Every item is read before the first is restored, so a faulty manifest changes nothing either.
@@ -204,6 +351,8 @@ class BackupManager @Inject constructor(
             val details = readItem(item, version)
             Parsed(id, image, extension, textEntry != null, details)
         }
+        val more = if (version >= BACKUP_V4) readExtras(manifest.getJSONObject("extras")) else Extras()
+        val vaultCopy = manifest.optJSONObject("vault")?.let { chosenVault(readVault(it), choice) }
         val entries = parsed.map { (id, image, extension, hasText, saved) ->
             val temp = File(context.cacheDir, "$WORK_DIR/restore.$extension")
             RestoreEntry(
@@ -218,8 +367,18 @@ class BackupManager @Inject constructor(
                 text = { if (hasText) zip.readText("texts/$id", MAX_TEXT) else null },
             )
         }
+        var others = 0
+        var vaultEntries = 0
+        suspend fun restore(addVault: suspend () -> Int): RestoreReport {
+            progress(BackupStep.RESTORING, 0, entries.size)
+            return repository.restoreAll(entries, { progress(BackupStep.RESTORING, it, entries.size) }) { ids ->
+                val byNumber = parsed.indices.associate { parsed[it].id.toLongOrNull() to ids[it] }
+                others = extras.add(more.withImages(byNumber::get))
+                vaultEntries = addVault()
+            }
+        }
         val report = try {
-            repository.restoreAll(entries)
+            if (vaultCopy == null) restore { 0 } else vault.takeCopy(vaultCopy, zip.vaultFiles(), ::restore)
         } catch (e: CancellationException) {
             throw e
         } catch (e: BackupException) {
@@ -228,8 +387,23 @@ class BackupManager @Inject constructor(
             throw BackupException(if (e.isDiskFull()) BackupError.NO_SPACE else BackupError.UNKNOWN)
         }
         // The restore is committed: a scheduling problem must not report it as failed. The next start resumes.
-        withContext(NonCancellable) { runCatching { repository.resumeOcr() } }
-        return BackupState.Imported(report.restored, report.existing, report.skipped, report.albumsUnmatched)
+        withContext(NonCancellable) {
+            runCatching { repository.resumeOcr() }
+            runCatching { reminders.check() }
+        }
+        return BackupState.Imported(report.restored, report.existing, report.skipped, report.albumsUnmatched, others, vaultEntries)
+    }
+
+    /** The vault of a backup as it can be added here, or null if the user does not want it. */
+    private suspend fun chosenVault(copy: VaultCopy, choice: VaultChoice): VaultCopy? = when {
+        !vault.isOther(copy) -> copy
+        choice is VaultChoice.Skip -> null
+        choice is VaultChoice.Join -> vault.convert(copy, choice.secret, choice.ownSecret) ?: throw BackupException(BackupError.VAULT, copy.kind)
+        else -> throw BackupException(BackupError.VAULT, copy.kind)
+    }
+
+    private fun ZipFile.vaultFiles(): Map<String, (OutputStream) -> Unit> = entries().asSequence().filter { it.name.startsWith(VAULT) }.associate { entry ->
+        entry.name.removePrefix(VAULT) to { out -> getInputStream(entry).use { it.copyTo(out) } }
     }
 
     private data class Parsed(
@@ -260,6 +434,23 @@ class BackupManager @Inject constructor(
         }
     }
 
+    /** Opens the file with the password once more and reads all of it. */
+    private fun verifySealed(work: File, password: CharArray, entries: Int) {
+        var found = 0
+        SealedBackup.opening(work.inputStream().buffered(), password).use { plain ->
+            val zip = ZipInputStream(plain)
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            // Reading an entry to its end checks its size and checksum.
+            while (zip.nextEntry != null) {
+                while (zip.read(buffer) >= 0) Unit
+                found++
+            }
+            // Only the very end says that nothing is missing.
+            while (plain.read(buffer) >= 0) Unit
+        }
+        if (found != entries) throw BackupException(BackupError.UNKNOWN)
+    }
+
     private fun ZipFile.readText(name: String, limit: Int): String {
         val entry = getEntry(name) ?: throw BackupException(BackupError.INVALID)
         if (entry.size > limit) throw BackupException(BackupError.UNSUPPORTED)
@@ -268,6 +459,7 @@ class BackupManager @Inject constructor(
 
     /** A scratch file that is removed afterwards, along with anything a killed process left there. */
     private suspend fun <T> withWorkFile(block: suspend (File) -> T): T {
+        tidied.join()
         val directory = File(context.cacheDir, WORK_DIR)
         directory.deleteRecursively()
         if (!directory.mkdirs()) throw IOException()
@@ -283,6 +475,10 @@ class BackupManager @Inject constructor(
 
     private companion object {
         const val MANIFEST = "manifest.json"
+        const val VAULT = "vault/"
+        const val RUNNING = "running"
+        const val EXPORT = "EXPORT"
+        const val IMPORT = "IMPORT"
         const val WORK_DIR = "backup-work"
         const val MAX_MANIFEST = 32 * 1024 * 1024
         const val MAX_TEXT = 4 * 1024 * 1024

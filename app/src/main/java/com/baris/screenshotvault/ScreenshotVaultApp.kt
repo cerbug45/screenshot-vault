@@ -26,6 +26,9 @@ class ScreenshotVaultApp : Application() {
 
     @Inject lateinit var visualScheduler: com.baris.screenshotvault.data.vision.VisualScheduler
 
+    /** Created at start so that it clears up after a backup that was cut off. */
+    @Inject lateinit var backups: com.baris.screenshotvault.data.backup.BackupManager
+
     /** Created at start so that an unfinished import is picked up again. */
     @Inject lateinit var importManager: com.baris.screenshotvault.data.importing.ImportManager
 
