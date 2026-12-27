@@ -1,0 +1,33 @@
+name: Temporary Firebase SHA Fingerprints
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  signing-report:
+    name: Read debug SHA fingerprints
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout faz-13
+        uses: actions/checkout@v4
+        with:
+          ref: faz-13
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Print debug signing fingerprints only
+        run: |
+          ./gradlew :app:signingReport --no-daemon --console=plain |
+            sed -n '/Variant: debug/,/Variant: /p' |
+            grep -E 'Variant: debug|SHA1:|SHA-256:|Config:'
