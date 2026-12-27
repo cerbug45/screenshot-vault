@@ -44,6 +44,14 @@ class VisualMapperTest {
     }
 
     @Test
+    fun aPictureOfAScreenSaysSo() {
+        assertEquals(0.9f, VisualMapper.map(listOf("screenshot" to 0.7f, "screenshot" to 0.9f)).screenshot, 0f)
+        val photo = VisualMapper.map(listOf("food" to 0.9f))
+        assertEquals(0f, photo.screenshot, 0f)
+        assertEquals(Subcategory.FOOD_FOOD_PHOTO, photo.subcategory)
+    }
+
+    @Test
     fun everyConceptKeyCarriesThePrefix() {
         assertTrue(VisualConcept.entries.all { it.key.startsWith("visual_") })
     }

@@ -45,19 +45,28 @@ data class VisualFinding(
     /** Null when nothing is clear enough, or two categories are about equally likely. */
     val subcategory: Subcategory?,
     val confidence: Float?,
+    /** How sure the model is that this is a picture of a screen; 0 if it does not say so. */
+    val screenshot: Float = 0f,
 )
 
 object VisualMapper {
     /** Raise this whenever results can change, so that stored images are looked at again. */
-    const val VERSION = 1
+    const val VERSION = 2
+
+    private const val SCREENSHOT_LABEL = "screenshot"
 
     // Chosen to be cautious; they have not been calibrated against a labelled set of images.
+    const val SCREENSHOT_MIN = 0.80f
     const val TAG_MIN = 0.70f
     const val CATEGORY_MIN = 0.80f
     const val CATEGORY_MARGIN = 0.10f
 
     /** [labels] are pairs of label and confidence, from any number of tiles. */
-    fun map(labels: List<Pair<String, Float>>): VisualFinding {
+    fun map(labels: List<Pair<String, Float>>): VisualFinding = find(labels).copy(
+        screenshot = labels.filter { it.first == SCREENSHOT_LABEL }.maxOfOrNull { it.second } ?: 0f,
+    )
+
+    private fun find(labels: List<Pair<String, Float>>): VisualFinding {
         val seen = VisualConcept.entries.mapNotNull { concept ->
             val best = labels.filter { it.first in concept.labels }.maxOfOrNull { it.second } ?: return@mapNotNull null
             if (best < TAG_MIN) null else concept to best

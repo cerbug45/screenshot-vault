@@ -9,13 +9,23 @@ object FormatDetector {
         listOf("screenshot", "ekrangoruntusu", "bildschirmfoto", "capturadepantalla", "capturedecran")
     private val scanNames = setOf("scan", "tarama", "camscanner", "adobescan")
 
-    fun detect(displayName: String, mimeType: String, hasCameraExif: Boolean): ContentFormat {
+    /**
+     * [looksLikeScreen] is what the visual model says. It counts for images whose name says nothing: the system's photo
+     * picker passes on a number instead of the real name.
+     */
+    fun detect(
+        displayName: String,
+        mimeType: String,
+        hasCameraExif: Boolean,
+        looksLikeScreen: Boolean = false,
+    ): ContentFormat {
         val tokens = SearchText.tokenize(displayName)
         val joined = tokens.joinToString("")
         return when {
             screenshotNames.any { it in joined } -> ContentFormat.SCREENSHOT
             tokens.firstOrNull() in scanNames -> ContentFormat.SCAN
             hasCameraExif -> ContentFormat.CAMERA_PHOTO
+            looksLikeScreen -> ContentFormat.SCREENSHOT
             mimeType == "image/gif" -> ContentFormat.GRAPHIC
             else -> ContentFormat.UNKNOWN
         }

@@ -70,4 +70,15 @@ class CategoryClassifierTest {
         assertEquals(ContentFormat.GRAPHIC, format("a.gif", "image/gif"))
         assertEquals(ContentFormat.UNKNOWN, format("IMG_1.jpg"))
     }
+
+    @Test
+    fun aScreenshotWithoutAUsefulNameIsRecognisedByItsLook() {
+        fun format(name: String, exif: Boolean = false, screen: Boolean = false) =
+            FormatDetector.detect(name, "image/png", exif, screen)
+        // The photo picker passes on a number instead of the name, so only the picture can tell.
+        assertEquals(ContentFormat.UNKNOWN, format("1000012345.png"))
+        assertEquals(ContentFormat.SCREENSHOT, format("1000012345.png", screen = true))
+        // A photo of a screen is still a photo.
+        assertEquals(ContentFormat.CAMERA_PHOTO, format("1000012345.png", exif = true, screen = true))
+    }
 }

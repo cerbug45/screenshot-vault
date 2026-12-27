@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.data.vision
 
+import android.util.Log
 import com.baris.screenshotvault.core.category.FormatDetector
 import com.baris.screenshotvault.core.category.VisualMapper
 import com.baris.screenshotvault.core.database.ScreenshotDao
@@ -55,22 +56,34 @@ class VisualProcessor @Inject constructor(
             } catch (_: EnoughSeen) {
             }
             val found = VisualMapper.map(labels)
-            if (row.contentFormat == ContentFormat.UNKNOWN) {
-                val format = FormatDetector.detect(row.displayName, row.mimeType, store.hasCameraExif(row.uri))
+            var format = row.contentFormat
+            if (format == ContentFormat.UNKNOWN) {
+                format = FormatDetector.detect(
+                    row.displayName, row.mimeType, store.hasCameraExif(row.uri),
+                    looksLikeScreen = found.screenshot >= VisualMapper.SCREENSHOT_MIN,
+                )
                 dao.fillContentFormat(id, format)
             }
+            // What may be a picture of a screen is not filed by what that screen happens to show.
+            val subcategory = found.subcategory.takeUnless { format == ContentFormat.UNKNOWN && found.screenshot > 0f }
             val tags = found.tags.map { TagOnImage(it.key, null, it.kind, TagSource.AUTO, it.confidence, false) }
-            dao.saveVisual(id, VisualMapper.VERSION, found.subcategory?.id, found.confidence, tags)
+            dao.saveVisual(id, VisualMapper.VERSION, subcategory?.id, subcategory?.let { found.confidence }, tags)
         } catch (e: CancellationException) {
             withContext(NonCancellable) { dao.releaseVisual(id) }
             throw e
         } catch (e: Exception) {
-            dao.failVisual(id)
+            fail(id, e)
         } catch (e: OutOfMemoryError) {
-            dao.failVisual(id)
+            fail(id, e)
         } catch (e: LinkageError) {
-            dao.failVisual(id)
+            fail(id, e)
         }
+    }
+
+    /** The cause is only visible here. Nothing about the image itself is logged. */
+    private suspend fun fail(id: Long, cause: Throwable) {
+        Log.w("VaultVisual", "Analysis failed", cause)
+        dao.failVisual(id)
     }
 
     private class EnoughSeen : RuntimeException()

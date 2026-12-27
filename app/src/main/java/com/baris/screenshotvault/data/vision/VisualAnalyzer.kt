@@ -16,7 +16,7 @@ fun visualLabel(rawLabel: String, confidence: Float, modelIndex: Int) = VisualLa
     modelIndex = modelIndex,
 )
 
-/** Says what is visible in an image, on the device. A prototype: nothing in the app calls it yet. */
+/** Says what is visible in an image, on the device. */
 interface VisualAnalyzer {
     /**
      * Most confident first; empty if nothing is recognised. [bitmap] must already be upright, as the tiles of

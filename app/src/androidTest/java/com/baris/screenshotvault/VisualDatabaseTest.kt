@@ -18,6 +18,7 @@ import com.baris.screenshotvault.data.vision.VisualLabel
 import com.baris.screenshotvault.data.vision.VisualProcessor
 import com.baris.screenshotvault.data.vision.VisualSwitch
 import com.baris.screenshotvault.data.vision.visualLabel
+import com.baris.screenshotvault.domain.model.ContentFormat
 import com.baris.screenshotvault.domain.model.Subcategory
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.runBlocking
@@ -59,6 +60,8 @@ class VisualDatabaseTest {
     )
 
     private fun picture(name: String) = textImage(context, name, listOf("x"))
+
+    private suspend fun isLookedAt(id: Long) = dao.imageTags(id).any { it.key == "visual_cat" }
 
     @Test
     fun analysisIsRepeatableAndKeepsWhatTheUserDecided() = runBlocking {
@@ -104,6 +107,17 @@ class VisualDatabaseTest {
         assertEquals(emptyList<Long>(), dao.visualQueue(VisualMapper.VERSION, 3, 10))
         assertTrue(dao.imageTags(good).any { it.key == "visual_cat" })
         assertTrue(dao.imageTags(missing).isEmpty())
+    }
+
+    @Test
+    fun aPictureOfAScreenIsNotFiledByWhatItShows() = runBlocking {
+        // The system's photo picker passes on a number instead of the name, so only the picture can tell.
+        val id = add(picture("visual-l.png"))
+        answer = { listOf(visualLabel("Screenshot", 0.93f, 121), visualLabel("Cat", 0.95f, 118)) }
+        processor.run(10)
+        assertEquals(ContentFormat.SCREENSHOT, dao.findById(id)!!.contentFormat)
+        assertTrue(isLookedAt(id))
+        assertNull(dao.findById(id)!!.categoryId)
     }
 
     @Test
