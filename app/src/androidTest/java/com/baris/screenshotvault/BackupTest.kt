@@ -5,7 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.baris.screenshotvault.data.backup.BackupState
 import com.baris.screenshotvault.di.RepositoryEntryPoint
-import com.baris.screenshotvault.domain.model.Category
+import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.SortOrder
 import dagger.hilt.android.EntryPointAccessors
 import java.io.File
@@ -46,12 +46,12 @@ class BackupTest {
         val backup = Uri.fromFile(File(context.cacheDir, "backup-keep.zip"))
         repository.importImage(textImage(context, "keep.png", listOf("Keep me")))
         val id = all().single().id
-        repository.setCategory(id, Category.TRAVEL)
+        repository.setCategory(id, CatalogCategory.TRAVEL)
         entry.backupManager().export(backup)
-        repository.setCategory(id, Category.FOOD)
+        repository.setCategory(id, CatalogCategory.FOOD)
         repository.setFavorite(id, true)
         entry.backupManager().import(backup)
-        assertEquals(Category.FOOD, all().single().category)
+        assertEquals(CatalogCategory.FOOD, all().single().category)
         assertTrue(all().single().isFavorite)
     }
 

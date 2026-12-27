@@ -35,6 +35,13 @@ jobs:
         with:
           name: debug-apk
           path: app/build/outputs/apk/debug/*.apk
+      - name: Exported database schema is committed
+        run: |
+          if [ -n "$(git status --porcelain app/schemas)" ]; then
+            git add --intent-to-add app/schemas
+            git --no-pager diff app/schemas
+            exit 1
+          fi
       - uses: actions/upload-artifact@v7
         if: always()
         with:

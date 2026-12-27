@@ -69,7 +69,7 @@ diagnose() {
   echo "===== Crash buffer ====="
   adb logcat -d -b crash | tail -60
   echo "===== App log ====="
-  adb logcat -d -s VaultOcr:W AndroidRuntime:E DEBUG:F | tail -80
+  adb logcat -d -s VaultOcr:W VaultVisual:W AndroidRuntime:E DEBUG:F | tail -80
   adb logcat -d | grep -E "ANR in|Process $app .*died|Force finishing" | tail -10
 }
 
@@ -94,6 +94,16 @@ for _ in $(seq 30); do
 done
 echo "Release OCR result: $result"
 echo "$result" | grep -qi 'COMPLETED|.*release build' || { diagnose; exit 1; }
+
+# Looking at the picture comes after its text and uses a library and a model of its own, which can break separately.
+visual=""
+for _ in $(seq 40); do
+  visual=$(adb shell "sqlite3 $db 'SELECT state, attempts FROM visual_analysis'" | tr -d '\r' || true)
+  case "$visual" in DONE*) break ;; esac
+  sleep 3
+done
+echo "Release visual analysis: ${visual:-not started}"
+case "$visual" in DONE*) ;; *) diagnose; exit 1 ;; esac
 
 adb shell pidof "$app"
 if adb logcat -d -b crash | grep -q "$app"; then adb logcat -d -b crash; exit 1; fi

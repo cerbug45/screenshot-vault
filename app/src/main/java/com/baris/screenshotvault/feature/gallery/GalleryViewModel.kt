@@ -1,6 +1,6 @@
 package com.baris.screenshotvault.feature.gallery
 
-import com.baris.screenshotvault.domain.model.Category
+import com.baris.screenshotvault.domain.model.CatalogCategory
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -11,6 +11,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,7 +26,7 @@ private const val REDRAW_INTERVAL_MS = 500L
 data class GalleryOptions(
     val favoritesOnly: Boolean = false,
     val sort: SortOrder = SortOrder.NEWEST,
-    val category: Category? = null,
+    val category: CatalogCategory? = null,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -58,12 +59,24 @@ class GalleryViewModel @Inject constructor(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GridState.Loading)
 
+    /** Only the categories that have something in them, so that no filter leads to an empty screen. */
+    val categories: StateFlow<List<CatalogCategory>> = combine(repository.observeCategoryCounts(), options) { counts, options ->
+        CatalogCategory.sorted.filter { (counts[it] ?: 0) > 0 || it == options.category }
+    }
+        .catch { emit(emptyList()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     val importState = importManager.state
 
     private fun toOptions(favorites: Boolean, oldest: Boolean, category: String?) =
-        GalleryOptions(favorites, if (oldest) SortOrder.OLDEST else SortOrder.NEWEST, Category.fromKey(category))
+        GalleryOptions(favorites, if (oldest) SortOrder.OLDEST else SortOrder.NEWEST, CatalogCategory.fromKey(category))
 
-    fun showCategory(category: Category?) { saved["category"] = category?.key }
+    fun showCategory(category: CatalogCategory?) { saved["category"] = category?.key }
+
+    fun showAll() {
+        showFavoritesOnly(false)
+        showCategory(null)
+    }
 
     fun showFavoritesOnly(value: Boolean) { saved["favoritesOnly"] = value }
     fun toggleSort() { saved["oldestFirst"] = !oldestFirst.value }

@@ -5,27 +5,32 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,10 +41,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -47,6 +55,12 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.baris.screenshotvault.R
+import com.baris.screenshotvault.core.designsystem.Chevron
+import com.baris.screenshotvault.core.designsystem.EmptyState
+import com.baris.screenshotvault.core.designsystem.Group
+import com.baris.screenshotvault.core.designsystem.GroupRow
+import com.baris.screenshotvault.core.designsystem.ScreenEdge
+import com.baris.screenshotvault.core.designsystem.ScreenHeader
 import com.baris.screenshotvault.feature.lock.LocalLockController
 
 /** Folders as albums. [onImportStarted] returns to the gallery, where progress is shown. */
@@ -77,40 +91,7 @@ fun AlbumImportRoute(onBack: () -> Unit, onImportStarted: () -> Unit, viewModel:
 
     val folder = open
     if (folder == null) {
-        Column(Modifier.fillMaxSize()) {
-            Header(stringResource(R.string.albums_title), onBack)
-            Button(onClick = { choose(null) }, modifier = Modifier.padding(horizontal = 16.dp)) {
-                Text(stringResource(R.string.albums_add_folder))
-            }
-            if (folders.isEmpty()) Text(stringResource(R.string.albums_empty), Modifier.padding(24.dp))
-            LazyColumn(Modifier.fillMaxSize()) {
-                items(folders, key = { it.id }) { row ->
-                    Card(
-                        onClick = { viewModel.show(row.treeUri, row.id) },
-                        enabled = row.accessible,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                    ) {
-                        Column(Modifier.padding(16.dp)) {
-                            Text(row.name, style = MaterialTheme.typography.titleMedium)
-                            val count = row.count
-                            if (count != null) {
-                                Text(pluralStringResource(R.plurals.albums_photo_count, count, count))
-                            } else {
-                                Text(stringResource(R.string.albums_access_lost), color = MaterialTheme.colorScheme.error)
-                            }
-                            Row {
-                                if (count == null) TextButton(onClick = { choose(row.id) }) {
-                                    Text(stringResource(R.string.albums_reconnect))
-                                }
-                                TextButton(onClick = { viewModel.remove(row.id) }) {
-                                    Text(stringResource(R.string.albums_remove))
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        Folders(folders, onBack, onChoose = { choose(it) }, onOpen = { viewModel.show(it.treeUri, it.id) }, onRemove = viewModel::remove)
     } else {
         BackHandler(onBack = viewModel::close)
         FolderContent(folder, viewModel, onImportStarted)
@@ -118,20 +99,103 @@ fun AlbumImportRoute(onBack: () -> Unit, onImportStarted: () -> Unit, viewModel:
 }
 
 @Composable
-private fun Header(title: String, onBack: () -> Unit) {
-    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
-        TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
-        Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(bottom = 8.dp))
+internal fun Folders(
+    folders: List<FolderRow>,
+    onBack: () -> Unit,
+    onChoose: (reconnect: Long?) -> Unit,
+    onOpen: (FolderRow) -> Unit,
+    onRemove: (Long) -> Unit,
+) {
+    Column(Modifier.fillMaxSize()) {
+        ScreenHeader(stringResource(R.string.albums_title), onBack) {
+            if (folders.isNotEmpty()) {
+                TextButton(onClick = { onChoose(null) }) {
+                    Icon(painterResource(R.drawable.ic_add), contentDescription = null, Modifier.size(18.dp))
+                    Text(stringResource(R.string.albums_add_folder), Modifier.padding(start = 8.dp))
+                }
+            }
+        }
+        if (folders.isEmpty()) {
+            EmptyState(R.drawable.ic_folder, stringResource(R.string.albums_empty)) {
+                Button(onClick = { onChoose(null) }) { Text(stringResource(R.string.albums_add_folder)) }
+            }
+            return@Column
+        }
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = ScreenEdge, top = 4.dp, end = ScreenEdge, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(folders, key = { it.id }) { Folder(it, { onChoose(it.id) }, { onOpen(it) }, { onRemove(it.id) }) }
+        }
+    }
+}
+
+@Composable
+private fun Folder(row: FolderRow, onReconnect: () -> Unit, onOpen: () -> Unit, onRemove: () -> Unit) {
+    val count = row.count
+    Group {
+        GroupRow(
+            row.name,
+            Modifier.clickable(enabled = row.accessible, onClick = onOpen),
+            icon = R.drawable.ic_folder,
+            text = if (count != null) pluralStringResource(R.plurals.albums_photo_count, count, count) else null,
+        ) { if (row.accessible) Chevron() }
+        if (count == null) {
+            Text(
+                stringResource(R.string.albums_access_lost),
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+        }
+        Row(Modifier.padding(horizontal = 8.dp)) {
+            if (count == null) TextButton(onClick = onReconnect) { Text(stringResource(R.string.albums_reconnect)) }
+            TextButton(onClick = onRemove) { Text(stringResource(R.string.albums_remove)) }
+        }
     }
 }
 
 @Composable
 private fun FolderContent(folder: OpenFolder, viewModel: AlbumImportViewModel, onImportStarted: () -> Unit) {
+    FolderImages(
+        folder,
+        onBack = viewModel::close,
+        onSubfolders = viewModel::includeSubfolders,
+        onToggle = viewModel::toggle,
+        onSelectAll = viewModel::selectAll,
+        onClear = viewModel::clearSelection,
+        onImportSelected = {
+            viewModel.importSelected()
+            onImportStarted()
+        },
+        onImportAll = {
+            viewModel.importAll()
+            onImportStarted()
+        },
+    )
+}
+
+@Composable
+internal fun FolderImages(
+    folder: OpenFolder,
+    onBack: () -> Unit,
+    onSubfolders: (Boolean) -> Unit,
+    onToggle: (String) -> Unit,
+    onSelectAll: () -> Unit,
+    onClear: () -> Unit,
+    onImportSelected: () -> Unit,
+    onImportAll: () -> Unit,
+) {
     Column(Modifier.fillMaxSize()) {
-        Header(folder.name, viewModel::close)
-        Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        ScreenHeader(folder.name, onBack)
+        Row(
+            Modifier.fillMaxWidth()
+                .toggleable(folder.includeSubfolders, role = Role.Switch, onValueChange = onSubfolders)
+                .heightIn(min = 48.dp).padding(horizontal = ScreenEdge),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(stringResource(R.string.albums_include_subfolders), Modifier.weight(1f))
-            Switch(folder.includeSubfolders, onCheckedChange = viewModel::includeSubfolders)
+            Switch(folder.includeSubfolders, onCheckedChange = null)
         }
         val message = when {
             folder.loading -> R.string.albums_scanning
@@ -141,57 +205,66 @@ private fun FolderContent(folder: OpenFolder, viewModel: AlbumImportViewModel, o
             else -> null
         }
         if (message != null) {
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (folder.loading) CircularProgressIndicator()
-                    Text(stringResource(message))
-                }
+            EmptyState(R.drawable.ic_folder, stringResource(message)) {
+                if (folder.loading) CircularProgressIndicator()
             }
             return@Column
         }
-        Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(start = ScreenEdge, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 pluralStringResource(R.plurals.albums_selected_count, folder.selected.size, folder.selected.size),
-                Modifier.weight(1f).padding(start = 8.dp),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = viewModel::selectAll) { Text(stringResource(R.string.albums_select_all)) }
-            TextButton(onClick = viewModel::clearSelection) { Text(stringResource(R.string.albums_clear_selection)) }
+            TextButton(onClick = onClear, enabled = folder.selected.isNotEmpty()) {
+                Text(stringResource(R.string.albums_clear_selection))
+            }
+            TextButton(onClick = onSelectAll) { Text(stringResource(R.string.albums_select_all)) }
         }
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(104.dp),
-            modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
+            columns = GridCells.Adaptive(108.dp),
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(start = ScreenEdge, end = ScreenEdge, bottom = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(folder.images, key = { it.uri }) { image ->
-                val selected = image.uri in folder.selected
-                Box(
-                    Modifier.aspectRatio(3f / 4f)
-                        .border(if (selected) 3.dp else 0.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
-                        .toggleable(value = selected, onValueChange = { viewModel.toggle(image.uri) }),
-                ) {
-                    // Decoded at the cell's size, and only while on screen.
-                    AsyncImage(image.uri, image.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                    Checkbox(checked = selected, onCheckedChange = null, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp))
-                }
+                Selectable(image.uri, image.name, image.uri in folder.selected) { onToggle(image.uri) }
             }
         }
-        Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Button(
-                onClick = {
-                    viewModel.importSelected()
-                    onImportStarted()
-                },
-                enabled = folder.selected.isNotEmpty(),
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.albums_import_selected)) }
-            OutlinedButton(
-                onClick = {
-                    viewModel.importAll()
-                    onImportStarted()
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.albums_import_all)) }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Column(Modifier.fillMaxWidth().padding(horizontal = ScreenEdge, vertical = 8.dp)) {
+            Button(onClick = onImportSelected, enabled = folder.selected.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.albums_import_selected))
+            }
+            TextButton(onClick = onImportAll, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.albums_import_all))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Selectable(uri: String, name: String, selected: Boolean, onToggle: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.small
+    Box(
+        Modifier.aspectRatio(3f / 4f).clip(shape).background(colors.surfaceContainerHighest)
+            .border(if (selected) 3.dp else 1.dp, if (selected) colors.primary else colors.outlineVariant, shape)
+            .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onToggle() }),
+    ) {
+        // Decoded at the cell's size, and only while on screen.
+        AsyncImage(uri, name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
+        val mark = Modifier.align(Alignment.TopEnd).padding(8.dp).size(24.dp)
+        if (selected) {
+            Icon(
+                painterResource(R.drawable.ic_check),
+                contentDescription = null,
+                tint = colors.onPrimary,
+                modifier = mark.background(colors.primary, CircleShape).padding(4.dp),
+            )
+        } else {
+            Box(mark.background(colors.surface.copy(alpha = 0.7f), CircleShape).border(2.dp, colors.outline, CircleShape))
         }
     }
 }

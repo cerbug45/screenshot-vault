@@ -3,120 +3,194 @@ package com.baris.screenshotvault.feature.search
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.baris.screenshotvault.R
+import com.baris.screenshotvault.core.designsystem.EmptyState
+import com.baris.screenshotvault.core.designsystem.ScreenEdge
+import com.baris.screenshotvault.core.designsystem.SectionTitle
+import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.OcrProgress
+import com.baris.screenshotvault.feature.category.icon
+import com.baris.screenshotvault.feature.category.label
 import com.baris.screenshotvault.feature.gallery.ScreenshotGrid
 
 const val TAG_SEARCH_FIELD = "search-field"
 
+/** [focus] opens the keyboard at once; [onFocused] says that it has been done, so that coming back does not repeat it. */
 @Composable
-fun SearchRoute(onOpen: (Long) -> Unit, viewModel: SearchViewModel = hiltViewModel()) {
+fun SearchRoute(
+    onOpen: (Long) -> Unit,
+    focus: Boolean = false,
+    onFocused: () -> Unit = {},
+    viewModel: SearchViewModel = hiltViewModel(),
+) {
     val query by viewModel.query.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val progress by viewModel.progress.collectAsStateWithLifecycle()
-    val focus = LocalFocusManager.current
+    val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
+    val focusManager = LocalFocusManager.current
+    val requester = remember { FocusRequester() }
+    LaunchedEffect(focus) {
+        if (focus) {
+            requester.requestFocus()
+            onFocused()
+        }
+    }
 
-    Column(Modifier.fillMaxSize()) {
-        OutlinedTextField(
-            value = query,
-            onValueChange = viewModel::setQuery,
-            singleLine = true,
-            placeholder = { Text(stringResource(R.string.home_search_hint)) },
-            leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
-            trailingIcon = {
-                if (query.isNotEmpty()) {
-                    IconButton(onClick = { viewModel.setQuery("") }) {
-                        Icon(painterResource(R.drawable.ic_close), stringResource(R.string.search_clear))
-                    }
-                }
-            },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-            modifier = Modifier.fillMaxWidth().padding(16.dp).testTag(TAG_SEARCH_FIELD),
+    Column(Modifier.fillMaxSize().imePadding()) {
+        SearchField(
+            query,
+            viewModel::setQuery,
+            onSearch = { focusManager.clearFocus() },
+            modifier = Modifier.padding(horizontal = ScreenEdge, vertical = 12.dp).focusRequester(requester),
         )
         progress?.let { Progress(it, viewModel::retryFailedOcr) }
         when (val current = state) {
-            is SearchState.Results -> ScreenshotGrid(current.items, onOpen, onEndReached = viewModel::loadMore)
-            else -> Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                when (current) {
-                    SearchState.Loading -> CircularProgressIndicator()
-                    SearchState.Error -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(stringResource(R.string.search_error), textAlign = TextAlign.Center)
-                        Button(onClick = viewModel::retry, modifier = Modifier.padding(top = 12.dp)) {
-                            Text(stringResource(R.string.retry))
-                        }
-                    }
-                    SearchState.NoResults -> Message(R.string.search_no_results)
-                    else -> Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Message(R.string.empty_search)
-                        Text(
-                            stringResource(R.string.search_scripts_note),
-                            style = MaterialTheme.typography.bodySmall,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                }
+            SearchState.Idle -> Start(suggestions, onSuggestion = {
+                viewModel.setQuery(it)
+                focusManager.clearFocus()
+            })
+            SearchState.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
+            SearchState.Error -> EmptyState(R.drawable.ic_broken, stringResource(R.string.search_error)) {
+                FilledTonalButton(onClick = viewModel::retry) { Text(stringResource(R.string.retry)) }
             }
+            SearchState.NoResults -> EmptyState(R.drawable.ic_search, stringResource(R.string.search_no_results))
+            is SearchState.Results -> ScreenshotGrid(current.items, onOpen, onEndReached = viewModel::loadMore)
         }
     }
 }
 
 @Composable
-private fun Message(id: Int) =
-    Text(stringResource(id), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+private fun SearchField(query: String, onQuery: (String) -> Unit, onSearch: () -> Unit, modifier: Modifier = Modifier) {
+    TextField(
+        value = query,
+        onValueChange = onQuery,
+        singleLine = true,
+        shape = CircleShape,
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+        ),
+        placeholder = { Text(stringResource(R.string.home_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
+        trailingIcon = {
+            if (query.isNotEmpty()) {
+                IconButton(onClick = { onQuery("") }) {
+                    Icon(painterResource(R.drawable.ic_close), stringResource(R.string.search_clear))
+                }
+            }
+        },
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+        modifier = modifier.fillMaxWidth().testTag(TAG_SEARCH_FIELD),
+    )
+}
+
+/** Before anything is typed: what can be searched for, and a few searches that will find something. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Start(suggestions: List<CatalogCategory>, onSuggestion: (String) -> Unit) {
+    if (suggestions.isEmpty()) {
+        EmptyState(R.drawable.ic_search, stringResource(R.string.empty_search)) { ScriptsNote() }
+        return
+    }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ScreenEdge),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(stringResource(R.string.empty_search), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        SectionTitle(stringResource(R.string.search_suggestions), Modifier.padding(top = 8.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            suggestions.forEach { category ->
+                val label = stringResource(category.label)
+                SuggestionChip(
+                    onClick = { onSuggestion(label) },
+                    label = { Text(label) },
+                    icon = { Icon(painterResource(category.icon), contentDescription = null, Modifier.size(18.dp)) },
+                    shape = CircleShape,
+                )
+            }
+        }
+        ScriptsNote(Modifier.padding(top = 16.dp, bottom = 24.dp))
+    }
+}
+
+@Composable
+private fun ScriptsNote(modifier: Modifier = Modifier) {
+    Text(
+        stringResource(R.string.search_scripts_note),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier,
+    )
+}
 
 /** Results can only include screenshots that have been read, so say how far that has got. */
 @Composable
 private fun Progress(progress: OcrProgress, onRetryFailed: () -> Unit) {
     if (progress.waiting > 0) {
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
+        Column(Modifier.padding(start = ScreenEdge, end = ScreenEdge, bottom = 12.dp)) {
             Text(
                 stringResource(R.string.ocr_progress, progress.completed, progress.total),
                 style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             LinearProgressIndicator(
                 progress = { (progress.completed + progress.failed).toFloat() / progress.total },
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
             )
         }
     }
     if (progress.failed > 0) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(start = ScreenEdge, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 pluralStringResource(R.plurals.ocr_failed_count, progress.failed, progress.failed),
                 style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
             TextButton(onClick = onRetryFailed) { Text(stringResource(R.string.retry)) }

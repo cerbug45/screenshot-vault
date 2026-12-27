@@ -1,14 +1,25 @@
 package com.baris.screenshotvault.di
 
+import com.baris.screenshotvault.data.vision.MlKitVisualAnalyzer
+import com.baris.screenshotvault.data.vision.VisualAnalyzer
+import com.baris.screenshotvault.data.vision.VisualProcessor
+import com.baris.screenshotvault.data.vision.VisualScheduler
+import com.baris.screenshotvault.data.vision.VisualSwitch
+import com.baris.screenshotvault.data.vision.PrefsVisualSwitch
+import com.baris.screenshotvault.data.vision.WorkManagerVisualScheduler
 import android.content.Context
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.baris.screenshotvault.core.database.BuiltInCategories
 import com.baris.screenshotvault.core.database.MIGRATION_1_2
 import com.baris.screenshotvault.core.database.MIGRATION_2_3
 import com.baris.screenshotvault.core.database.MIGRATION_3_4
+import com.baris.screenshotvault.core.database.MIGRATION_4_5
+import com.baris.screenshotvault.core.database.MIGRATION_5_6
 import com.baris.screenshotvault.core.database.ImportDao
 import com.baris.screenshotvault.core.database.ScreenshotDao
 import com.baris.screenshotvault.core.database.VaultDatabase
+import com.baris.screenshotvault.core.text.SearchNames
 import com.baris.screenshotvault.data.image.AndroidImageStore
 import com.baris.screenshotvault.data.image.ImageStore
 import com.baris.screenshotvault.data.importing.FolderAccess
@@ -25,6 +36,7 @@ import com.baris.screenshotvault.data.repository.DefaultScreenshotRepository
 import com.baris.screenshotvault.data.repository.RoomLibraryRepository
 import com.baris.screenshotvault.domain.repository.LibraryRepository
 import com.baris.screenshotvault.domain.repository.ScreenshotRepository
+import com.baris.screenshotvault.feature.search.ResourceSearchNames
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -46,7 +58,8 @@ object DatabaseModule {
     fun provideDatabase(@ApplicationContext context: Context): VaultDatabase =
         Room.databaseBuilder<VaultDatabase>(context, "vault.db")
             .setDriver(BundledSQLiteDriver())
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+            .addCallback(BuiltInCategories)
             .setQueryCoroutineContext(Dispatchers.IO)
             .build()
 
@@ -80,6 +93,18 @@ abstract class RepositoryModule {
     abstract fun bindOcrEngine(impl: MlKitOcrEngine): OcrEngine
 
     @Binds
+    abstract fun bindVisualAnalyzer(impl: MlKitVisualAnalyzer): VisualAnalyzer
+
+    @Binds
+    abstract fun bindVisualScheduler(impl: WorkManagerVisualScheduler): VisualScheduler
+
+    @Binds
+    abstract fun bindVisualSwitch(impl: PrefsVisualSwitch): VisualSwitch
+
+    @Binds
+    abstract fun bindSearchNames(impl: ResourceSearchNames): SearchNames
+
+    @Binds
     abstract fun bindOcrScheduler(impl: WorkManagerOcrScheduler): OcrScheduler
 }
 
@@ -110,6 +135,14 @@ interface RepositoryEntryPoint {
 interface OcrEntryPoint {
     fun ocrProcessor(): OcrProcessor
     fun ocrScheduler(): OcrScheduler
+    fun visualScheduler(): VisualScheduler
+}
+
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface VisualEntryPoint {
+    fun visualProcessor(): VisualProcessor
+    fun visualScheduler(): VisualScheduler
 }
 
 @EntryPoint

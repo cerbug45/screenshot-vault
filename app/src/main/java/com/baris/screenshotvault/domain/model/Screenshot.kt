@@ -16,8 +16,9 @@ data class Screenshot(
     /** Exactly as recognised. Only loaded for the detail screen and search results. */
     val text: String = "",
     /** Null until the text has been read, unless the user chose one. */
-    val category: Category? = null,
+    val category: CatalogCategory? = null,
     val categoryIsManual: Boolean = false,
+    val subcategory: Subcategory? = null,
 )
 
 enum class OcrStatus { PENDING, PROCESSING, COMPLETED, FAILED }

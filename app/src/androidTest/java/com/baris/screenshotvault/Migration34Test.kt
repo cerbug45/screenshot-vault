@@ -8,6 +8,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.baris.screenshotvault.core.database.MIGRATION_1_2
 import com.baris.screenshotvault.core.database.MIGRATION_2_3
 import com.baris.screenshotvault.core.database.MIGRATION_3_4
+import com.baris.screenshotvault.core.database.MIGRATION_4_5
+import com.baris.screenshotvault.core.database.MIGRATION_5_6
 import com.baris.screenshotvault.core.database.VaultDatabase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -16,7 +18,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /** Version 3, copied from schemas/.../3.json. */
-private val VERSION_3 = listOf(
+internal val VERSION_3 = listOf(
     """CREATE TABLE IF NOT EXISTS `source` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `treeUri` TEXT NOT NULL, `type` TEXT NOT NULL, `lastScannedAt` INTEGER, `accessState` TEXT NOT NULL)""",
     """CREATE UNIQUE INDEX IF NOT EXISTS `index_source_treeUri` ON `source` (`treeUri`)""",
     """CREATE TABLE IF NOT EXISTS `category` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `key` TEXT NOT NULL, `customName` TEXT, `color` INTEGER NOT NULL, `isCustom` INTEGER NOT NULL)""",
@@ -61,7 +63,7 @@ class Migration34Test {
         // Opening validates the migrated schema against the entities.
         val database = Room.databaseBuilder<VaultDatabase>(context, name)
             .setDriver(BundledSQLiteDriver())
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
             .build()
         try {
             val found = database.screenshotDao().search("\"kedi\"", 10).first().single()

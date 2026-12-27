@@ -7,6 +7,7 @@ import androidx.room3.Fts5
 import androidx.room3.FtsOptions
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
+import com.baris.screenshotvault.domain.model.ContentFormat
 
 @Entity(
     tableName = "source",
@@ -64,6 +65,12 @@ data class ScreenshotEntity(
     @ColumnInfo(defaultValue = STORAGE_REFERENCE) val storageType: String = STORAGE_REFERENCE,
     /** How many times OCR was started. Stops an image that kills the process from being retried forever. */
     @ColumnInfo(defaultValue = "0") val ocrAttempts: Int = 0,
+    /** A [com.baris.screenshotvault.domain.model.Subcategory] id. It belongs to [categoryId] or is null. */
+    val subcategoryId: Long? = null,
+    val categoryConfidence: Float? = null,
+    /** 0: classified before versions were recorded, or not classified. */
+    @ColumnInfo(defaultValue = "0") val classifierVersion: Int = 0,
+    @ColumnInfo(defaultValue = "UNKNOWN") val contentFormat: ContentFormat = ContentFormat.UNKNOWN,
 )
 
 /**

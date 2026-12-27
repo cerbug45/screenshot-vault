@@ -1,26 +1,35 @@
 package com.baris.screenshotvault.feature.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.baris.screenshotvault.R
+import com.baris.screenshotvault.core.designsystem.Chevron
+import com.baris.screenshotvault.core.designsystem.Group
+import com.baris.screenshotvault.core.designsystem.GroupRow
+import com.baris.screenshotvault.core.designsystem.ScreenEdge
+import com.baris.screenshotvault.core.designsystem.ScreenHeader
+import com.baris.screenshotvault.core.designsystem.SectionTitle
 import com.baris.screenshotvault.core.settings.AppPrefs
 import com.baris.screenshotvault.core.settings.ThemeMode
 
@@ -28,22 +37,56 @@ import com.baris.screenshotvault.core.settings.ThemeMode
 fun SettingsScreen(prefs: AppPrefs, onBack: () -> Unit) {
     val context = LocalContext.current
     val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        TextButton(onClick = onBack) { Text(stringResource(R.string.settings_back)) }
-        Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineMedium)
-        Text(stringResource(R.string.settings_theme), style = MaterialTheme.typography.titleMedium)
+    Column(Modifier.fillMaxSize()) {
+        ScreenHeader(stringResource(R.string.settings), onBack)
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                .padding(start = ScreenEdge, end = ScreenEdge, bottom = 24.dp),
+        ) {
+            SettingsTitle(stringResource(R.string.settings_theme))
+            ThemeChoice(prefs.theme) { prefs.theme = it }
+            SettingsTitle(stringResource(R.string.lock_title))
+            AppLockSection()
+            SettingsTitle(stringResource(R.string.visual_title))
+            VisualSection()
+            SettingsTitle(stringResource(R.string.backup_title))
+            BackupSection()
+            SettingsTitle(stringResource(R.string.settings_privacy))
+            Group {
+                GroupRow(stringResource(R.string.settings_privacy_text), icon = R.drawable.ic_shield)
+                GroupRow(
+                    stringResource(R.string.settings_intro),
+                    Modifier.clickable { prefs.onboardingDone = false },
+                    icon = R.drawable.ic_info,
+                ) { Chevron() }
+            }
+            Text(
+                stringResource(R.string.settings_version, version),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsTitle(text: String) = SectionTitle(text, Modifier.padding(start = 4.dp, top = 12.dp))
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ThemeChoice(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
         ThemeMode.entries.forEach { mode ->
-            Row(
-                Modifier.fillMaxWidth()
-                    .selectable(selected = prefs.theme == mode, role = Role.RadioButton) { prefs.theme = mode }
-                    .padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            SegmentedButton(
+                selected = selected == mode,
+                onClick = { onSelect(mode) },
+                shape = SegmentedButtonDefaults.itemShape(mode.ordinal, ThemeMode.entries.size),
+                modifier = Modifier.fillMaxHeight(),
+                // The fill already says which one is on; a tick would only push longer names onto two lines.
+                icon = {},
             ) {
-                RadioButton(selected = prefs.theme == mode, onClick = null)
                 Text(
                     stringResource(
                         when (mode) {
@@ -52,14 +95,9 @@ fun SettingsScreen(prefs: AppPrefs, onBack: () -> Unit) {
                             ThemeMode.DARK -> R.string.theme_dark
                         },
                     ),
+                    textAlign = TextAlign.Center,
                 )
             }
         }
-        AppLockSection()
-        Text(stringResource(R.string.settings_privacy), style = MaterialTheme.typography.titleMedium)
-        Text(stringResource(R.string.settings_privacy_text))
-        BackupSection()
-        TextButton(onClick = { prefs.onboardingDone = false }) { Text(stringResource(R.string.settings_intro)) }
-        Text(stringResource(R.string.settings_version, version), style = MaterialTheme.typography.labelLarge)
     }
 }

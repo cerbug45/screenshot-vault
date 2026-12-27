@@ -72,6 +72,21 @@ class SearchTextTest {
     }
 
     @Test
+    fun aTurkishQueryAlsoFindsOtherFormsOfAWord() {
+        fun query(text: String) = SearchText.matchQuery(text, turkish = true)
+        assertEquals("(\"faturalar\"* OR \"fatura\"*)", query("Faturalar"))
+        assertEquals("(\"kitap\"* OR \"kitab\"*)", query("kitap"))
+        assertEquals("(\"kitaplar\"* OR \"kitap\"* OR \"kitab\"*)", query("kitaplar"))
+        assertEquals("\"odeme\"* AND (\"belgeleri\"* OR \"belge\"*)", query("ödeme belgeleri"))
+        // Only plurals are cut, and never down to a few letters: these would find almost anything.
+        assertEquals("\"toplum\"*", query("toplum"))
+        assertEquals("\"evler\"*", query("evler"))
+        // Quotes and other languages keep the word as it is.
+        assertEquals("\"faturalar\"", query("\"faturalar\""))
+        assertEquals("\"faturalar\"*", SearchText.matchQuery("faturalar"))
+    }
+
+    @Test
     fun emptyAndPunctuationOnlyQueriesSearchNothing() {
         listOf("", "   ", "\"", "\"\"", "*()-:^+", "...", "—").forEach { assertNull(it, SearchText.matchQuery(it)) }
     }

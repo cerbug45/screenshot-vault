@@ -17,6 +17,17 @@ object SearchText {
     private const val MAX_QUERY_CHARS = 200
     private const val MAX_TERMS = 16
 
+    /** Turkish endings a noun can take in a query, spelled as [normalize] leaves them. */
+    internal val TURKISH_ENDINGS = setOf(
+        "", "ler", "lar", "leri", "lari", "lerim", "larim", "lerimi", "larimi", "lerin", "larin",
+        "i", "u", "si", "su", "yi", "yu", "im", "um", "m", "imi", "umu", "mi", "mu", "in", "un", "nin", "nun",
+    )
+
+    /** Only plurals are cut off for a text search: "toplum" cut to "topl" would also find "toplam". */
+    private val TURKISH_PLURALS =
+        TURKISH_ENDINGS.filter { it.startsWith("ler") || it.startsWith("lar") }.sortedByDescending { it.length }
+    private const val MIN_STEM = 4
+
     fun normalize(text: String): String {
         val decomposed = Normalizer.normalize(Normalizer.normalize(text, Normalizer.Form.NFKC), Normalizer.Form.NFD)
         val out = StringBuilder(decomposed.length)
@@ -96,16 +107,43 @@ object SearchText {
      * The FTS5 MATCH expression for what the user typed, or null if there is nothing to search for. Every term is
      * required. Quoted text is an exact phrase; other words also match as prefixes. Tokens contain only letters,
      * digits and marks, and each term is quoted, so input can never be read as FTS5 syntax.
+     *
+     * With [turkish], a word may also stand in the text in another form: "faturalar" finds "fatura" and "kitap"
+     * finds "kitabı".
      */
-    fun matchQuery(input: String): String? {
+    fun matchQuery(input: String, turkish: Boolean = false): String? {
         val cleaned = input.take(MAX_QUERY_CHARS).replace(Regex("[“”„«»「」]"), "\"")
         val terms = Regex("\"([^\"]*)\"|([^\\s\"]+)").findAll(cleaned).mapNotNull { match ->
             val quoted = match.groups[1] != null
             val tokens = tokenize(match.groups[1]?.value ?: match.groups[2]!!.value)
             if (tokens.isEmpty()) return@mapNotNull null
             val phrase = tokens.joinToString(" ", prefix = "\"", postfix = "\"")
-            if (quoted || isUnspaced(tokens.last().codePointAt(0))) phrase else "$phrase*"
+            when {
+                quoted || isUnspaced(tokens.last().codePointAt(0)) -> phrase
+                turkish && tokens.size == 1 -> {
+                    val forms = turkishForms(tokens[0]).map { "\"$it\"*" }
+                    if (forms.size == 1) forms[0] else forms.joinToString(" OR ", "(", ")")
+                }
+                else -> "$phrase*"
+            }
         }.take(MAX_TERMS).toList()
         return terms.takeIf { it.isNotEmpty() }?.joinToString(" AND ")
+    }
+
+    /** [token], without its plural ending if it has one, and both as they are written before a vowel (kitap, kitab-). */
+    private fun turkishForms(token: String): List<String> {
+        val stem = TURKISH_PLURALS.firstOrNull { token.endsWith(it) && token.length - it.length >= MIN_STEM }
+            ?.let { token.removeSuffix(it) }
+        val forms = listOfNotNull(token, stem)
+        val softened = forms.filter { it.length >= MIN_STEM }.mapNotNull { form ->
+            val last = when (form.last()) {
+                'p' -> 'b'
+                't' -> 'd'
+                'k' -> 'g'
+                else -> null
+            }
+            last?.let { form.dropLast(1) + it }
+        }
+        return (forms + softened).distinct()
     }
 }

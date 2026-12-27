@@ -66,6 +66,15 @@ class FtsSearchTest {
     }
 
     @Test
+    fun otherFormsOfATurkishWord(): Unit = runBlocking {
+        val id = add("Elektrik faturası, kitabı iade")
+        listOf("faturalar", "faturaları", "kitap", "kitaplar", "elektrik faturalar").forEach { query ->
+            val match = SearchText.matchQuery(query, turkish = true)!!
+            assertEquals("query: $query", listOf(id), dao.search(match, 10).first().map { it.id })
+        }
+    }
+
+    @Test
     fun otherLatinLanguages(): Unit = runBlocking {
         val id = add("Die Straße ist schön. L'été à la plage. Mañana, coração, perché")
         assertFinds(id, "strasse", "Straße", "schön", "été", "ete", "manana", "coração", "perche")

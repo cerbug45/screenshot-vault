@@ -8,7 +8,6 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.baris.screenshotvault.di.RepositoryEntryPoint
@@ -66,11 +65,11 @@ class GalleryFlowTest {
         compose.activityRule.scenario.recreate()
 
         await(button(R.string.favorite))
-        compose.onNode(button(R.string.favorite)).performScrollTo().performClick()
+        compose.onNode(button(R.string.favorite)).performClick()
         await(button(R.string.unfavorite))
         assertEquals(true, runBlocking { all().single().isFavorite })
 
-        compose.onNode(button(R.string.delete)).performScrollTo().performClick()
+        compose.onNode(button(R.string.delete)).performClick()
         tap(button(R.string.delete_confirm))
 
         await(hasText(text(R.string.empty_gallery)))

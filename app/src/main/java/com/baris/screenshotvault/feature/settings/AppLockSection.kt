@@ -3,6 +3,7 @@ package com.baris.screenshotvault.feature.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -20,6 +21,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.baris.screenshotvault.R
+import com.baris.screenshotvault.core.designsystem.Group
+import com.baris.screenshotvault.core.designsystem.GroupRow
 import com.baris.screenshotvault.core.security.LockAction
 import com.baris.screenshotvault.core.security.LockTimeout
 import com.baris.screenshotvault.feature.lock.LocalLockController
@@ -37,38 +40,44 @@ fun AppLockSection() {
         controller.authenticator.refreshDeviceSecurity()
         onPauseOrDispose {}
     }
-    Text(stringResource(R.string.lock_title), style = MaterialTheme.typography.titleMedium)
-    Row(
-        Modifier.fillMaxWidth()
-            .toggleable(value = lock.enabled, enabled = lock.deviceSecure, role = Role.Switch) {
+    Group {
+        GroupRow(
+            stringResource(R.string.lock_setting),
+            Modifier.toggleable(value = lock.enabled, enabled = lock.deviceSecure, role = Role.Switch) {
                 controller.authenticator.authenticate(LockAction.SetEnabled(it))
+            },
+            icon = R.drawable.ic_lock,
+            text = stringResource(R.string.lock_setting_text),
+        ) { Switch(checked = lock.enabled, onCheckedChange = null, enabled = lock.deviceSecure) }
+        if (!lock.deviceSecure) {
+            LockMessage(stringResource(R.string.lock_no_device_lock), Modifier.padding(horizontal = 16.dp))
+            TextButton(onClick = { openSecuritySettings(context) }, Modifier.padding(horizontal = 8.dp)) {
+                Text(stringResource(R.string.lock_open_settings))
             }
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(stringResource(R.string.lock_setting), Modifier.weight(1f))
-        Switch(checked = lock.enabled, onCheckedChange = null, enabled = lock.deviceSecure)
+        }
+        lock.error?.let { LockMessage(stringResource(it.message), Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
+        if (lock.enabled) Timeouts(lock.timeout) { controller.authenticator.authenticate(LockAction.SetTimeout(it)) }
     }
-    Text(stringResource(R.string.lock_setting_text))
-    if (!lock.deviceSecure) {
-        LockMessage(stringResource(R.string.lock_no_device_lock))
-        TextButton(onClick = { openSecuritySettings(context) }) { Text(stringResource(R.string.lock_open_settings)) }
-    }
-    lock.error?.let { LockMessage(stringResource(it.message)) }
-    if (!lock.enabled) return
-    Text(stringResource(R.string.lock_timeout_title), style = MaterialTheme.typography.titleSmall)
+}
+
+@Composable
+private fun Timeouts(selected: LockTimeout, onSelect: (LockTimeout) -> Unit) {
+    Text(
+        stringResource(R.string.lock_timeout_title),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp),
+    )
     LockTimeout.entries.forEach { option ->
         Row(
             Modifier.fillMaxWidth()
-                .selectable(selected = lock.timeout == option, role = Role.RadioButton) {
-                    if (lock.timeout != option) controller.authenticator.authenticate(LockAction.SetTimeout(option))
-                }
-                .padding(vertical = 8.dp),
+                .selectable(selected = selected == option, role = Role.RadioButton) { if (selected != option) onSelect(option) }
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            RadioButton(selected = lock.timeout == option, onClick = null)
+            RadioButton(selected = selected == option, onClick = null)
             Text(
                 stringResource(
                     when (option) {

@@ -33,10 +33,22 @@ class NavigationTest {
         shows(R.string.empty_gallery)
         tap(R.string.nav_search)
         shows(R.string.empty_search)
+        tap(R.string.nav_collections)
+        shows(R.string.categories)
         tap(R.string.nav_favorites)
         shows(R.string.empty_favorites)
         tap(R.string.nav_home)
         shows(R.string.home_tagline)
+    }
+
+    @Test
+    fun theTabOfAnInnerScreenReturnsToItsFirstScreen() {
+        tap(R.string.nav_collections)
+        shows(R.string.categories)
+        tap(R.string.albums_title)
+        shows(R.string.albums_empty)
+        tap(R.string.nav_collections)
+        shows(R.string.categories)
     }
 
     @Test

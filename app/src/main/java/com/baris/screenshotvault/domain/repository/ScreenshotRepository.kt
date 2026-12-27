@@ -1,29 +1,50 @@
 package com.baris.screenshotvault.domain.repository
 
-import com.baris.screenshotvault.domain.model.Category
+import com.baris.screenshotvault.domain.model.ImageTag
+import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.ImportResult
 import com.baris.screenshotvault.domain.model.OcrProgress
 import com.baris.screenshotvault.domain.model.Screenshot
 import com.baris.screenshotvault.domain.model.SortOrder
+import com.baris.screenshotvault.domain.model.Subcategory
 import kotlinx.coroutines.flow.Flow
 
 interface ScreenshotRepository {
-    fun observe(favoritesOnly: Boolean, sort: SortOrder, category: Category? = null): Flow<List<Screenshot>>
-    fun observeCategoryCounts(): Flow<Map<Category, Int>>
+    fun observe(favoritesOnly: Boolean, sort: SortOrder, category: CatalogCategory? = null): Flow<List<Screenshot>>
+
+    /** The [limit] screenshots added last, newest first. */
+    fun observeRecent(limit: Int): Flow<List<Screenshot>>
+    fun observeCategoryCounts(): Flow<Map<CatalogCategory, Int>>
 
     /** A choice by the user, which automatic classification never replaces. */
-    suspend fun setCategory(id: Long, category: Category)
+    suspend fun setCategory(id: Long, category: CatalogCategory)
 
-    /** Drops any manual choice and classifies the text again; without text the screenshot stays uncategorised. */
+    /**
+     * A choice by the user within the image's [category]; null means no subcategory. False, with nothing written,
+     * if the image no longer has that category.
+     */
+    suspend fun setSubcategory(id: Long, category: CatalogCategory, subcategory: Subcategory?): Boolean
+
+    /** Drops any manual choice and analyses the stored text again; without text the screenshot stays uncategorised. */
     suspend fun recalculateCategory(id: Long)
     fun observeById(id: Long): Flow<Screenshot?>
+
+    /** Every tag of the image, removed ones included. A name both typed by the user and found is listed once. */
+    fun observeTags(id: Long): Flow<List<ImageTag>>
+
+    /** Ignores a blank name. The name of an automatic tag the image already has makes that tag the user's. */
+    suspend fun addTag(id: Long, name: String)
+
+    suspend fun removeTag(id: Long, tagId: Long)
+
+    suspend fun restoreTag(id: Long, tagId: Long)
     /** Screenshots whose text matches [query], best first. Empty for a query with nothing to search for. */
     fun search(query: String, limit: Int): Flow<List<Screenshot>>
     fun observeOcrProgress(): Flow<OcrProgress>
     suspend fun retryOcr(id: Long)
     suspend fun retryFailedOcr()
 
-    /** Queues anything not yet read, including screenshots imported before text search existed. */
+    /** Queues anything not yet read or looked at, including screenshots imported before text search existed. */
     suspend fun resumeOcr()
 
     suspend fun importImage(uri: String): ImportResult

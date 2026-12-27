@@ -1,11 +1,21 @@
 package com.baris.screenshotvault
 
+import com.baris.screenshotvault.domain.model.ImageTag
 import com.baris.screenshotvault.core.database.CategoryCount
-import com.baris.screenshotvault.core.database.TextToCategorize
 import com.baris.screenshotvault.core.database.OcrCounts
 import com.baris.screenshotvault.core.database.STORAGE_REFERENCE
+import com.baris.screenshotvault.core.database.QueuedImage
 import com.baris.screenshotvault.core.database.ScreenshotDao
 import com.baris.screenshotvault.core.database.ScreenshotEntity
+import com.baris.screenshotvault.core.database.TagOnImage
+import com.baris.screenshotvault.core.database.SearchMeta
+import com.baris.screenshotvault.core.database.VisualCounts
+import com.baris.screenshotvault.core.database.VisualResult
+import com.baris.screenshotvault.core.database.TagEntity
+import com.baris.screenshotvault.core.database.ScreenshotTagEntity
+import com.baris.screenshotvault.domain.model.ContentFormat
+import com.baris.screenshotvault.domain.model.TagKind
+import com.baris.screenshotvault.domain.model.TagSource
 import com.baris.screenshotvault.data.image.ImageInfo
 import com.baris.screenshotvault.data.image.ImageStore
 import com.baris.screenshotvault.data.image.ImageStoreException
@@ -33,6 +43,36 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
 class FakeDao : ScreenshotDao {
+    // Visual analysis is covered against the real database; here it is simply absent.
+    override suspend fun visualQueue(version: Int, maxAttempts: Int, limit: Int) = emptyList<Long>()
+
+    /** How many images have not been looked at, as far as a test is concerned. */
+    var untriedVisual = 0
+    override suspend fun untriedVisualCount(version: Int) = untriedVisual
+
+    /** What the user asked to have looked at again: one image, or null for all that failed. */
+    val visualRetries = mutableListOf<Long?>()
+    override suspend fun retryVisual(id: Long) { visualRetries += id }
+    override suspend fun retryFailedVisual() { visualRetries += null }
+    override suspend fun claimVisual(id: Long, version: Int) = Unit
+    override suspend fun releaseVisual(id: Long) = Unit
+    override suspend fun failVisual(id: Long) = Unit
+    override suspend fun deferVisual(id: Long) = Unit
+    override suspend fun resumeDeferredVisual() = Unit
+    override suspend fun recoverInterruptedVisual(maxAttempts: Int) = Unit
+    override suspend fun forgetVisual(id: Long) = Unit
+    override suspend fun visualResult(id: Long): VisualResult? = null
+    override suspend fun finishVisual(id: Long, version: Int, subcategoryId: Long?, confidence: Float?) = Unit
+    override suspend fun deleteVisualTags(screenshotId: Long) = Unit
+    override fun observeVisualCounts(version: Int) = rows.map { VisualCounts(it.size, 0, 0) }
+    override fun searchIds(match: String) = search(match, Int.MAX_VALUE).map { found -> found.map { it.id } }
+    override fun observeSearchMeta() = rows.map { list ->
+        list.map {
+            SearchMeta(it.id, it.categoryId, it.subcategoryId, it.categoryIsManual, it.contentFormat, it.dateAdded, null, null)
+        }
+    }
+    override suspend fun findByIds(ids: List<Long>) = rows.value.filter { it.id in ids }
+
     val rows = MutableStateFlow<List<ScreenshotEntity>>(emptyList())
     var failInsert = false
     private var nextId = 1L
@@ -68,14 +108,16 @@ class FakeDao : ScreenshotDao {
             if (newestFirst) filtered.reversed() else filtered
         }
 
+    override fun observeRecent(limit: Int) = observeAll(favoritesOnly = false, newestFirst = true, categoryId = 0).map { it.take(limit) }
+
     override fun observeById(id: Long) = rows.map { list -> list.find { it.id == id } }
     override suspend fun findById(id: Long) = rows.value.find { it.id == id }
     override suspend fun findDuplicate(uri: String, hash: String) =
         rows.value.find { it.uri == uri || it.contentHash == hash }
     override suspend fun allUris() = rows.value.map { it.uri }
 
-    override suspend fun relink(id: Long, uri: String, storageType: String) =
-        update(id) { it.copy(uri = uri, storageType = storageType) }
+    override suspend fun relinkRow(id: Long, uri: String, storageType: String) =
+        update(id) { it.copy(uri = uri, storageType = storageType, classifierVersion = 0) }
 
     override suspend fun setFavorite(id: Long, favorite: Boolean) = update(id) { it.copy(isFavorite = favorite) }
 
@@ -150,20 +192,121 @@ class FakeDao : ScreenshotDao {
         categories.putIfAbsent(id, key)
     }
 
-    override fun observeUncategorized(limit: Int): Flow<List<TextToCategorize>> = rows.map { list ->
-        list.filter { it.ocrStatus == "COMPLETED" && it.categoryId == null && !it.categoryIsManual }
-            .take(limit).map { TextToCategorize(it.id, it.extractedText) }
+    private fun queued(list: List<ScreenshotEntity>, version: Int) =
+        list.filter { it.ocrStatus == "COMPLETED" && it.classifierVersion < version }.map { it.id }.sortedDescending()
+
+    override fun observeUnclassified(version: Int): Flow<List<QueuedImage>> = rows.map { list ->
+        val byId = list.associateBy { it.id }
+        queued(list, version).map { QueuedImage(it, byId.getValue(it).uri) }
+    }
+
+    override suspend fun unclassified(version: Int): List<Long> = queued(rows.value, version)
+
+    override suspend fun writeAutomaticResult(id: Long, categoryId: Long?, subcategoryId: Long?, confidence: Float?) {
+        if (rows.value.none { it.id == id && !it.categoryIsManual }) return
+        automaticWrites++
+        update(id) { it.copy(categoryId = categoryId, subcategoryId = subcategoryId, categoryConfidence = confidence) }
+    }
+
+    override suspend fun setClassifierVersion(id: Long, version: Int) = update(id) { it.copy(classifierVersion = version) }
+
+    private val tags = mutableListOf<TagEntity>()
+    private val links = mutableListOf<ScreenshotTagEntity>()
+
+    override suspend fun deleteAutomaticTags(screenshotId: Long) {
+        links.removeAll { it.screenshotId == screenshotId && it.source == TagSource.AUTO && !it.isRemoved }
     }
 
     override suspend fun setAutomaticCategory(id: Long, categoryId: Long) {
         automaticWrites++
         update(id) {
-            if (it.categoryIsManual || it.ocrStatus != "COMPLETED") it else it.copy(categoryId = categoryId)
+            if (it.categoryIsManual || it.ocrStatus != "COMPLETED") it else it.withCategory(categoryId)
         }
     }
 
-    override suspend fun writeCategory(id: Long, categoryId: Long?, manual: Boolean) =
-        update(id) { it.copy(categoryId = categoryId, categoryIsManual = manual) }
+    override suspend fun writeCategory(id: Long, categoryId: Long?, manual: Boolean) = update(id) {
+        val changed = it.withCategory(categoryId).copy(categoryIsManual = manual)
+        if (manual) changed.copy(categoryConfidence = null) else changed
+    }
+
+    override suspend fun writeManualSubcategory(id: Long, categoryId: Long, subcategoryId: Long?): Int {
+        if (rows.value.none { it.id == id && it.categoryId == categoryId }) return 0
+        update(id) { it.copy(subcategoryId = subcategoryId, categoryIsManual = true, categoryConfidence = null) }
+        return 1
+    }
+
+    override suspend fun writeAutomaticSubcategory(id: Long, categoryId: Long, subcategoryId: Long): Int {
+        val row = rows.value.firstOrNull { it.id == id && it.categoryId == categoryId } ?: return 0
+        if (row.categoryIsManual || row.ocrStatus != "COMPLETED") return 0
+        update(id) { it.copy(subcategoryId = subcategoryId) }
+        return 1
+    }
+
+    private fun ScreenshotEntity.withCategory(id: Long?) =
+        if (categoryId == id) this else copy(categoryId = id, subcategoryId = null, categoryConfidence = null)
+
+    // No JVM test restores a backup; BackupV3Test does that against the real database.
+    override suspend fun tagsOf(screenshotId: Long): List<TagOnImage> =
+        links.filter { it.screenshotId == screenshotId }.map { link ->
+            val tag = tags.first { it.id == link.tagId }
+            TagOnImage(tag.key, tag.customName, tag.kind, link.source, link.confidence, link.isRemoved)
+        }
+    override fun observeTags(screenshotId: Long): Flow<List<ImageTag>> = rows.map { imageTags(screenshotId) }
+
+    override suspend fun imageTags(screenshotId: Long): List<ImageTag> =
+        links.filter { it.screenshotId == screenshotId }.sortedBy { it.tagId }.map { link ->
+            val tag = tags.first { it.id == link.tagId }
+            ImageTag(tag.id, tag.key, tag.customName, link.source, link.isRemoved)
+        }
+
+    override suspend fun setTagState(screenshotId: Long, tagId: Long, isRemoved: Boolean) {
+        links.replaceAll {
+            if (it.screenshotId == screenshotId && it.tagId == tagId) {
+                it.copy(source = TagSource.USER, confidence = null, isRemoved = isRemoved)
+            } else {
+                it
+            }
+        }
+    }
+
+    override suspend fun albumUri(id: Long): String? = null
+    override suspend fun albumId(treeUri: String): Long? = null
+    override suspend fun builtInTagId(key: String): Long? = tags.firstOrNull { it.key == key }?.id
+    override suspend fun customTagId(name: String, kind: TagKind): Long? =
+        tags.firstOrNull { it.key == null && it.customName == name && it.kind == kind }?.id
+
+    override suspend fun insertTag(tag: TagEntity): Long {
+        val id = tags.size + 1L
+        tags += tag.copy(id = id)
+        return id
+    }
+
+    override suspend fun insertTagLink(link: ScreenshotTagEntity): Long {
+        if (links.any { it.screenshotId == link.screenshotId && it.tagId == link.tagId }) return -1
+        links += link
+        return links.size.toLong()
+    }
+
+    override suspend fun applyUserDecision(
+        screenshotId: Long, tagId: Long, source: TagSource, confidence: Float?, isRemoved: Boolean,
+    ) {
+        links.replaceAll {
+            if (it.screenshotId == screenshotId && it.tagId == tagId && it.source == TagSource.AUTO && !it.isRemoved) {
+                it.copy(source = source, confidence = confidence, isRemoved = isRemoved)
+            } else {
+                it
+            }
+        }
+    }
+
+    override suspend fun restoreManualCategory(id: Long, categoryId: Long, subcategoryId: Long?, version: Int): Unit =
+        error("not used")
+    override suspend fun restoreAutomaticCategory(
+        id: Long, categoryId: Long, subcategoryId: Long?, confidence: Float?, version: Int,
+    ): Unit = error("not used")
+    override suspend fun fillContentFormat(id: Long, format: ContentFormat) = update(id) {
+        if (it.contentFormat == ContentFormat.UNKNOWN) it.copy(contentFormat = format) else it
+    }
 
     override fun observeCategoryCounts(): Flow<List<CategoryCount>> = rows.map { list ->
         list.mapNotNull { it.categoryId }.groupingBy { it }.eachCount().map { CategoryCount(it.key, it.value) }
@@ -175,6 +318,16 @@ class FakeDao : ScreenshotDao {
 }
 
 class FakeStore : ImageStore {
+    /** Images that cannot be read for now. */
+    val unavailable = mutableSetOf<String>()
+    val exifReads = mutableListOf<String>()
+
+    override suspend fun hasCameraExif(uri: String): Boolean {
+        exifReads += uri
+        if (uri in unavailable) throw ImageStoreException(ImportError.INACCESSIBLE, uri)
+        return false
+    }
+
     val errors = mutableMapOf<String, ImportError>()
     val hashes = mutableMapOf<String, String>()
     val broken = mutableSetOf<String>()
@@ -218,12 +371,21 @@ class FakeEngine : OcrEngine {
     val failures = mutableMapOf<String, Throwable>()
     val calls = mutableListOf<String>()
     var during: suspend (String) -> Unit = {}
+    var releases = 0
 
-    override suspend fun recognize(uri: String): String {
+    override fun release() { releases++ }
+
+    /** Runs after the whole image has been read, before the result is returned. */
+    var afterRead: suspend (String) -> Unit = {}
+
+    override suspend fun recognize(uri: String, onRead: (String) -> Unit): String {
         calls += uri
         during(uri)
         failures[uri]?.let { throw it }
-        return texts[uri].orEmpty()
+        val text = texts[uri].orEmpty()
+        onRead(text)
+        afterRead(uri)
+        return text
     }
 }
 

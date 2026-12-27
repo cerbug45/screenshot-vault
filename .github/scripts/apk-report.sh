@@ -14,6 +14,8 @@ for apk in app/build/outputs/apk/{debug,release}/*.apk; do
   fi
   "$tools/zipalign" -c -P 16 4 "$apk" && echo "zip alignment for 16 KB pages: OK"
 done
+echo "===== who asks for INTERNET (the app manifest removes it) ====="
+grep -h -A8 '^uses-permission#android.permission.INTERNET' app/build/outputs/logs/manifest-merger-*-report.txt || echo "no entry found"
 rm -rf /tmp/libs && unzip -q app/build/outputs/apk/release/*.apk 'lib/arm64-v8a/*' 'lib/x86_64/*' -d /tmp/libs
 for so in /tmp/libs/lib/*/*.so; do
   echo "${so#/tmp/libs/} LOAD alignment: $(readelf -lW "$so" | awk '/LOAD/ {print $NF}' | sort -u | tr '\n' ' ')"

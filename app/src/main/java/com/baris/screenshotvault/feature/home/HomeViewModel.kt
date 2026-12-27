@@ -2,17 +2,46 @@ package com.baris.screenshotvault.feature.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.baris.screenshotvault.data.importing.ImportManager
+import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.LibraryStats
+import com.baris.screenshotvault.domain.model.Screenshot
 import com.baris.screenshotvault.domain.repository.LibraryRepository
+import com.baris.screenshotvault.domain.repository.ScreenshotRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
+private const val RECENT = 12
+private const val TOP_CATEGORIES = 4
+
+data class HomeState(
+    val stats: LibraryStats,
+    val recent: List<Screenshot>,
+    /** The fullest categories with how many images each has. */
+    val categories: List<Pair<CatalogCategory, Int>>,
+)
+
 @HiltViewModel
-class HomeViewModel @Inject constructor(repository: LibraryRepository) : ViewModel() {
+class HomeViewModel @Inject constructor(
+    library: LibraryRepository,
+    screenshots: ScreenshotRepository,
+    val imports: ImportManager,
+) : ViewModel() {
     /** Null until the database has answered, so the UI never shows a made-up zero. */
-    val stats: StateFlow<LibraryStats?> = repository.observeStats()
+    val state: StateFlow<HomeState?> = combine(
+        library.observeStats(),
+        screenshots.observeRecent(RECENT),
+        screenshots.observeCategoryCounts(),
+    ) { stats, recent, counts -> HomeState(stats, recent, fullest(counts)) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private fun fullest(counts: Map<CatalogCategory, Int>) = CatalogCategory.sorted
+        .map { it to (counts[it] ?: 0) }
+        .filter { it.second > 0 }
+        .sortedByDescending { it.second }
+        .take(TOP_CATEGORIES)
 }

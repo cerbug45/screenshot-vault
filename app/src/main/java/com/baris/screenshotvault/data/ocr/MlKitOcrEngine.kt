@@ -23,31 +23,42 @@ import kotlinx.coroutines.withContext
 
 /** On-device recognition with the models bundled in the APK. */
 class MlKitOcrEngine @Inject constructor(private val store: ImageStore) : OcrEngine {
+    /** Kept from one image to the next, so the models are not loaded again for each. */
+    private val recognizers = mutableMapOf<OcrScript, TextRecognizer>()
 
-    override suspend fun recognize(uri: String): String = withContext(Dispatchers.Default) {
-        val recognizers = OcrScript.entries.associateWith { create(it) }
+    override suspend fun recognize(uri: String, onRead: (String) -> Unit): String = withContext(Dispatchers.Default) {
         try {
+            OcrScript.entries.forEach { recognizers.getOrPut(it) { create(it) } }
             val lines = mutableListOf<OcrLine>()
+            fun text() = lines.joinToString("\n") { it.text }
             store.forEachTile(uri) { tile ->
                 // ML Kit rejects anything smaller, and nothing that small holds text.
-                if (tile.bitmap.width < MIN_SIDE || tile.bitmap.height < MIN_SIDE) return@forEachTile
-                val results = recognizers.mapValues { (script, recognizer) ->
-                    ensureActive()
-                    read(recognizer, script, tile.bitmap)
+                if (tile.bitmap.width >= MIN_SIDE && tile.bitmap.height >= MIN_SIDE) {
+                    val results = recognizers.mapValues { (script, recognizer) ->
+                        ensureActive()
+                        read(recognizer, script, tile.bitmap)
+                    }
+                    // Neighbouring tiles overlap; each line is taken from the tile whose own area holds its middle.
+                    lines += LineMerger.merge(results)
+                        .filter { (it.top + it.bottom) / 2 in tile.keepFrom until tile.keepUntil }
                 }
-                // Neighbouring tiles overlap; each line is taken from the tile whose own area holds its middle.
-                lines += LineMerger.merge(results).filter { (it.top + it.bottom) / 2 in tile.keepFrom until tile.keepUntil }
+                if (tile.isLast) onRead(text())
             }
-            lines.joinToString("\n") { it.text }
+            text()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
             // The failure is recorded per screenshot; the cause is only visible here. No recognised text is logged.
             Log.w("VaultOcr", "Recognition failed", e)
+            // The next image starts with fresh recognizers.
+            release()
             throw e
-        } finally {
-            recognizers.values.forEach { it.close() }
         }
+    }
+
+    override fun release() {
+        recognizers.values.forEach { it.close() }
+        recognizers.clear()
     }
 
     private fun create(script: OcrScript): TextRecognizer = TextRecognition.getClient(

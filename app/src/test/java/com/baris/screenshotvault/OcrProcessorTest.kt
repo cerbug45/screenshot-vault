@@ -94,6 +94,17 @@ class OcrProcessorTest {
     }
 
     @Test
+    fun aPauseLeavesTheRestInTheQueue() = runTest {
+        repeat(3) { repository.importImage("content://a/$it") }
+        assertTrue(processor.run(10) { engine.calls.size == 2 })
+        assertEquals(2, engine.calls.size)
+        assertEquals(1, dao.rows.value.count { it.ocrStatus == "PENDING" && it.ocrAttempts == 0 })
+
+        assertFalse(processor.run(10))
+        assertEquals(3, engine.calls.size)
+    }
+
+    @Test
     fun stoppedWorkGoesBackToTheQueue() = runTest {
         repository.importImage(URI)
         val started = CompletableDeferred<Unit>()
@@ -139,6 +150,22 @@ class OcrProcessorTest {
         assertEquals(0, scheduler.scheduled)
         repository.importImage(URI)
         repository.resumeOcr()
+        assertEquals(2, scheduler.scheduled)
+    }
+
+    @Test
+    fun resumeAlsoStartsWhenOnlyPicturesWait() = runTest {
+        // As after a restored backup: the text is there, but nothing has been looked at.
+        dao.untriedVisual = 1
+        repository.resumeOcr()
+        assertEquals(1, scheduler.scheduled)
+    }
+
+    @Test
+    fun tryingAgainCoversThePictureAsWell() = runTest {
+        repository.retryOcr(7)
+        repository.retryFailedOcr()
+        assertEquals(listOf(7L, null), dao.visualRetries)
         assertEquals(2, scheduler.scheduled)
     }
 

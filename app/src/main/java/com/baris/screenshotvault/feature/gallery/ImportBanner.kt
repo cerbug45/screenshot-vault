@@ -1,16 +1,18 @@
 package com.baris.screenshotvault.feature.gallery
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -19,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -27,6 +30,7 @@ import com.baris.screenshotvault.data.importing.ImportState
 import com.baris.screenshotvault.domain.model.ImportError
 import com.baris.screenshotvault.domain.model.ImportResult
 
+/** How the import is going, wherever it was started. Takes no room when there is nothing to say. */
 @Composable
 fun ImportBanner(
     state: ImportState,
@@ -34,50 +38,59 @@ fun ImportBanner(
     onResume: () -> Unit,
     onRetry: () -> Unit,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     if (state == ImportState.Idle) return
     var confirmCancel by remember { mutableStateOf(false) }
     var showErrors by remember { mutableStateOf(false) }
-    Card(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
-        Column(Modifier.padding(16.dp)) {
+    Surface(
+        modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 4.dp)) {
             when (state) {
                 is ImportState.Running -> {
-                    Text(stringResource(R.string.importing, state.done, state.total))
-                    if (state.preparing) Text(stringResource(R.string.import_preparing))
-                    else if (state.waiting) Text(stringResource(R.string.import_waiting))
+                    Headline(stringResource(R.string.importing, state.done, state.total))
+                    if (state.preparing) Detail(stringResource(R.string.import_preparing))
+                    else if (state.waiting) Detail(stringResource(R.string.import_waiting))
                     Progress(state.done, state.total)
-                    TextButton(onClick = { confirmCancel = true }) { Text(stringResource(R.string.import_cancel)) }
-                }
-                is ImportState.Paused -> {
-                    Text(stringResource(R.string.importing, state.done, state.total))
-                    Text(stringResource(R.string.import_paused_space), color = MaterialTheme.colorScheme.error)
-                    Progress(state.done, state.total)
-                    Row {
-                        TextButton(onClick = onResume) { Text(stringResource(R.string.import_resume)) }
+                    Actions {
                         TextButton(onClick = { confirmCancel = true }) { Text(stringResource(R.string.import_cancel)) }
                     }
                 }
+                is ImportState.Paused -> {
+                    Headline(stringResource(R.string.importing, state.done, state.total))
+                    Detail(stringResource(R.string.import_paused_space), MaterialTheme.colorScheme.error)
+                    Progress(state.done, state.total)
+                    Actions {
+                        TextButton(onClick = { confirmCancel = true }) { Text(stringResource(R.string.import_cancel)) }
+                        TextButton(onClick = onResume) { Text(stringResource(R.string.import_resume)) }
+                    }
+                }
                 is ImportState.Finished -> {
-                    Text(pluralStringResource(R.plurals.imported, state.imported, state.imported))
+                    Headline(pluralStringResource(R.plurals.imported, state.imported, state.imported))
                     if (state.duplicates > 0) {
-                        Text(pluralStringResource(R.plurals.duplicates, state.duplicates, state.duplicates))
+                        Detail(pluralStringResource(R.plurals.duplicates, state.duplicates, state.duplicates))
                     }
                     if (state.cancelled > 0) {
-                        Text(pluralStringResource(R.plurals.import_cancelled, state.cancelled, state.cancelled))
+                        Detail(pluralStringResource(R.plurals.import_cancelled, state.cancelled, state.cancelled))
                     }
                     if (state.failed > 0) {
-                        Text(
+                        Detail(
                             pluralStringResource(R.plurals.failed, state.failed, state.failed),
-                            color = MaterialTheme.colorScheme.error,
+                            MaterialTheme.colorScheme.error,
                         )
-                        Row {
+                    }
+                    Actions {
+                        if (state.failed > 0) {
                             TextButton(onClick = { showErrors = true }) { Text(stringResource(R.string.import_show_errors)) }
                             if (state.retryable > 0) {
                                 TextButton(onClick = onRetry) { Text(stringResource(R.string.import_retry)) }
                             }
                         }
+                        TextButton(onClick = onDismiss) { Text(stringResource(R.string.dismiss)) }
                     }
-                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.dismiss)) }
                 }
                 ImportState.Idle -> Unit
             }
@@ -111,10 +124,24 @@ fun ImportBanner(
 }
 
 @Composable
+private fun Headline(text: String) = Text(text, style = MaterialTheme.typography.titleSmall)
+
+@Composable
+private fun Detail(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) =
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = color)
+
+/** Side by side while they fit, and on more lines in longer languages or larger type. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Actions(content: @Composable () -> Unit) {
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { content() }
+}
+
+@Composable
 private fun Progress(done: Int, total: Int) {
     LinearProgressIndicator(
         progress = { done.toFloat() / total },
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
     )
 }
 

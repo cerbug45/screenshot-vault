@@ -10,12 +10,12 @@ import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
 import android.provider.OpenableColumns
-import android.system.ErrnoException
-import android.system.OsConstants
 import android.webkit.MimeTypeMap
 import androidx.exifinterface.media.ExifInterface
+import kotlin.coroutines.cancellation.CancellationException
 import com.baris.screenshotvault.core.database.STORAGE_COPY
 import com.baris.screenshotvault.core.database.STORAGE_REFERENCE
+import com.baris.screenshotvault.data.backup.isDiskFull
 import com.baris.screenshotvault.domain.model.ImportError
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -123,6 +123,27 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
         }
     }
 
+    override suspend fun hasCameraExif(uri: String): Boolean = withContext(Dispatchers.IO) {
+        val source = Uri.parse(uri)
+        try {
+            val exif = open(source).use { ExifInterface(it) }
+            fun has(tag: String) = !exif.getAttribute(tag).isNullOrBlank()
+            (has(ExifInterface.TAG_MAKE) || has(ExifInterface.TAG_MODEL)) &&
+                (has(ExifInterface.TAG_F_NUMBER) || has(ExifInterface.TAG_EXPOSURE_TIME) ||
+                    has(ExifInterface.TAG_FOCAL_LENGTH))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: SecurityException) {
+            // The grant is gone. Only picking the file again brings it back, and that queues a new analysis.
+            false
+        } catch (e: FileNotFoundException) {
+            // A missing copy of our own stays missing. Another provider's file may only be away for a while.
+            if (ownedFile(source)?.exists() == false) false else throw ImageStoreException(ImportError.INACCESSIBLE, cause = e)
+        } catch (e: Exception) {
+            throw ImageStoreException(ImportError.INACCESSIBLE, cause = e)
+        }
+    }
+
     override suspend fun forEachTile(uri: String, action: suspend (ImageTile) -> Unit) = withContext(Dispatchers.IO) {
         val source = Uri.parse(uri)
         try {
@@ -198,7 +219,7 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
                     try {
                         val keepFrom = if (top == 0) 0 else TILE_OVERLAP / 2
                         val keepUntil = if (last) Int.MAX_VALUE else bitmap.height - TILE_OVERLAP / 2
-                        action(ImageTile(bitmap, keepFrom, keepUntil))
+                        action(ImageTile(bitmap, keepFrom, keepUntil, last))
                     } finally {
                         bitmap.recycle()
                     }
@@ -273,7 +294,7 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
             if (digest.digest().joinToString("") { "%02x".format(it) } != info.contentHash) throw IOException("incomplete copy")
             if (!temporary.renameTo(target)) throw IOException("rename failed")
         } catch (e: IOException) {
-            val full = (e.cause as? ErrnoException)?.errno == OsConstants.ENOSPC || directory.usableSpace < info.fileSize
+            val full = e.isDiskFull()
             throw ImageStoreException(if (full) ImportError.NO_SPACE else ImportError.INACCESSIBLE, info.displayName, e)
         } catch (e: SecurityException) {
             throw ImageStoreException(ImportError.INACCESSIBLE, info.displayName, e)
@@ -303,7 +324,7 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
         } catch (e: SecurityException) {
             throw ImageStoreException(ImportError.INACCESSIBLE, name, e)
         } catch (e: IOException) {
-            val full = (e.cause as? ErrnoException)?.errno == OsConstants.ENOSPC || context.filesDir.usableSpace < size
+            val full = e.isDiskFull()
             throw ImageStoreException(if (full) ImportError.NO_SPACE else ImportError.INACCESSIBLE, name, e)
         } catch (e: IllegalArgumentException) {
             throw ImageStoreException(ImportError.INACCESSIBLE, name, e)
