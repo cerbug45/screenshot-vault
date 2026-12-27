@@ -1,6 +1,6 @@
 # Screenshot Vault
 
-Durum: Faz 1–3C tamamlandı. Faz 4'ün bir bölümü (kategori düzeltmesi, ayarlar, tanıtım) tamamlandı; kalanı aşağıda. Faz 8 (görsel analiz ve akıllı arama) kodlandı, doğruluğu gerçek görsellerle ölçülmedi. Sürüm 0.3.0, henüz yayınlanmadı.
+Durum: Faz 1–3C tamamlandı. Faz 4'ün bir bölümü (kategori düzeltmesi, ayarlar, tanıtım) tamamlandı; kalanı aşağıda. Faz 8 (görsel analiz ve akıllı arama) ve Faz 9 (belge okuma, kasa, harcama, seyahat, hatırlatıcı, şifreli yedek, performans) kodlandı; doğruluk, süre ve pil gerçek cihazda ölçülmedi ([docs/PHASE9_REPORT.md](docs/PHASE9_REPORT.md)). Sürüm 0.3.0, henüz yayınlanmadı.
 
 ## Mevcut özellikler
 
@@ -11,19 +11,27 @@ Durum: Faz 1–3C tamamlandı. Faz 4'ün bir bölümü (kategori düzeltmesi, ay
 - Cihazda görsel analiz (yemek, kedi, manzara gibi); ayarlardan kapatılabilir. Ekrandaki kategori ve etiket adlarıyla da arama yapılabilir.
 - On dört kategori ve alt kategorileri, etiketler, elle kategori değiştirme, kategori ekranları.
 - Dört sekme: Ana sayfa (arama, son eklenenler, en dolu kategoriler), Galeri, Ara ve Koleksiyonlar (favoriler, klasörler, kategoriler).
-- Ayarlar: tema (sistem/açık/koyu), gizlilik bilgisi, sürüm, tanıtımı yeniden gösterme.
-- İlk açılışta kaydırılarak geçilen ve atlanabilen üç sayfalık tanıtım.
-- ZIP ile yedekleme ve geri yükleme (aşağıda ayrıntılı).
+- Ayarlar: tema (sistem/açık/koyu), uygulama kilidi, analiz (duraklatma, hız, alfabeler, arka plan), yedekleme, gizlilik bilgisi, tanıtımı yeniden gösterme.
+- İlk açılışta kaydırılarak geçilen ve atlanabilen dört sayfalık tanıtım.
+- Belgelerin okunması (fiş, fatura, bilet, garanti…): işyeri, tarih, tutar, vergi, numara. Hepsi elle düzeltilebilir; düzeltilen değere analiz dokunmaz.
+- Doğal dille arama ("geçen ay market fişi"), yazım hatası düzeltme, filtreler, sesli arama (cihazın kendi ses tanıma uygulamasıyla) ve kaynak gösteren arşiv asistanı.
+- Etiket yönetimi, toplu seçim, akıllı albümler, ilişkili görseller.
+- Kopya ve benzer görseller, depolama önerileri. Hiçbir şey onaysız silinmez.
+- Hassas bilgi tespiti ve PIN, parola veya biyometriyle açılan şifreli özel kasa.
+- Harcamalar, ürün ve garanti takibi, elle fiyat geçmişi, geziler, hatırlatıcılar ve takvime ekleme.
+- İstatistikler: analiz durumu, aylara ve yıllara göre görseller, kategori ve etiket dağılımı, depolama, harcama ve gezi özeti.
+- İsteğe bağlı parola ile şifreli yedekleme ve geri yükleme (aşağıda ayrıntılı).
 - İsteğe bağlı uygulama kilidi (biyometri veya cihazın ekran kilidi; varsayılan kapalı). Açıkken ekran görüntüsü ve son uygulamalar önizlemesi engellenir. Bu bir arayüz kilididir, veriyi şifrelemez (**derlenmedi, test edilmedi**).
 - Yedi dilde arayüz (EN, TR, ES, PT, DE, FR, ID; sistem dilini izler). ES, PT, DE, FR ve ID çevirileri ana dili konuşan biri tarafından kontrol edilmedi.
 
 ## Yedekleme davranışı
 
-- Yedek; görüntüleri, favorileri, elle seçilen kategorileri ve okunan yazıyı içeren şifresiz bir ZIP'tir.
-- Önce uygulama önbelleğinde oluşturulup doğrulanır, sonra seçilen dosyaya kopyalanır. Hata olursa yarım dosya silinmeye çalışılır. Kopyalama sırasında uygulama kapanırsa yarım dosya kalabilir; içe aktarma onu reddeder.
-- İçe aktarmadan önce tüm ZIP doğrulanır; bozuk yedek hiçbir kaydı değiştirmez.
-- Zaten var olan görüntü ikinci kez eklenmez. Favori durumu ve elle seçilmiş kategori korunur; yalnız eksikler (elle kategori, okunan yazı, erişilemeyen dosya) tamamlanır.
-- Okunamayan görüntüler yedeğe alınmaz ve sayısı bildirilir.
+- Yedek tek dosyadır: görüntüler, okunan yazı, analiz sonuçları, kategoriler, favoriler, etiketler, elle düzeltilen belgeler, akıllı albümler, ilişkiler, ürünler, geziler ve hatırlatıcılar.
+- Parola verilirse dosya yazılırken AES-256-GCM ile şifrelenir. Özel kasa yalnızca şifreli yedeğe ve yalnızca kasanın PIN'i veya parolası girilirse eklenir. Parola hiçbir yerde saklanmaz; unutulursa yedek açılamaz.
+- Yedek yeniden okunup doğrulanmadan seçilen dosyaya yazılmaz. İçe aktarmadan önce tüm dosya doğrulanır.
+- Geri yükleme tek veritabanı işleminde yapılır: yanlış parola, bozuk dosya veya son anda çıkan bir hata hiçbir kaydı değiştirmez. Yarıda kesilirse sonraki açılışta bildirilir ve yeniden başlatılabilir; hiçbir şey iki kez eklenmez.
+- Cihazdaki kayıtlar her zaman önceliklidir; yalnız eksikler tamamlanır.
+- Eski yedekler (sürüm 2 ve 3) okunmaya devam eder. Biçim ve sınırlar: [docs/BACKUP.md](docs/BACKUP.md).
 
 ## Mimari
 
@@ -31,10 +39,10 @@ Tek modül (`app`), Kotlin ve Jetpack Compose, ViewModel + repository, Hilt ile 
 
 | Paket | İçerik |
 | --- | --- |
-| `core/` | veritabanı, gezinme, tema, ayarlar, metin normalleştirme, sınıflandırıcı |
-| `data/` | görüntü saklama, içe aktarma, OCR kuyruğu, görsel analiz, kategorileme, repository uygulamaları |
+| `core/` | veritabanı, gezinme, tema, ayarlar, metin normalleştirme, sınıflandırıcı, belge kuralları (`insight`), şifreleme (`vault`), görsel karşılaştırma (`vision`) |
+| `data/` | görüntü saklama, içe aktarma, OCR kuyruğu, görsel analiz, analiz ayarları ve işçileri (`analysis`), kategorileme, kasa, yedek, hatırlatıcı, repository uygulamaları |
 | `domain/` | modeller ve repository arayüzleri |
-| `feature/` | home, gallery, detail, search, collections, favorites, category, albums, settings, lock, onboarding |
+| `feature/` | her ekran için bir paket: home, gallery, detail, search, assistant, collections, finance, product, trip, reminder, statistics, storage, vault, settings… |
 | `di/` | Hilt modülleri |
 
 Kullanılan başlıca teknolojiler: Room 3 (FTS5), ML Kit metin tanıma ve görsel etiketleme (APK içinde), WorkManager, Coil, Navigation Compose, Material 3.
@@ -61,7 +69,9 @@ Kullanılan başlıca teknolojiler: Room 3 (FTS5), ML Kit metin tanıma ve görs
 
 - OCR ve arama tamamen cihazda çalışır. ML Kit modelleri APK içindedir; indirme yapılmaz. Uygulamanın INTERNET izni yoktur.
 - Latin, Çince, Japonca, Korece ve Devanagari okunur. **Arapça ve Kiril (Rusça vb.) okunmaz.** Ayrıntı ve APK boyutu: [docs/LANGUAGES.md](docs/LANGUAGES.md).
-- İçe aktarılan görüntü `PENDING` olur; tek bir WorkManager zinciri görüntüleri sırayla işler (`PROCESSING`, `COMPLETED`, `FAILED`). Pil düşükken bekler.
+- İçe aktarılan görüntü `PENDING` olur; tek bir WorkManager zinciri görüntüleri işler (`PROCESSING`, `COMPLETED`, `FAILED`). Çekirdek, boş bellek, ısı ve pil tasarrufu uygunsa birkaç görüntü birlikte işlenir (`DeviceState`). Pil düşükken veya cihaz çok sıcakken bekler.
+- Analiz ayarlardan duraklatılabilir. "Arka planda sürdür" açılırsa ilerleme bildirimiyle ön plan hizmeti olarak bitene kadar çalışır; varsayılan kapalıdır.
+- Okunacak alfabeler seçilebilir. Varsayılan hepsidir; her alfabe ayrı bir model demektir, bu yüzden yalnız Latin seçmek okumayı belirgin biçimde kısaltır.
 - Faz 3A'da eklenen görüntüler yeniden eklenmeden kuyruğa girer.
 - Arama SQLite FTS5 kullanır. Özgün metin değiştirilmez; indekse normalleştirilmiş bir kopya yazılır (Türkçe I/İ/ı/i aynı sayılır, Çince ve Japonca karakter karakter aranır).
 
@@ -77,7 +87,7 @@ Kullanılan başlıca teknolojiler: Room 3 (FTS5), ML Kit metin tanıma ve görs
 
 - ML Kit image labeling modeli APK içindedir; görüntü cihazdan çıkmaz. Model emin değilse etiket ve kategori verilmez, yazının verdiği kategori normalde önce gelir.
 - Bir ekran görüntüsü, ekranında görünen şeye göre kategorilenmez. Ekran görüntüsü olduğu dosya adından, ad bir şey söylemiyorsa modelin kararından anlaşılır.
-- Kuyruk `visual_analysis` tablosundadır: yazıların okunması bitince 10'luk partilerle, tek tek işlenir; pil düşükken veya cihaz çok sıcakken bekler (OCR de öyle). Başarısız görüntü en çok üç kez denenir. O an açılamayan görüntü hakkını kaybetmez; uygulama yeniden başlayınca veya ayarlardaki "Yeniden dene" ile tekrar denenir.
+- Kuyruk `visual_analysis` tablosundadır: yazıların okunması bitince işlenir; pil düşükken veya cihaz çok sıcakken bekler (OCR de öyle). Başarısız görüntü en çok üç kez denenir. O an açılamayan görüntü hakkını kaybetmez; uygulama yeniden başlayınca veya ayarlardaki "Yeniden dene" ile tekrar denenir.
 - `VisualMapper.VERSION` artırılınca bütün görüntülere bir kez daha bakılır.
 - Arama sonuçlarının sırası: kullanıcının etiketi, elle seçilen kategori, analiz sonucu, yazıdaki eşleşme, zayıf işaretler. Kategori, alt kategori ve etiketler, uygulamanın yedi dilinde ekranda yazdığı adla da bulunur. Uygulama Türkçeyken yazıda çoğul ve yumuşamış biçimler de aranır ("faturalar" → "fatura", "kitap" → "kitabı").
 - Sınırlar: güven eşikleri gerçek görsellerle ayarlanmadı; bellek, süre ve pil gerçek cihazda ölçülmedi. Ş/s ve ı/i aynı sayıldığı için "kışı" araması "kişi" gibi anlaşılır.
@@ -130,12 +140,13 @@ Farklı anahtarla imzalanmış bir sürüm, kurulu olanın üzerine güncellenem
 
 ## Veritabanı ve migration
 
-- Room 3, sürüm 6. Şemalar `app/schemas/` altındadır. `4.json`, `5.json` ve `6.json` derleme yapılmadan üretildi; kimlik özetleri, Room derleyicisinin kullandığı yöntemle yeniden hesaplanıp doğrulandı.
+- Room 3, sürüm 7. Şemalar `app/schemas/` altındadır. `4.json`, `5.json` ve `6.json` derleme yapılmadan üretildi; kimlik özetleri, Room derleyicisinin kullandığı yöntemle yeniden hesaplanıp doğrulandı.
 - 1 → 2: `screenshot` tablosuna `storageType TEXT NOT NULL DEFAULT 'REFERENCE'` sütunu ve `dateAdded` indeksi eklenir. Mevcut satırlar korunur.
 - 2 → 3: `ocrAttempts INTEGER NOT NULL DEFAULT 0` sütunu ve `screenshot_fts` (FTS5) sanal tablosu eklenir. Mevcut kayıtlar ve favoriler korunur.
 - 3 → 4: yalnız `import_batch` ve `import_item` tabloları eklenir. Mevcut tablolar ve FTS5 indeksi değişmez.
 - 4 → 5: `screenshot` tablosuna `subcategoryId`, `categoryConfidence`, `classifierVersion` (0) ve `contentFormat` (UNKNOWN) sütunları, ayrıca boş `tag` ve `screenshot_tag` tabloları eklenir. Mevcut değerler değişmez, yeniden sınıflandırma yapılmaz.
 - 5 → 6: yalnız boş `visual_analysis` tablosu eklenir. Mevcut tablolar değişmez.
+- 6 → 7: boş Faz 9 tabloları (belge, hassas bilgi, görsel izi, akıllı albüm, ilişki, ürün, fiyat, gezi, hatırlatıcı, geri çevrilen öneri, kasa) ve `visual_analysis` tablosuna boş `labels` sütunu eklenir. Mevcut değerler değişmez.
 - Yıkıcı migration kullanılmaz.
 
 ## Bilinen sınırlar
@@ -143,7 +154,9 @@ Farklı anahtarla imzalanmış bir sürüm, kurulu olanın üzerine güncellenem
 - Photo Picker gerçek dosya adı yerine sayısal bir ad verebilir. Böyle bir ekran görüntüsü ancak görsel analiz açıksa tanınır.
 - Android 8.0–8.1 HEIC çözemez; bu dosyalar "dosya bozuk" olarak reddedilir.
 - İçe aktarma kuyruğu kalıcıdır. Uygulama, erişim güvenceye alınmadan kapanırsa ilgili dosyaların yeniden seçilmesi gerekebilir.
-- Aktarım ön plan hizmeti kullanmaz; uygulama arka plandayken sistem geciktirebilir.
+- İçe aktarma ön plan hizmeti kullanmaz; uygulama arka plandayken sistem geciktirebilir.
+- Hatırlatıcılar kesin alarm izni istemez; Android birkaç dakika geciktirebilir.
+- Fiyatlar yalnız elle veya görselden eklenir; uygulamanın internet izni yoktur.
 - Sistem seçicisi otomatik testlerde sürülmez; iptal, çoklu seçim ve yeniden başlatma sonrası erişim gerçek cihazda elle denenir (Faz 3a'da geçti).
 - Sıralama içe aktarma tarihine göredir.
 
@@ -175,14 +188,18 @@ Farklı anahtarla imzalanmış bir sürüm, kurulu olanın üzerine güncellenem
   - [x] 8A–8G: kod
   - [ ] Gerçek görsellerle doğruluk ölçümü ve eşik ayarı
   - [ ] Gerçek cihazda bellek, süre, pil ve ısı ölçümü
+- [ ] Faz 9: akıllı arşiv (`docs/PHASE9_REPORT.md`)
+  - [x] 9.1–9.11: kod
+  - [ ] Gerçek cihaz denemesi (kasa, biyometri, hatırlatıcı, arka plan bildirimi, yedek)
+  - [ ] Gerçek cihazda 5.400 görselle süre ölçümü
 
 ## Bilinen sınırlamalar
 
 - Arapça ve Kiril yazılar okunmaz.
 - Yazıdan kategorileme yalnız Türkçe ve İngilizce anahtar sözcüklere dayanır.
-- Yedekleme için geçici olarak yedek boyutu kadar boş alan gerekir; ilerleme yüzdesi ve iptal yoktur.
+- Yedekleme için geçici olarak yedek boyutu kadar boş alan gerekir; iptal düğmesi yoktur.
 - Geri yüklenen görüntüler uygulama içine kopyalanır.
-- Uygulama kaldırılırsa kayıtlar silinir; önceden yedek dışa aktarılmalıdır. Yedek şifrelenmez.
+- Uygulama kaldırılırsa kayıtlar silinir; önceden yedek dışa aktarılmalıdır.
 
 ## Gelecek geliştirmeler (henüz yapılmadı)
 
