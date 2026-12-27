@@ -11,5 +11,9 @@ class OnboardingDoneRule(private val done: Boolean = true) : ExternalResource() 
         InstrumentationRegistry.getInstrumentation().targetContext
             .getSharedPreferences(AppPrefs.FILE, Context.MODE_PRIVATE)
             .edit().putBoolean(AppPrefs.ONBOARDING_DONE, done).commit()
+        // Premium as from a code, so that screen tests can open every tool.
+        InstrumentationRegistry.getInstrumentation().targetContext
+            .getSharedPreferences("premium", Context.MODE_PRIVATE)
+            .edit().putLong("until", System.currentTimeMillis() / 1000 + 86_400).commit()
     }
 }
