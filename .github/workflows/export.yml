@@ -1,0 +1,21 @@
+name: APK export
+on:
+  push:
+    branches: [tmp-apk-10]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-test-apk
+          run-id: 52131157035
+          github-token: ${{ github.token }}
+          path: apk
+      - run: |
+          cd apk && git init -q && git add . && git -c user.name=ci -c user.email=ci@localhost commit -qm apk
+          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/tmp-apk-10-out
