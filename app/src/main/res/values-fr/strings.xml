@@ -104,7 +104,7 @@
     <string name="theme_light">Clair</string>
     <string name="theme_dark">Sombre</string>
     <string name="settings_privacy">Confidentialité</string>
-    <string name="settings_privacy_text">Vos images et le texte qui en est lu restent sur cet appareil. Internet ne sert qu’à la connexion et à l’activation premium.</string>
+    <string name="settings_privacy_text">Vos images et le texte qui en est lu restent sur cet appareil. Internet sert à la publicité, aux achats et à l’activation premium.</string>
     <string name="settings_intro">Revoir la présentation</string>
     <string name="settings_version">Version %1$s</string>
     <string name="intro_import_title">Ajoutez vos captures</string>
@@ -748,4 +748,13 @@
     <string name="premium_network">Connexion impossible. Vérifiez votre connexion internet.</string>
     <string name="premium_sign_in_failed">La connexion Google a échoué.</string>
     <string name="premium_unavailable">L’activation n’est pas disponible dans cette version.</string>
+    <string name="premium_pitch">Premium supprime la publicité et débloque Dépenses, Produits, Voyages et Statistiques.</string>
+    <string name="plan_monthly">Mensuel · %1$s</string>
+    <string name="plan_yearly">Annuel · %1$s</string>
+    <string name="plan_save">Économisez %1$d%% avec l’annuel</string>
+    <string name="plan_unavailable">Les abonnements sont indisponibles pour le moment.</string>
+    <string name="plan_restore">Restaurer les achats</string>
+    <string name="plan_terms">Renouvellement automatique. Résiliable à tout moment dans Google Play.</string>
+    <string name="premium_subscribed">Votre abonnement est actif.</string>
+    <string name="privacy_ads_choices">Confidentialité publicitaire</string>
 </resources>

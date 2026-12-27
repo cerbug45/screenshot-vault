@@ -28,7 +28,14 @@ credentials = "1.5.0"
 googleid = "1.1.1"
 googleServices = "4.4.3"
 
+billing = "8.0.0"
+ads = "24.5.0"
+ump = "3.2.0"
+
 [libraries]
+billing = { module = "com.android.billingclient:billing", version.ref = "billing" }
+ads = { module = "com.google.android.gms:play-services-ads", version.ref = "ads" }
+ump = { module = "com.google.android.ump:user-messaging-platform", version.ref = "ump" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
 firebase-auth = { module = "com.google.firebase:firebase-auth" }
 credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }

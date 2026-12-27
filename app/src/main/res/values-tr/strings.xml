@@ -99,7 +99,7 @@
     <string name="theme_light">Açık</string>
     <string name="theme_dark">Koyu</string>
     <string name="settings_privacy">Gizlilik</string>
-    <string name="settings_privacy_text">Görselleriniz ve onlardan okunan metin bu cihazda kalır. İnternet yalnızca premium girişi ve etkinleştirme için kullanılır.</string>
+    <string name="settings_privacy_text">Görselleriniz ve onlardan okunan metin bu cihazda kalır. İnternet reklamlar, satın alma ve premium etkinleştirme için kullanılır.</string>
     <string name="settings_intro">Tanıtımı yeniden göster</string>
     <string name="settings_version">Sürüm %1$s</string>
     <string name="intro_import_title">Ekran görüntülerinizi ekleyin</string>
@@ -740,4 +740,13 @@
     <string name="premium_network">Bağlanılamadı. İnternet bağlantınızı kontrol edin.</string>
     <string name="premium_sign_in_failed">Google ile giriş yapılamadı.</string>
     <string name="premium_unavailable">Bu sürümde etkinleştirme kullanılamıyor.</string>
+    <string name="premium_pitch">Premium reklamları kaldırır; Harcamalar, Ürünler, Seyahatler ve İstatistikleri açar.</string>
+    <string name="plan_monthly">Aylık · %1$s</string>
+    <string name="plan_yearly">Yıllık · %1$s</string>
+    <string name="plan_save">Yıllık planda %%%1$d tasarruf</string>
+    <string name="plan_unavailable">Abonelikler şu anda kullanılamıyor.</string>
+    <string name="plan_restore">Satın alımları geri yükle</string>
+    <string name="plan_terms">Otomatik yenilenir. Google Play’den istediğiniz zaman iptal edebilirsiniz.</string>
+    <string name="premium_subscribed">Aboneliğiniz etkin.</string>
+    <string name="privacy_ads_choices">Reklam gizlilik tercihleri</string>
 </resources>

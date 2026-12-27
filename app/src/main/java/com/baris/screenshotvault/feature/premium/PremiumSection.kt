@@ -71,6 +71,7 @@ fun PremiumSection() {
                         until = result.until
                         store.edit().putLong("until", until).apply()
                         code = ""
+                        Premium.reload(context)
                         success
                     }
                     is RedeemResult.Locked -> String.format(locked, (result.seconds + 59) / 60)
@@ -87,6 +88,7 @@ fun PremiumSection() {
         }
     }
 
+    Plans()
     Group {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (until * 1000 > System.currentTimeMillis()) {

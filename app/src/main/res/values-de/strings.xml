@@ -100,7 +100,7 @@
     <string name="theme_light">Hell</string>
     <string name="theme_dark">Dunkel</string>
     <string name="settings_privacy">Datenschutz</string>
-    <string name="settings_privacy_text">Deine Bilder und der daraus gelesene Text bleiben auf diesem Gerät. Das Internet wird nur für die Premium-Anmeldung und Aktivierung genutzt.</string>
+    <string name="settings_privacy_text">Deine Bilder und der daraus gelesene Text bleiben auf diesem Gerät. Das Internet wird für Werbung, Käufe und Premium-Aktivierung genutzt.</string>
     <string name="settings_intro">Einführung erneut anzeigen</string>
     <string name="settings_version">Version %1$s</string>
     <string name="intro_import_title">Füge deine Screenshots hinzu</string>
@@ -741,4 +741,13 @@
     <string name="premium_network">Keine Verbindung. Prüfe deine Internetverbindung.</string>
     <string name="premium_sign_in_failed">Google-Anmeldung fehlgeschlagen.</string>
     <string name="premium_unavailable">Die Aktivierung ist in dieser Version nicht verfügbar.</string>
+    <string name="premium_pitch">Premium entfernt Werbung und schaltet Ausgaben, Produkte, Reisen und Statistiken frei.</string>
+    <string name="plan_monthly">Monatlich · %1$s</string>
+    <string name="plan_yearly">Jährlich · %1$s</string>
+    <string name="plan_save">Jährlich %1$d%% sparen</string>
+    <string name="plan_unavailable">Abos sind gerade nicht verfügbar.</string>
+    <string name="plan_restore">Käufe wiederherstellen</string>
+    <string name="plan_terms">Verlängert sich automatisch. Jederzeit in Google Play kündbar.</string>
+    <string name="premium_subscribed">Dein Abo ist aktiv.</string>
+    <string name="privacy_ads_choices">Werbe-Datenschutzeinstellungen</string>
 </resources>

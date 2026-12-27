@@ -104,7 +104,7 @@
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Oscuro</string>
     <string name="settings_privacy">Privacidad</string>
-    <string name="settings_privacy_text">Tus imágenes y el texto leído en ellas se quedan en este dispositivo. Internet solo se usa para el inicio de sesión y la activación premium.</string>
+    <string name="settings_privacy_text">Tus imágenes y el texto leído en ellas se quedan en este dispositivo. Internet se usa para anuncios, compras y la activación premium.</string>
     <string name="settings_intro">Volver a mostrar la introducción</string>
     <string name="settings_version">Versión %1$s</string>
     <string name="intro_import_title">Añade tus capturas</string>
@@ -748,4 +748,13 @@
     <string name="premium_network">No se pudo conectar. Comprueba tu conexión a internet.</string>
     <string name="premium_sign_in_failed">No se pudo iniciar sesión con Google.</string>
     <string name="premium_unavailable">La activación no está disponible en esta versión.</string>
+    <string name="premium_pitch">Premium quita los anuncios y desbloquea Gastos, Productos, Viajes y Estadísticas.</string>
+    <string name="plan_monthly">Mensual · %1$s</string>
+    <string name="plan_yearly">Anual · %1$s</string>
+    <string name="plan_save">Ahorra un %1$d%% con el anual</string>
+    <string name="plan_unavailable">Las suscripciones no están disponibles ahora.</string>
+    <string name="plan_restore">Restaurar compras</string>
+    <string name="plan_terms">Se renueva automáticamente. Cancela cuando quieras en Google Play.</string>
+    <string name="premium_subscribed">Tu suscripción está activa.</string>
+    <string name="privacy_ads_choices">Opciones de privacidad de anuncios</string>
 </resources>

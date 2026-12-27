@@ -96,7 +96,7 @@
     <string name="theme_light">Terang</string>
     <string name="theme_dark">Gelap</string>
     <string name="settings_privacy">Privasi</string>
-    <string name="settings_privacy_text">Gambar Anda dan teks yang dibaca darinya tetap di perangkat ini. Internet hanya dipakai untuk masuk dan aktivasi premium.</string>
+    <string name="settings_privacy_text">Gambar Anda dan teks yang dibaca darinya tetap di perangkat ini. Internet dipakai untuk iklan, pembelian, dan aktivasi premium.</string>
     <string name="settings_intro">Tampilkan pengantar lagi</string>
     <string name="settings_version">Versi %1$s</string>
     <string name="intro_import_title">Tambahkan tangkapan layar</string>
@@ -719,4 +719,13 @@
     <string name="premium_network">Tidak dapat terhubung. Periksa koneksi internet Anda.</string>
     <string name="premium_sign_in_failed">Gagal masuk dengan Google.</string>
     <string name="premium_unavailable">Aktivasi tidak tersedia di versi ini.</string>
+    <string name="premium_pitch">Premium menghapus iklan dan membuka Pengeluaran, Produk, Perjalanan, dan Statistik.</string>
+    <string name="plan_monthly">Bulanan · %1$s</string>
+    <string name="plan_yearly">Tahunan · %1$s</string>
+    <string name="plan_save">Hemat %1$d%% dengan paket tahunan</string>
+    <string name="plan_unavailable">Langganan belum tersedia saat ini.</string>
+    <string name="plan_restore">Pulihkan pembelian</string>
+    <string name="plan_terms">Diperpanjang otomatis. Batalkan kapan saja di Google Play.</string>
+    <string name="premium_subscribed">Langganan Anda aktif.</string>
+    <string name="privacy_ads_choices">Pilihan privasi iklan</string>
 </resources>

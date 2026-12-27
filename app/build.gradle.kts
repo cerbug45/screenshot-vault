@@ -17,6 +17,9 @@ android {
         targetSdk = 36
         versionCode = 3
         versionName = "0.3.0"
+        // Google's test ids unless real ones are given in gradle.properties.
+        manifestPlaceholders["admobAppId"] = providers.gradleProperty("admobAppId").getOrElse("ca-app-pub-3940256099942544~3347511713")
+        buildConfigField("String", "ADMOB_BANNER_ID", "\"${providers.gradleProperty("admobBannerId").getOrElse("ca-app-pub-3940256099942544/9214589741")}\"")
         // Address of the premium Worker, without a trailing slash.
         buildConfigField("String", "PREMIUM_API_URL", "\"${providers.gradleProperty("premiumApiUrl").getOrElse("")}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -78,6 +81,9 @@ dependencies {
     implementation(libs.credentials)
     implementation(libs.credentials.play)
     implementation(libs.googleid)
+    implementation(libs.billing)
+    implementation(libs.ads)
+    implementation(libs.ump)
     ksp(libs.hilt.compiler)
     ksp(libs.room.compiler)
 

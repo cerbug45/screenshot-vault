@@ -32,6 +32,7 @@ import com.baris.screenshotvault.core.designsystem.ScreenHeader
 import com.baris.screenshotvault.core.designsystem.SectionTitle
 import com.baris.screenshotvault.core.settings.AppPrefs
 import com.baris.screenshotvault.feature.premium.PremiumSection
+import com.baris.screenshotvault.feature.premium.AdPrivacyRow
 import com.baris.screenshotvault.core.settings.ThemeMode
 
 @Composable
@@ -57,6 +58,7 @@ fun SettingsScreen(prefs: AppPrefs, onBack: () -> Unit) {
             SettingsTitle(stringResource(R.string.settings_privacy))
             Group {
                 GroupRow(stringResource(R.string.settings_privacy_text), icon = R.drawable.ic_shield)
+                AdPrivacyRow()
                 GroupRow(
                     stringResource(R.string.settings_intro),
                     Modifier.clickable { prefs.onboardingDone = false },
