@@ -1,5 +1,6 @@
 package com.baris.screenshotvault
 
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -56,7 +57,8 @@ class CategoryFlowTest {
             compose.onAllNodes(hasText(compose.activity.getString(R.string.category_receipts)))
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        click(R.string.category_receipts)
+        // Below the tools it may be out of sight on a small screen.
+        compose.onNode(hasText(compose.activity.getString(R.string.category_receipts)) and hasClickAction()).performScrollTo().performClick()
         compose.waitUntil(15_000) { compose.onAllNodes(hasTestTag(TAG_CELL)).fetchSemanticsNodes().isNotEmpty() }
     }
 }

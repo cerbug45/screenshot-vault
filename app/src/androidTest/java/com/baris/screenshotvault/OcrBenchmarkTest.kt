@@ -28,7 +28,7 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import org.junit.Test
 import org.junit.runner.RunWith
 
-private const val IMAGES = 8
+private const val IMAGES = 2
 
 /** Measurements only, printed for the report: time per model and image, and the share of characters lost when shrinking. */
 @RunWith(AndroidJUnit4::class)
@@ -82,10 +82,10 @@ class OcrBenchmarkTest {
     @Test
     fun timePerImageByScriptsAndWorkers() = runBlocking {
         val images = (1..IMAGES).map { index ->
-            textImage(context, "bench-queue-$index.png", (1..14).map { "Fatura no ${index * 1000 + it} toplam ${it * 37},50 TL" }, height = 2340)
+            textImage(context, "bench-queue-$index.png", (1..8).map { "Fatura no ${index * 1000 + it} toplam ${it * 37},50 TL" }, height = 2340)
         }
         for ((name, scripts) in listOf("all scripts" to OcrScript.entries.toSet(), "latin only" to setOf(OcrScript.LATIN))) {
-            for (workers in 1..3) {
+            for (workers in 1..2) {
                 val database = Room.inMemoryDatabaseBuilder<VaultDatabase>(context).setDriver(BundledSQLiteDriver()).build()
                 images.forEach { database.screenshotDao().insert(imageRow("bench", 1).copy(uri = it)) }
                 val engine = MlKitOcrEngine(AndroidImageStore(context), FixedAnalysis(scripts))

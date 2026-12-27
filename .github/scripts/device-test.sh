@@ -35,6 +35,19 @@ echo "===== Instrumented test counts ====="
 grep -ho '<testsuite [^>]*' app/build/outputs/androidTest-results/connected/*/*.xml \
   | grep -o '\(tests\|failures\|errors\|skipped\)="[0-9]*"' | tr '\n' ' '
 echo
+# What failed and why, here in the log and not only in the downloadable report.
+python3 - app/build/outputs/androidTest-results/connected/*/*.xml <<'PY'
+import sys, xml.etree.ElementTree as xml
+cases = [case for path in sys.argv[1:] for case in xml.parse(path).getroot().iter("testcase")]
+for case in cases:
+    for problem in case:
+        text = problem.text or ""
+        if problem.tag in ("failure", "error") and "AssumptionViolatedException" not in text:
+            print("FAILED", case.get("classname"), case.get("name"))
+            print("\n".join(text.splitlines()[:14]))
+print("slowest:", ", ".join(f"{c.get('classname').split('.')[-1]}.{c.get('name')} {float(c.get('time')):.0f}s"
+    for c in sorted(cases, key=lambda c: -float(c.get("time")))[:8]))
+PY
 [ $status -eq 0 ] || exit $status
 
 echo "===== Restart check ====="
