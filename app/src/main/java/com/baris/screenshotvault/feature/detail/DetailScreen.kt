@@ -77,6 +77,7 @@ fun DetailRoute(onBack: () -> Unit, viewModel: DetailViewModel = hiltViewModel()
     val outdated by viewModel.subcategoryOutdated.collectAsStateWithLifecycle()
     val tags by viewModel.tags.collectAsStateWithLifecycle()
     val visual by viewModel.visual.collectAsStateWithLifecycle()
+    val document by viewModel.document.collectAsStateWithLifecycle()
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(deleted) { if (deleted) onBack() }
@@ -97,7 +98,13 @@ fun DetailRoute(onBack: () -> Unit, viewModel: DetailViewModel = hiltViewModel()
                 onSubcategory = viewModel::setSubcategory,
                 onRecalculate = viewModel::recalculateCategory,
                 outdated = outdated,
-                summary = { SummarySection(item, visual) },
+                summary = {
+                    SummarySection(item, visual)
+                    document?.let {
+                        SectionTitle(stringResource(R.string.doc_title), Modifier.padding(top = 8.dp))
+                        DocumentSection(it, viewModel::saveDocument)
+                    }
+                },
                 tags = { TagSection(tags, viewModel::addTag, viewModel::removeTag, viewModel::restoreTag) },
                 onOutdated = viewModel::reportOutdatedSubcategory,
                 onOutdatedDismiss = viewModel::dismissOutdatedSubcategory,

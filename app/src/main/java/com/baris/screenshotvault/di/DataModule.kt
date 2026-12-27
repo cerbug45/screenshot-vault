@@ -24,6 +24,8 @@ import com.baris.screenshotvault.core.database.VaultDatabase
 import com.baris.screenshotvault.core.text.SearchNames
 import com.baris.screenshotvault.data.image.AndroidImageStore
 import com.baris.screenshotvault.data.image.ImageStore
+import com.baris.screenshotvault.data.insight.SearchHistory
+import com.baris.screenshotvault.data.insight.StoredSearchHistory
 import com.baris.screenshotvault.data.importing.FolderAccess
 import com.baris.screenshotvault.data.importing.FolderScanner
 import com.baris.screenshotvault.data.importing.ImportProcessor
@@ -105,6 +107,9 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindVisualSwitch(impl: PrefsVisualSwitch): VisualSwitch
+
+    @Binds
+    abstract fun bindSearchHistory(impl: StoredSearchHistory): SearchHistory
 
     @Binds
     abstract fun bindSearchNames(impl: ResourceSearchNames): SearchNames

@@ -1,5 +1,15 @@
 package com.baris.screenshotvault.data.repository
 
+import com.baris.screenshotvault.core.database.SearchMeta
+import com.baris.screenshotvault.core.text.Spelling
+import com.baris.screenshotvault.domain.model.SearchFilters
+import com.baris.screenshotvault.domain.model.SearchHit
+import com.baris.screenshotvault.domain.model.SearchOutcome
+import com.baris.screenshotvault.domain.model.SearchSort
+import java.time.LocalDate
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.transformLatest
 import com.baris.screenshotvault.domain.model.MAX_TAG_NAME
 import com.baris.screenshotvault.domain.model.ImageTag
 import kotlinx.coroutines.Dispatchers
@@ -49,6 +59,11 @@ import kotlinx.coroutines.withContext
 
 /** While analysis runs, open search results are worked out again this often at most. */
 private const val SEARCH_REFRESH_MS = 500L
+
+/** Shorter words are too easily another word. */
+private const val MIN_CORRECTED = 4
+private const val PREFIX = 2
+private const val CORRECTION_TEXTS = 200
 
 data class QueuedImage(
     val itemId: Long,
@@ -119,31 +134,101 @@ class DefaultScreenshotRepository @Inject constructor(
 
     override fun observeById(id: Long): Flow<Screenshot?> = dao.observeById(id).map { it?.toModel() }
 
-    override fun search(query: String, limit: Int): Flow<List<Screenshot>> {
+    override fun search(query: String, limit: Int): Flow<List<Screenshot>> = ranked(query, SearchFilters(), today = null)
+        .map { found -> load(found.ids.take(limit)) }
+        .distinctUntilChanged()
+        .flowOn(searchContext)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun find(text: String, filters: SearchFilters, limit: Int): Flow<SearchOutcome> {
+        val today = LocalDate.now()
+        if (text.isBlank()) {
+            if (!filters.choose) return flowOf(SearchOutcome(emptyList(), 0))
+            return dao.observeSearchMeta().map { images ->
+                val chosen = filters.apply(images).sortedByDescending { it.dateAdded }.let { filters.sort(it) }
+                SearchOutcome(load(chosen.take(limit).map { it.id }).map { SearchHit(it, emptyList(), null) }, chosen.size)
+            }.distinctUntilChanged().flowOn(searchContext)
+        }
+        return ranked(text, filters, today).transformLatest { found ->
+            // Only what finds nothing is taken for a slip, so a rare word is never "corrected" away.
+            val corrected = if (found.ids.isEmpty()) correct(text) else null
+            if (corrected == null) emit(found to null) else emitAll(ranked(corrected, filters, today).map { it to corrected })
+        }.map { (found, corrected) ->
+            val hits = load(found.ids.take(limit)).map { item ->
+                val inText = item.id in found.textHits
+                SearchHit(
+                    item, SmartSearch.explain(found.readings, found.images.getValue(item.id), inText),
+                    SearchText.snippet(item.text, found.readings.last().query.let { if (inText) it.tokens else it.rest }),
+                )
+            }
+            SearchOutcome(hits, found.ids.size, corrected?.takeIf { hits.isNotEmpty() })
+        }.distinctUntilChanged().flowOn(searchContext)
+    }
+
+    private class Ranked(val ids: List<Long>, val readings: List<Reading>, val images: Map<Long, SearchMeta>, val textHits: Set<Long>)
+
+    private fun ranked(query: String, filters: SearchFilters, today: LocalDate?): Flow<Ranked> {
         val book = names.book()
-        val match = SearchText.matchQuery(query, book.turkish) ?: return flowOf(emptyList())
+        val match = SearchText.matchQuery(query, book.turkish) ?: return flowOf(Ranked(emptyList(), emptyList(), emptyMap(), emptySet()))
         // The app's own names are the second reading and what the image model can see the third, so each can only add to
         // what the ones before it find.
-        val readings = listOf(SmartSearch.parse(query), SmartSearch.parse(query, book), SmartSearch.parse(query, names.wideBook())).distinct()
+        val readings = listOf(
+            SmartSearch.parse(query, today = today), SmartSearch.parse(query, book, today), SmartSearch.parse(query, names.wideBook(), today),
+        ).distinct()
         val rests = readings.map { reading ->
             reading.rest.takeIf { reading.understood }?.let { SearchText.matchQuery(it.joinToString(" "), book.turkish) }
         }
         val textSearches = (listOf(match) + rests).map { if (it == null) flowOf(emptyList<Long>()) else dao.searchIds(it) }
-        return combine(combine(textSearches) { it.toList() }, dao.observeSearchMeta()) { hits, images ->
+        return combine(combine(textSearches) { it.toList() }, dao.observeSearchMeta()) { hits, all ->
             val understood = readings.mapIndexed { index, reading -> Reading(reading, hits[index + 1]) }
-            SmartSearch.rank(understood, images, hits[0]).take(limit)
+            val images = filters.apply(all)
+            val byId = images.associateBy { it.id }
+            val ranked = SmartSearch.rank(understood, images, hits[0].filter { it in byId })
+            Ranked(filters.sort(ranked.map { byId.getValue(it) }).map { it.id }, understood, byId, hits[0].toHashSet())
         }
             // The queries wait as well: they are only repeated once this has moved on.
-            .transform { ids ->
-                emit(ids)
+            .transform {
+                emit(it)
                 delay(SEARCH_REFRESH_MS)
             }
-            .map { ids ->
-                val rows = if (ids.isEmpty()) emptyMap() else dao.findByIds(ids).associateBy { it.id }
-                ids.mapNotNull { rows[it]?.toModel() }
-            }
-            .distinctUntilChanged()
-            .flowOn(searchContext)
+    }
+
+    private fun SearchFilters.apply(images: List<SearchMeta>) = if (!choose) images else images.filter {
+        (category == null || it.categoryId == category.id) && (format == null || it.contentFormat == format) &&
+            (!favoritesOnly || it.isFavorite) && (period == null || SmartSearch.dayOf(it) in period)
+    }
+
+    private fun SearchFilters.sort(images: List<SearchMeta>) = when (sort) {
+        SearchSort.RELEVANCE -> images
+        SearchSort.NEWEST -> images.sortedByDescending { SmartSearch.dayOf(it) }
+        SearchSort.OLDEST -> images.sortedBy { SmartSearch.dayOf(it) }
+        SearchSort.LARGEST -> images.sortedByDescending { it.fileSize }
+    }
+
+    private suspend fun load(ids: List<Long>): List<Screenshot> {
+        val rows = if (ids.isEmpty()) emptyMap() else dao.findByIds(ids).associateBy { it.id }
+        return ids.mapNotNull { rows[it]?.toModel() }
+    }
+
+    /**
+     * [query] with each word that nothing answers to replaced by the closest one that stands in the library's texts or
+     * is a name the app knows. Null if there is nothing to replace.
+     */
+    private suspend fun correct(query: String): String? {
+        if (query.any { it in "\"“”„«»「」" }) return null
+        val book = names.wideBook()
+        val tokens = SearchText.tokenize(query)
+        var changed = false
+        val fixed = tokens.map { word ->
+            if (word.length < MIN_CORRECTED || SmartSearch.parse(word, book, LocalDate.now()).understood) return@map word
+            if (dao.searchIds(SearchText.matchQuery(word, book.turkish) ?: return@map word).first().isNotEmpty()) return@map word
+            // Texts with words that begin the same are where the right spelling would be.
+            val near = dao.searchIds("\"${word.take(PREFIX)}\"*").first().take(CORRECTION_TEXTS)
+            val inTexts = if (near.isEmpty()) emptyList() else dao.findByIds(near).flatMap { SearchText.tokenize(it.extractedText).distinct() }
+            val counted = (inTexts.filter { it.startsWith(word.take(PREFIX)) } + book.words).groupingBy { it }.eachCount()
+            Spelling.nearest(word, counted)?.also { changed = true } ?: word
+        }
+        return if (changed) fixed.joinToString(" ") else null
     }
 
     override fun observeOcrProgress(): Flow<OcrProgress> =

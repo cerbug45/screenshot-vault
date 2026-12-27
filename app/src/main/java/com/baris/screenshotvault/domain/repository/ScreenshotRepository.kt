@@ -5,6 +5,8 @@ import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.ImportResult
 import com.baris.screenshotvault.domain.model.OcrProgress
 import com.baris.screenshotvault.domain.model.Screenshot
+import com.baris.screenshotvault.domain.model.SearchFilters
+import com.baris.screenshotvault.domain.model.SearchOutcome
 import com.baris.screenshotvault.domain.model.SortOrder
 import com.baris.screenshotvault.domain.model.Subcategory
 import kotlinx.coroutines.flow.Flow
@@ -43,6 +45,12 @@ interface ScreenshotRepository {
     suspend fun restoreTag(id: Long, tagId: Long)
     /** Screenshots whose text matches [query], best first. Empty for a query with nothing to search for. */
     fun search(query: String, limit: Int): Flow<List<Screenshot>>
+
+    /**
+     * Like [search], but also understands when something was, says why each image was found and forgives a slip of the
+     * finger. Without [text] the [filters] alone decide.
+     */
+    fun find(text: String, filters: SearchFilters, limit: Int): Flow<SearchOutcome>
     fun observeOcrProgress(): Flow<OcrProgress>
     suspend fun retryOcr(id: Long)
     suspend fun retryFailedOcr()

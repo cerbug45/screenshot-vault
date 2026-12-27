@@ -42,6 +42,9 @@ class NameBook(names: List<SearchName>, val turkish: Boolean) {
         }
         .sortedByDescending { it.size }
 
+    /** Every word of every name, for finding out what a mistyped one was meant to be. */
+    internal val words: Set<String> = entries.flatMap { it.forms.map { forms -> forms.first() } }.toSet()
+
     private val tags: Map<List<String>, Set<String>> = names
         .groupBy({ SearchText.tokenize(it.text) }, { it.concept.tags })
         .mapValues { (_, keys) -> keys.flatten().toSet() }
@@ -72,6 +75,7 @@ class NameBook(names: List<SearchName>, val turkish: Boolean) {
         concepts.flatMap { it.subcategories }.toSet(),
         concepts.flatMap { it.tags }.toSet(),
         concepts.flatMap { it.labels }.toSet(),
+        concepts.flatMap { it.documents }.toSet(),
         incidental = concepts.all { it.incidental },
     )
 

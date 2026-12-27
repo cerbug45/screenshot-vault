@@ -5,6 +5,7 @@ import com.baris.screenshotvault.domain.model.CatalogCategory
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.baris.screenshotvault.core.database.DocumentEntity
 import com.baris.screenshotvault.core.database.InsightDao
 import com.baris.screenshotvault.core.database.VisualAnalysisEntity
 import com.baris.screenshotvault.domain.model.Screenshot
@@ -32,7 +33,7 @@ sealed interface DetailState {
 class DetailViewModel @Inject constructor(
     saved: SavedStateHandle,
     private val repository: ScreenshotRepository,
-    insights: InsightDao,
+    private val insights: InsightDao,
 ) : ViewModel() {
     private val id: Long = checkNotNull(saved["id"])
 
@@ -49,6 +50,13 @@ class DetailViewModel @Inject constructor(
     val tags: StateFlow<List<ImageTag>> = repository.observeTags(id)
         .catch { emit(emptyList()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Null while the text has not been read as a document. */
+    val document: StateFlow<DocumentEntity?> = insights.observeDocument(id)
+        .catch { emit(null) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun saveDocument(document: DocumentEntity) = run { insights.saveDocument(document) }
 
     fun addTag(name: String) = run { repository.addTag(id, name) }
 

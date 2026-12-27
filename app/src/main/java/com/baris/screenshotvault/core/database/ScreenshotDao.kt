@@ -273,10 +273,15 @@ interface ScreenshotDao {
     @Query("DELETE FROM screenshot_fts WHERE rowid = :id")
     suspend fun deleteIndex(id: Long)
 
+    @Query("DELETE FROM document WHERE screenshotId = :id AND isEdited = 0")
+    suspend fun forgetReading(id: Long)
+
     /** Saves the text and re-indexes it in one transaction. False if the screenshot was deleted meanwhile. */
     @Transaction
     suspend fun saveText(id: Long, text: String, indexBody: String, now: Long): Boolean {
         if (markCompleted(id, text, now) == 0) return false
+        // What was read from the old text no longer holds, except what the user corrected.
+        forgetReading(id)
         deleteIndex(id)
         insertIndex(id, indexBody)
         return true
@@ -425,9 +430,11 @@ interface ScreenshotDao {
     @Query(
         "SELECT s.id, s.categoryId, s.subcategoryId, s.categoryIsManual, s.contentFormat, s.dateAdded, " +
             "group_concat(t.`key`, ' ') AS tagKeys, group_concat(t.customName, char(10)) AS tagNames, " +
-            "group_concat(CASE WHEN l.source = 'USER' THEN t.`key` END, ' ') AS ownTagKeys, v.labels AS labels " +
+            "group_concat(CASE WHEN l.source = 'USER' THEN t.`key` END, ' ') AS ownTagKeys, v.labels AS labels, " +
+            "s.dateModified, s.fileSize, s.isFavorite, d.type AS docType, d.day AS docDay, d.merchant AS merchant " +
             "FROM screenshot s LEFT JOIN screenshot_tag l ON l.screenshotId = s.id AND l.isRemoved = 0 " +
-            "LEFT JOIN tag t ON t.id = l.tagId LEFT JOIN visual_analysis v ON v.screenshotId = s.id GROUP BY s.id",
+            "LEFT JOIN tag t ON t.id = l.tagId LEFT JOIN visual_analysis v ON v.screenshotId = s.id " +
+            "LEFT JOIN document d ON d.screenshotId = s.id GROUP BY s.id",
     )
     fun observeSearchMeta(): Flow<List<SearchMeta>>
 

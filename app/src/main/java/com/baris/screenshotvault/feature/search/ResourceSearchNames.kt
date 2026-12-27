@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.LocaleList
 import com.baris.screenshotvault.core.category.CategoryClassifier
 import com.baris.screenshotvault.core.category.VisualConcept
+import com.baris.screenshotvault.core.insight.DocumentWords
 import com.baris.screenshotvault.core.text.NameBook
 import com.baris.screenshotvault.core.text.SearchConcept
 import com.baris.screenshotvault.core.text.SearchName
@@ -37,7 +38,10 @@ class ResourceSearchNames @Inject constructor(@ApplicationContext private val co
         val seen = LabelBook.entries.flatMap { entry ->
             entry.spellings.map { SearchName(it.joinToString(" "), SearchConcept(labels = entry.labels), divisible = false) }
         }
-        return Cached(locales, NameBook(names, turkish), NameBook(names + seen, turkish)).also { cached = it }
+        val documents = DocumentWords.names.flatMap { (types, words) ->
+            words.map { SearchName(it, SearchConcept(documents = types), divisible = false) }
+        }
+        return Cached(locales, NameBook(names, turkish), NameBook(names + seen + documents, turkish)).also { cached = it }
     }
 
     private fun names(): List<SearchName> {

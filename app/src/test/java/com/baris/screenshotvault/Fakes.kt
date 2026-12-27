@@ -114,6 +114,8 @@ class FakeDao : ScreenshotDao {
 
     override suspend fun setVisualLabels(id: Long, labels: String) = Unit
 
+    override suspend fun forgetReading(id: Long) = Unit
+
     override fun observeById(id: Long) = rows.map { list -> list.find { it.id == id } }
     override suspend fun findById(id: Long) = rows.value.find { it.id == id }
     override suspend fun findDuplicate(uri: String, hash: String) =

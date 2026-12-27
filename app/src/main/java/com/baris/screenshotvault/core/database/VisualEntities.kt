@@ -46,4 +46,11 @@ data class SearchMeta(
     val ownTagKeys: String? = null,
     /** What the image model saw, see [com.baris.screenshotvault.core.vision.StoredLabels]. */
     val labels: String? = null,
+    val dateModified: Long = 0,
+    val fileSize: Long = 0,
+    val isFavorite: Boolean = false,
+    /** From the document the text was read as, if any. */
+    val docType: String? = null,
+    val docDay: Long? = null,
+    val merchant: String? = null,
 )

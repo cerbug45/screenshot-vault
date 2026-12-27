@@ -9,6 +9,13 @@
     <!-- WorkManager declares this for long-running work, which the app does not use. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
 
+    <!-- Lets the app see whether the device can turn speech into words for the search. -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+    </queries>
+
     <application
         android:name=".ScreenshotVaultApp"
         android:allowBackup="false"

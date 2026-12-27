@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.feature.search
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,6 +49,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.baris.screenshotvault.R
 import com.baris.screenshotvault.core.designsystem.EmptyState
+import com.baris.screenshotvault.core.designsystem.Group
+import com.baris.screenshotvault.core.designsystem.GroupRow
 import com.baris.screenshotvault.core.designsystem.ScreenEdge
 import com.baris.screenshotvault.core.designsystem.SectionTitle
 import com.baris.screenshotvault.domain.model.CatalogCategory
@@ -70,6 +73,14 @@ fun SearchRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val progress by viewModel.progress.collectAsStateWithLifecycle()
     val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
+    val choices by viewModel.choices.collectAsStateWithLifecycle()
+    val recent by viewModel.recent.collectAsStateWithLifecycle()
+    val asGrid by viewModel.asGrid.collectAsStateWithLifecycle()
+    val listen = rememberVoiceInput(viewModel::setQuery)
+    val open: (Long) -> Unit = {
+        viewModel.remember()
+        onOpen(it)
+    }
     val focusManager = LocalFocusManager.current
     val requester = remember { FocusRequester() }
     LaunchedEffect(focus) {
@@ -83,27 +94,45 @@ fun SearchRoute(
         SearchField(
             query,
             viewModel::setQuery,
-            onSearch = { focusManager.clearFocus() },
+            onSearch = {
+                viewModel.remember()
+                focusManager.clearFocus()
+            },
+            onVoice = listen,
             modifier = Modifier.padding(horizontal = ScreenEdge, vertical = 12.dp).focusRequester(requester),
         )
+        SearchFilterRow(choices, suggestions, viewModel::choose)
         progress?.let { Progress(it, viewModel::retryFailedOcr) }
         when (val current = state) {
-            SearchState.Idle -> Start(suggestions, onSuggestion = {
+            SearchState.Idle -> Start(suggestions, recent, viewModel::forget, viewModel::forgetAll) {
                 viewModel.setQuery(it)
                 focusManager.clearFocus()
-            })
+            }
             SearchState.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
             SearchState.Error -> EmptyState(R.drawable.ic_broken, stringResource(R.string.search_error)) {
                 FilledTonalButton(onClick = viewModel::retry) { Text(stringResource(R.string.retry)) }
             }
             SearchState.NoResults -> EmptyState(R.drawable.ic_search, stringResource(R.string.search_no_results))
-            is SearchState.Results -> ScreenshotGrid(current.items, onOpen, onEndReached = viewModel::loadMore)
+            is SearchState.Results -> {
+                ResultsHeader(current, asGrid, viewModel::showAsGrid)
+                if (asGrid) {
+                    ScreenshotGrid(current.items, open, onEndReached = viewModel::loadMore)
+                } else {
+                    ResultList(current.hits, open, onEndReached = viewModel::loadMore)
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun SearchField(query: String, onQuery: (String) -> Unit, onSearch: () -> Unit, modifier: Modifier = Modifier) {
+private fun SearchField(
+    query: String,
+    onQuery: (String) -> Unit,
+    onSearch: () -> Unit,
+    onVoice: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     TextField(
         value = query,
         onValueChange = onQuery,
@@ -122,6 +151,10 @@ private fun SearchField(query: String, onQuery: (String) -> Unit, onSearch: () -
                 IconButton(onClick = { onQuery("") }) {
                     Icon(painterResource(R.drawable.ic_close), stringResource(R.string.search_clear))
                 }
+            } else {
+                IconButton(onClick = onVoice) {
+                    Icon(painterResource(R.drawable.ic_mic), stringResource(R.string.search_voice))
+                }
             }
         },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -133,8 +166,14 @@ private fun SearchField(query: String, onQuery: (String) -> Unit, onSearch: () -
 /** Before anything is typed: what can be searched for, and a few searches that will find something. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Start(suggestions: List<CatalogCategory>, onSuggestion: (String) -> Unit) {
-    if (suggestions.isEmpty()) {
+private fun Start(
+    suggestions: List<CatalogCategory>,
+    recent: List<String>,
+    onForget: (String) -> Unit,
+    onForgetAll: () -> Unit,
+    onSuggestion: (String) -> Unit,
+) {
+    if (suggestions.isEmpty() && recent.isEmpty()) {
         EmptyState(R.drawable.ic_search, stringResource(R.string.empty_search)) { ScriptsNote() }
         return
     }
@@ -143,7 +182,27 @@ private fun Start(suggestions: List<CatalogCategory>, onSuggestion: (String) -> 
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(stringResource(R.string.empty_search), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        SectionTitle(stringResource(R.string.search_suggestions), Modifier.padding(top = 8.dp))
+        Text(
+            stringResource(R.string.search_example),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (recent.isNotEmpty()) {
+            SectionTitle(
+                stringResource(R.string.search_history_title), action = stringResource(R.string.albums_clear_selection),
+                onAction = onForgetAll,
+            )
+            Group {
+                recent.forEach { search ->
+                    GroupRow(search, Modifier.clickable { onSuggestion(search) }, icon = R.drawable.ic_history) {
+                        IconButton(onClick = { onForget(search) }) {
+                            Icon(painterResource(R.drawable.ic_close), stringResource(R.string.search_forget, search), Modifier.size(18.dp))
+                        }
+                    }
+                }
+            }
+        }
+        if (suggestions.isNotEmpty()) SectionTitle(stringResource(R.string.search_suggestions), Modifier.padding(top = 8.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             suggestions.forEach { category ->
                 val label = stringResource(category.label)

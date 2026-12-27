@@ -1,10 +1,17 @@
 package com.baris.screenshotvault.core.text
 
 import com.baris.screenshotvault.core.database.SearchMeta
+import com.baris.screenshotvault.core.insight.DocumentType
+import com.baris.screenshotvault.core.insight.DocumentWords
+import com.baris.screenshotvault.core.insight.Period
+import com.baris.screenshotvault.core.insight.PeriodReader
 import com.baris.screenshotvault.core.vision.StoredLabels
 import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.ContentFormat
 import com.baris.screenshotvault.domain.model.Subcategory
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 /** Something a word of a query can stand for. An image matches with any of these. */
 data class SearchConcept(
@@ -13,6 +20,7 @@ data class SearchConcept(
     val tags: Set<String> = emptySet(),
     /** Labels of the image model, see [com.baris.screenshotvault.core.vision.LabelBook]. */
     val labels: Set<String> = emptySet(),
+    val documents: Set<DocumentType> = emptySet(),
     /** Something many images merely contain, such as a date. It says little about what they are. */
     val incidental: Boolean = false,
 )
@@ -30,8 +38,24 @@ data class ParsedQuery(
     val words: List<String> = tokens,
     /** Quoted, so no other form of a word will do. */
     val literal: Boolean = false,
+    /** When it was: the day of the document, or else of the image. */
+    val period: Period? = null,
 ) {
-    val understood: Boolean get() = concepts.isNotEmpty() || screenshotsOnly
+    val understood: Boolean get() = concepts.isNotEmpty() || screenshotsOnly || period != null
+}
+
+/** Why an image is among the results. */
+sealed interface MatchReason {
+    data class OwnTag(val name: String) : MatchReason
+    data class Tag(val key: String) : MatchReason
+    data class InCategory(val category: CatalogCategory) : MatchReason
+    data class InSubcategory(val subcategory: Subcategory) : MatchReason
+    data class Document(val type: DocumentType) : MatchReason
+
+    /** [label] is one of the image model's. */
+    data class Seen(val label: String) : MatchReason
+    data class On(val day: LocalDate) : MatchReason
+    data object InText : MatchReason
 }
 
 /** One way to understand a query. [restHits] are the images whose text has the words it does not understand. */
@@ -112,13 +136,15 @@ object SmartSearch {
     private const val WEAK = 4
 
     /** With [names], the app's own names are understood too. They may be stricter than what is meant without them. */
-    fun parse(query: String, names: NameBook = NameBook.EMPTY): ParsedQuery {
+    fun parse(query: String, names: NameBook = NameBook.EMPTY, today: LocalDate? = null): ParsedQuery {
         val tokens = SearchText.tokenize(query)
         // A quoted phrase is meant literally.
         if (query.any { it in "\"“”„«»「」" }) return ParsedQuery(tokens, emptyList(), false, tokens, literal = true)
         val concepts = mutableListOf<SearchConcept>()
         val rest = mutableListOf<String>()
         val words = mutableListOf<String>()
+        val skipped = mutableListOf<String>()
+        var period: Period? = null
         var screenshots = false
         var photos = false
         var index = 0
@@ -132,15 +158,28 @@ object SmartSearch {
                 index += screenshot.size
                 continue
             }
+            val time = if (today == null || period != null) null else PeriodReader.at(tokens, index, today)
+            if (time != null) {
+                period = time.period
+                index += time.size
+                continue
+            }
             val longName = names.nameAt(tokens, index, severalWords = true)
             val concept = if (longName == null) conceptOf(token) else null
             val name = longName ?: if (concept == null) names.nameAt(tokens, index, severalWords = false) else null
             val taken = name?.size ?: 1
             when {
                 name != null -> concepts += name.concept
-                concept != null -> concepts += concept
+                // The wide book adds what the image model and the document rules call the same thing.
+                concept != null -> concepts += names.nameAt(tokens, index, severalWords = false)?.concept
+                    ?.let { concept.copy(labels = it.labels, documents = it.documents) } ?: concept
                 isFiller(token) -> {
                     if (token.startsWith("foto") || token.startsWith("photo")) photos = true
+                    index++
+                    continue
+                }
+                today != null && token in DocumentWords.fillers -> {
+                    skipped += token
                     index++
                     continue
                 }
@@ -149,7 +188,9 @@ object SmartSearch {
             words += tokens.subList(index, index + taken)
             index += taken
         }
-        return ParsedQuery(tokens, concepts, screenshots, rest, photos, words)
+        // "ve" alone is meant as a word after all.
+        if (concepts.isEmpty() && !screenshots && period == null) rest += skipped
+        return ParsedQuery(tokens, concepts, screenshots, rest, photos, words, period = period)
     }
 
     private fun conceptOf(token: String): SearchConcept? = vocabulary.firstOrNull { (words, _) ->
@@ -183,6 +224,41 @@ object SmartSearch {
         ).map { it.second.id }
     }
 
+    /**
+     * Why an image was found, most telling first. [textHit] says that its text has the words; the screen shows where.
+     */
+    fun explain(readings: List<Reading>, image: SearchMeta, textHit: Boolean): List<MatchReason> {
+        val ownWords = image.tagNames?.let { SearchText.tokenize(it) }.orEmpty()
+        val query = readings.filter { place(it, image, ownWords) != null }.maxByOrNull { it.query.concepts.size }?.query
+        val reasons = mutableListOf<MatchReason>()
+        val words = (query ?: readings.first().query).words
+        image.tagNames?.lines()?.filter { name ->
+            SearchText.tokenize(name).any { own -> words.any { isOwn(it, listOf(own), literal = false) } }
+        }?.forEach { reasons += MatchReason.OwnTag(it) }
+        if (query != null) {
+            val seen = StoredLabels.sure(image.labels, SURE_LABEL)
+            val tags = image.tagKeys?.split(' ').orEmpty()
+            query.concepts.forEach { concept ->
+                val category = CatalogCategory.fromId(image.categoryId)
+                val subcategory = Subcategory.fromId(image.subcategoryId)
+                val type = concept.documents.firstOrNull { it.name == image.docType }
+                val label = seen.firstOrNull { it in concept.labels }
+                val tag = tags.firstOrNull { it in concept.tags }
+                reasons += when {
+                    type != null -> MatchReason.Document(type)
+                    subcategory != null && subcategory in concept.subcategories -> MatchReason.InSubcategory(subcategory)
+                    category != null && category in concept.categories -> MatchReason.InCategory(category)
+                    label != null -> MatchReason.Seen(label)
+                    tag != null -> MatchReason.Tag(tag)
+                    else -> return@forEach
+                }
+            }
+            if (query.period != null) reasons += MatchReason.On(dayOf(image))
+        }
+        if (textHit || (query != null && query.rest.isNotEmpty())) reasons += MatchReason.InText
+        return reasons.distinct()
+    }
+
     /** Null if neither the user's tags nor the analysis answer the query. [ownWords] are those of the user's tags. */
     private fun place(reading: Reading, image: SearchMeta, ownWords: List<String>): Int? {
         val query = reading.query
@@ -191,12 +267,18 @@ object SmartSearch {
         if (query.screenshotsOnly && image.contentFormat != ContentFormat.SCREENSHOT) return null
         if (query.words.isNotEmpty() && own(query.words)) return OWN_TAG
         if (!query.understood) return null
-        if (image.id !in reading.restHits && !own(query.rest)) return null
+        if (query.period != null && dayOf(image) !in query.period) return null
+        if (image.id !in reading.restHits) {
+            // The shop may be one the user has typed in, which is not in the text.
+            val known = ownWords + image.merchant?.let { SearchText.tokenize(it) }.orEmpty()
+            if (!query.rest.all { isOwn(it, known, query.literal) }) return null
+        }
         val tags = image.tagKeys?.split(' ').orEmpty()
         val seen by lazy(LazyThreadSafetyMode.NONE) { StoredLabels.sure(image.labels, SURE_LABEL) }
         val analysed = query.concepts.all { concept ->
             isFiledUnder(concept, image) || tags.any { it in concept.tags } ||
-                (concept.labels.isNotEmpty() && seen.any { it in concept.labels })
+                (concept.labels.isNotEmpty() && seen.any { it in concept.labels }) ||
+                concept.documents.any { it.name == image.docType }
         }
         if (!analysed) return null
         val ownKeys = image.ownTagKeys?.split(' ').orEmpty()
@@ -212,6 +294,10 @@ object SmartSearch {
             else -> ANALYSIS
         }
     }
+
+    /** The day an image is about: that of its document if it has one, otherwise when the file was made. */
+    fun dayOf(image: SearchMeta): LocalDate = image.docDay?.let { LocalDate.ofEpochDay(it) }
+        ?: Instant.ofEpochMilli(if (image.dateModified > 0) image.dateModified else image.dateAdded).atZone(ZoneId.systemDefault()).toLocalDate()
 
     /** "ked" and "kediler" both mean the user's tag "kedi". */
     private fun isOwn(word: String, ownWords: List<String>, literal: Boolean) = ownWords.any { own ->

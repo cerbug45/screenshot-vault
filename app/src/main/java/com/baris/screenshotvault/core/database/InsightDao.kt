@@ -2,6 +2,7 @@ package com.baris.screenshotvault.core.database
 
 import androidx.room3.Dao
 import androidx.room3.Query
+import androidx.room3.Transaction
 import kotlinx.coroutines.flow.Flow
 
 /** What analysis has found out about the images, beyond what the lists and the search need. */
@@ -21,4 +22,75 @@ interface InsightDao {
             "ORDER BY s.categoryId IS NOT NULL, s.categoryConfidence, s.dateAdded DESC, s.id DESC LIMIT :limit",
     )
     fun observeUncertain(sure: Float, limit: Int): Flow<List<Long>>
+
+    // Documents. The queue is every recognised text that the current rules have not read.
+
+    @Query(
+        "SELECT COUNT(*) FROM screenshot s LEFT JOIN document d ON d.screenshotId = s.id " +
+            "WHERE s.ocrStatus = 'COMPLETED' AND (d.screenshotId IS NULL OR (d.version < :version AND d.isEdited = 0))",
+    )
+    fun observeUnreadCount(version: Int): Flow<Int>
+
+    @Query(
+        "SELECT s.id, s.extractedText, s.categoryId, s.subcategoryId FROM screenshot s " +
+            "LEFT JOIN document d ON d.screenshotId = s.id " +
+            "WHERE s.ocrStatus = 'COMPLETED' AND (d.screenshotId IS NULL OR (d.version < :version AND d.isEdited = 0)) " +
+            "ORDER BY s.id DESC LIMIT :limit",
+    )
+    suspend fun unreadTexts(version: Int, limit: Int): List<UnreadText>
+
+    @Query("DELETE FROM document WHERE screenshotId = :id AND isEdited = 0")
+    suspend fun forgetDocument(id: Long)
+
+    /** Does nothing if the user has corrected the document, or the image is gone. */
+    @Query(
+        "INSERT OR IGNORE INTO document (screenshotId, version, type, confidence, merchant, day, minute, endDay, totalMinor, " +
+            "currency, taxMinor, reference, place, items, spending, isEdited) " +
+            "SELECT id, :version, :type, :confidence, :merchant, :day, :minute, :endDay, :totalMinor, :currency, :taxMinor, " +
+            ":reference, :place, :items, :spending, :isEdited FROM screenshot WHERE id = :id",
+    )
+    suspend fun addDocument(
+        id: Long, version: Int, type: String, confidence: Float, merchant: String?, day: Long?, minute: Int?, endDay: Long?,
+        totalMinor: Long?, currency: String?, taxMinor: Long?, reference: String?, place: String?, items: String?,
+        spending: String?, isEdited: Boolean,
+    )
+
+    @Transaction
+    suspend fun saveDocuments(documents: List<DocumentEntity>) = documents.forEach { saveDocument(it) }
+
+    @Transaction
+    suspend fun saveDocument(it: DocumentEntity) {
+        // What the user corrected only gives way to another correction.
+        if (it.isEdited) deleteDocument(it.screenshotId) else forgetDocument(it.screenshotId)
+        addDocument(
+            it.screenshotId, it.version, it.type, it.confidence, it.merchant, it.day, it.minute, it.endDay, it.totalMinor,
+            it.currency, it.taxMinor, it.reference, it.place, it.items, it.spending, it.isEdited,
+        )
+    }
+
+    @Query("DELETE FROM document WHERE screenshotId = :id")
+    suspend fun deleteDocument(id: Long)
+
+    @Query("SELECT * FROM document WHERE screenshotId = :id")
+    fun observeDocument(id: Long): Flow<DocumentEntity?>
+
+    // Searches the user has made.
+
+    @Query("SELECT `query` FROM search_history ORDER BY searchedAt DESC, id DESC LIMIT :limit")
+    fun observeHistory(limit: Int): Flow<List<String>>
+
+    @Query("INSERT OR REPLACE INTO search_history (`query`, searchedAt) VALUES (:query, :now)")
+    suspend fun remember(query: String, now: Long)
+
+    @Query("DELETE FROM search_history WHERE id NOT IN (SELECT id FROM search_history ORDER BY searchedAt DESC, id DESC LIMIT :keep)")
+    suspend fun trimHistory(keep: Int)
+
+    @Query("DELETE FROM search_history WHERE `query` = :query")
+    suspend fun forgetSearch(query: String)
+
+    @Query("DELETE FROM search_history")
+    suspend fun clearHistory()
 }
+
+/** A recognised text that has not been read as a document. */
+data class UnreadText(val id: Long, val extractedText: String, val categoryId: Long?, val subcategoryId: Long?)

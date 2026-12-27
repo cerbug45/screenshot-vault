@@ -100,6 +100,15 @@ object SearchText {
         }
     }
 
+    /** The first line of [text] in which one of [words] begins a word, cut to a readable length; null if there is none. */
+    fun snippet(text: String, words: List<String>): String? {
+        if (words.isEmpty()) return null
+        val line = text.lineSequence().firstOrNull { line -> tokenize(line).any { token -> words.any { token.startsWith(it) } } } ?: return null
+        return line.trim().let { if (it.length <= SNIPPET) it else it.take(SNIPPET).trimEnd() + "…" }
+    }
+
+    private const val SNIPPET = 90
+
     /** The text stored in the full-text index. */
     fun indexBody(text: String): String = tokenize(text).joinToString(" ")
 
