@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.core.navigation
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
 import com.baris.screenshotvault.feature.settings.BackupScreen
@@ -334,6 +335,10 @@ private fun VaultBar(current: String?, underTools: Boolean, onImport: () -> Unit
                         Text(
                             stringResource(destination.label), color = color, style = MaterialTheme.typography.labelSmall,
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                        Box(
+                            Modifier.padding(top = 4.dp).size(width = 28.dp, height = 3.dp)
+                                .background(if (selected) color else Color.Transparent, CircleShape),
                         )
                     }
                 }

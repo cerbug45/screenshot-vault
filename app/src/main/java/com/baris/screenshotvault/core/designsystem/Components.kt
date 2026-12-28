@@ -1,5 +1,8 @@
 package com.baris.screenshotvault.core.designsystem
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.getValue
@@ -86,6 +89,7 @@ fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = premiumBorder(),
     ) {
         Column(Modifier.padding(vertical = 8.dp), content = content)
     }
@@ -191,4 +195,13 @@ fun MoreMenu(vararg entries: Pair<String, () -> Unit>) {
             entries.forEach { (name, action) -> DropdownMenuItem(text = { Text(name) }, onClick = { open = false; action() }) }
         }
     }
+}
+
+/** The lit rim of a raised card: bright where the light falls, violet where it leaves. */
+@Composable
+fun premiumBorder(): BorderStroke {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val top = if (dark) Color.White.copy(alpha = 0.16f) else Color.White
+    val bottom = MaterialTheme.colorScheme.primary.copy(alpha = if (dark) 0.28f else 0.14f)
+    return BorderStroke(1.dp, Brush.linearGradient(listOf(top, bottom)))
 }

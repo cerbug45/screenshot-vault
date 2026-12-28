@@ -1,5 +1,8 @@
 package com.baris.screenshotvault.feature.home
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import com.baris.screenshotvault.core.designsystem.premiumBorder
 import com.baris.screenshotvault.feature.premium.AdBanner
 import com.baris.screenshotvault.data.importing.ImportState
 import com.baris.screenshotvault.feature.gallery.HeldList
@@ -208,9 +211,15 @@ private fun BackupCard(onClick: () -> Unit) {
     Surface(
         onClick, Modifier.padding(start = ScreenEdge, top = 12.dp, end = ScreenEdge).fillMaxWidth(),
         shape = MaterialTheme.shapes.medium, color = Color.Transparent, contentColor = content,
+        border = premiumBorder(), shadowElevation = 6.dp,
     ) {
         Row(
-            Modifier.background(Brush.linearGradient(colors)).padding(horizontal = 20.dp, vertical = 18.dp),
+            Modifier.background(Brush.linearGradient(colors)).drawBehind {
+                // Two soft waves of light across the right half.
+                val light = Color.White.copy(alpha = if (dark) 0.12f else 0.30f)
+                drawCircle(light, size.width * 0.36f, Offset(size.width * 0.98f, size.height * 1.7f))
+                drawCircle(light, size.width * 0.27f, Offset(size.width * 1.02f, size.height * 1.35f))
+            }.padding(horizontal = 20.dp, vertical = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(20.dp),
         ) {
@@ -250,7 +259,9 @@ private fun Welcome(onImport: () -> Unit, onAlbums: () -> Unit) {
 
 @Composable
 private fun Stat(@DrawableRes icon: Int, value: Int, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(onClick, modifier, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(onClick, modifier, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = premiumBorder(), shadowElevation = 3.dp,
+    ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary)

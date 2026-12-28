@@ -21,7 +21,9 @@ fun VaultBackdrop(dark: Boolean, modifier: Modifier = Modifier) {
         val h = size.height
         if (dark) {
             drawRect(Brush.linearGradient(listOf(Color(0xFF090812), Color(0xFF171126), Color(0xFF0B0915))))
-            drawCircle(Color(0xFF6D4BC8).copy(alpha = 0.10f), w * 0.58f, center = androidx.compose.ui.geometry.Offset(w * 0.02f, h * 0.02f))
+            glow(Color(0xFF7C4DFF), 0.34f, w * 0.05f, h * 0.04f, w * 0.95f)
+            glow(Color(0xFF4F46E5), 0.20f, w * 1.05f, h * 0.42f, w * 0.80f)
+            glow(Color(0xFFB04DFF), 0.22f, w * 0.10f, h * 0.92f, w * 0.85f)
             drawDarkRibbons(w, h)
         } else {
             drawRect(Brush.linearGradient(
@@ -43,6 +45,8 @@ fun VaultBackdrop(dark: Boolean, modifier: Modifier = Modifier) {
             drawPath(topLine, Color.White.copy(alpha = 0.72f), style = Stroke(width = 1.2f))
             drawCircle(Color(0xFF9D7AF0).copy(alpha = 0.18f), w * 0.047f, center = androidx.compose.ui.geometry.Offset(w * 0.07f, h * 0.25f))
             drawCircle(Color(0xFF9D7AF0).copy(alpha = 0.10f), w * 0.16f, center = androidx.compose.ui.geometry.Offset(w * 1.02f, h * 0.57f))
+            glow(Color.White, 0.85f, w * 0.85f, h * 0.20f, w * 0.70f)
+            glow(Color(0xFF9B70F5), 0.16f, w * 1.0f, h * 0.55f, w * 0.75f)
             // Broad translucent lower-left sweep.
             val lowerLeft = Path().apply {
                 moveTo(0f, h * 0.72f)
@@ -79,4 +83,13 @@ private fun DrawScope.drawDarkRibbons(w: Float, h: Float) {
         lineTo(w, h * 0.91f); cubicTo(w * 0.68f, h, w * 0.42f, h * 0.97f, w * 0.12f, h); close()
     }
     drawPath(ribbon, Brush.linearGradient(listOf(Color(0xFF39245F).copy(alpha = 0.22f), Color(0xFF7445C9).copy(alpha = 0.42f), Color(0xFF39245F).copy(alpha = 0.18f))))
+    val edge = Path().apply {
+        moveTo(w * 0.12f, h); cubicTo(w * 0.48f, h * 0.88f, w * 0.72f, h * 0.92f, w, h * 0.76f)
+    }
+    drawPath(edge, Color(0xFFC4ADFF).copy(alpha = 0.45f), style = Stroke(width = 1.4f))
+}
+
+private fun DrawScope.glow(color: Color, alpha: Float, x: Float, y: Float, radius: Float) {
+    val center = androidx.compose.ui.geometry.Offset(x, y)
+    drawCircle(Brush.radialGradient(listOf(color.copy(alpha = alpha), Color.Transparent), center, radius), radius, center)
 }

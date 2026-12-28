@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.feature.premium
 
+import com.baris.screenshotvault.core.designsystem.premiumBorder
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.key
 import androidx.compose.material3.OutlinedCard
@@ -134,7 +135,7 @@ fun AdBanner(modifier: Modifier = Modifier) {
         }
     }
     DisposableEffect(view) { onDispose { view.destroy() } }
-    OutlinedCard(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
+    OutlinedCard(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, border = premiumBorder()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 stringResource(R.string.ad_label),
