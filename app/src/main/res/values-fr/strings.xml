@@ -758,4 +758,6 @@
     <string name="premium_subscribed">Votre abonnement est actif.</string>
     <string name="privacy_ads_choices">Confidentialité publicitaire</string>
     <string name="ad_label">Publicité</string>
+    <string name="premium_locked_hint">Disponible avec Premium</string>
+    <string name="premium_have_code">J’ai un code</string>
 </resources>

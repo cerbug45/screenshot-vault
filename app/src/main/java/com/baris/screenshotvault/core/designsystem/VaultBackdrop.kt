@@ -20,10 +20,12 @@ fun VaultBackdrop(dark: Boolean, modifier: Modifier = Modifier) {
         val w = size.width
         val h = size.height
         if (dark) {
-            drawRect(Brush.linearGradient(listOf(Color(0xFF090812), Color(0xFF171126), Color(0xFF0B0915))))
+            drawRect(Brush.linearGradient(listOf(Color(0xFF05040C), Color(0xFF120B2A), Color(0xFF04040A))))
             glow(Color(0xFF7C4DFF), 0.34f, w * 0.05f, h * 0.04f, w * 0.95f)
             glow(Color(0xFF4F46E5), 0.20f, w * 1.05f, h * 0.42f, w * 0.80f)
             glow(Color(0xFFB04DFF), 0.22f, w * 0.10f, h * 0.92f, w * 0.85f)
+            glow(Color(0xFF22D3EE), 0.10f, w * 0.95f, h * 0.08f, w * 0.60f)
+            glow(Color(0xFF8B5CF6), 0.18f, w * 0.50f, h * 0.68f, w * 0.70f)
             drawDarkRibbons(w, h)
         } else {
             drawRect(Brush.linearGradient(
@@ -37,7 +39,7 @@ fun VaultBackdrop(dark: Boolean, modifier: Modifier = Modifier) {
                 cubicTo(w * 0.37f, h * 0.09f, w * 0.25f, h * 0.15f, 0f, h * 0.18f)
                 close()
             }
-            drawPath(top, Brush.linearGradient(listOf(Color(0xFF9B70F5), Color(0xFFBDA8FA), Color(0x00BDA8FA))))
+            drawPath(top, Brush.linearGradient(listOf(Color(0xFFCBB7FB), Color(0xFFDDD1FC), Color(0x00DDD1FC))))
             val topLine = Path().apply {
                 moveTo(w * 0.43f, 0f)
                 cubicTo(w * 0.34f, h * 0.08f, w * 0.22f, h * 0.14f, 0f, h * 0.18f)
@@ -64,7 +66,7 @@ fun VaultBackdrop(dark: Boolean, modifier: Modifier = Modifier) {
                 moveTo(w * 0.18f, h); cubicTo(w * 0.52f, h * 0.91f, w * 0.76f, h * 0.91f, w, h * 0.78f)
                 lineTo(w, h * 0.89f); cubicTo(w * 0.72f, h * 0.99f, w * 0.43f, h * 0.99f, w * 0.18f, h); close()
             }
-            drawPath(violet, Brush.linearGradient(listOf(Color(0xFFB99AF8).copy(alpha = 0.28f), Color(0xFF8D59F0).copy(alpha = 0.88f), Color(0xFFB99AF8).copy(alpha = 0.48f))))
+            drawPath(violet, Brush.linearGradient(listOf(Color(0xFFB99AF8).copy(alpha = 0.28f), Color(0xFF8D59F0).copy(alpha = 0.45f), Color(0xFFB99AF8).copy(alpha = 0.48f))))
             val contour = Path().apply {
                 moveTo(w * 0.43f, h); cubicTo(w * 0.67f, h * 0.92f, w * 0.82f, h * 0.88f, w, h * 0.83f)
             }
