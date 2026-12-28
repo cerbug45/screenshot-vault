@@ -1,5 +1,7 @@
 package com.baris.screenshotvault.feature.premium
 
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Row
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -90,13 +92,19 @@ fun PremiumSection() {
         }
     }
 
-    Plans()
+    var typing by rememberSaveable { mutableStateOf(false) }
     Group {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (until * 1000 > System.currentTimeMillis()) {
                 val date = DateFormat.getDateInstance().format(Date(until * 1000))
                 Text(stringResource(R.string.premium_active_until, date), color = MaterialTheme.colorScheme.primary)
             }
+            Plans()
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                TextButton({ typing = !typing }) { Text(stringResource(R.string.premium_have_code)) }
+                TextButton({ Premium.refresh(context) }) { Text(stringResource(R.string.plan_restore)) }
+            }
+            if (typing) {
             OutlinedTextField(
                 value = code,
                 onValueChange = { code = it.take(17) },
@@ -113,6 +121,7 @@ fun PremiumSection() {
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
             ) { Text(stringResource(R.string.premium_activate)) }
+            }
             message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         }
     }

@@ -758,4 +758,6 @@
     <string name="premium_subscribed">Tu suscripción está activa.</string>
     <string name="privacy_ads_choices">Opciones de privacidad de anuncios</string>
     <string name="ad_label">Anuncio</string>
+    <string name="premium_locked_hint">Disponible con Premium</string>
+    <string name="premium_have_code">Tengo un código</string>
 </resources>

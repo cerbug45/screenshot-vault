@@ -729,4 +729,6 @@
     <string name="premium_subscribed">Langganan Anda aktif.</string>
     <string name="privacy_ads_choices">Pilihan privasi iklan</string>
     <string name="ad_label">Iklan</string>
+    <string name="premium_locked_hint">Terbuka dengan Premium</string>
+    <string name="premium_have_code">Saya punya kode</string>
 </resources>
