@@ -88,7 +88,6 @@ import com.baris.screenshotvault.feature.home.HomeRoute
 import com.baris.screenshotvault.feature.review.ReviewRoute
 import com.baris.screenshotvault.feature.search.SearchRoute
 import com.baris.screenshotvault.feature.settings.SettingsScreen
-import com.baris.screenshotvault.feature.premium.AdBanner
 import com.baris.screenshotvault.feature.premium.PremiumOnly
 
 private const val DETAIL_ROUTE = "detail/{id}"
@@ -192,8 +191,6 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
             val current = entry?.destination?.route
             val underTools = remember(entry) { runCatching { navController.getBackStackEntry(TOOLS_ROUTE) }.isSuccess }
             if (current !in fullScreen) Column {
-                // Ads only on the two browsing tabs, never over someone's image or in the vault.
-                if (current == TopDestination.Home.route || current == TopDestination.Search.route) AdBanner()
                 VaultBar(current, underTools, pick) { navController.selectTab(it, current, underTools) }
             }
         },

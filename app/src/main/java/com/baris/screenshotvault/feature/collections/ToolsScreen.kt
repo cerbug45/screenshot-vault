@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.feature.collections
 
+import com.baris.screenshotvault.feature.premium.AdBanner
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -25,6 +26,7 @@ fun ToolsScreen(onTool: (Tool) -> Unit) {
                 .padding(start = ScreenEdge, end = ScreenEdge, bottom = 24.dp),
         ) {
             TileGrid(Tool.entries - Tool.VAULT, { onTool(it) }) { tool -> Tile(tool.icon, stringResource(tool.label)) }
+            AdBanner(Modifier.padding(top = 20.dp))
         }
     }
 }

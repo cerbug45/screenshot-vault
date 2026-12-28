@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.feature.home
 
+import com.baris.screenshotvault.feature.premium.AdBanner
 import com.baris.screenshotvault.data.importing.ImportState
 import com.baris.screenshotvault.feature.gallery.HeldList
 import androidx.compose.runtime.remember
@@ -124,6 +125,7 @@ internal fun HomeScreen(
             Stat(R.drawable.ic_assistant, state.analysed, stringResource(R.string.home_analysed), actions.onStatistics, each)
         }
         BackupCard(actions.onBackup)
+        AdBanner(Modifier.padding(start = ScreenEdge, top = 20.dp, end = ScreenEdge))
         SectionTitle(
             stringResource(R.string.home_albums),
             Modifier.padding(start = ScreenEdge, top = 20.dp, end = 8.dp),

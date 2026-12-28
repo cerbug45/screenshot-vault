@@ -81,7 +81,9 @@ fun PremiumSection() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                message = signInFailed
+                // The reason is shown, so that a setup fault can be told from a closed account sheet.
+                android.util.Log.w("Premium", "Sign-in failed", e)
+                message = "$signInFailed (${e.javaClass.simpleName}: ${e.message.orEmpty().take(120)})"
             } finally {
                 busy = false
             }

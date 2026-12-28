@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.feature.search
 
+import com.baris.screenshotvault.feature.premium.AdBanner
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -227,6 +228,7 @@ private fun Start(
                 )
             }
         }
+        AdBanner(Modifier.padding(top = 16.dp))
         ScriptsNote(Modifier.padding(top = 16.dp, bottom = 24.dp))
     }
 }
