@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.room3)
+    alias(libs.plugins.google.services)
 }
 
 android {
@@ -16,6 +17,11 @@ android {
         targetSdk = 36
         versionCode = 3
         versionName = "0.3.0"
+        // Google's test ids unless real ones are given in gradle.properties.
+        manifestPlaceholders["admobAppId"] = providers.gradleProperty("admobAppId").getOrElse("ca-app-pub-3940256099942544~3347511713")
+        buildConfigField("String", "ADMOB_BANNER_ID", "\"${providers.gradleProperty("admobBannerId").getOrElse("ca-app-pub-3940256099942544/9214589741")}\"")
+        // Address of the premium Worker, without a trailing slash.
+        buildConfigField("String", "PREMIUM_API_URL", "\"${providers.gradleProperty("premiumApiUrl").getOrElse("")}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -32,7 +38,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 }
 
 room3 { schemaDirectory("$projectDir/schemas") }
@@ -66,6 +75,15 @@ dependencies {
     implementation(libs.mlkit.text.korean)
     // Says what is visible in an image; also bundled.
     implementation(libs.mlkit.image.labeling)
+    // Premium codes: Google sign-in, then the Worker checks the Firebase token.
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.credentials)
+    implementation(libs.credentials.play)
+    implementation(libs.googleid)
+    implementation(libs.billing)
+    implementation(libs.ads)
+    implementation(libs.ump)
     ksp(libs.hilt.compiler)
     ksp(libs.room.compiler)
 

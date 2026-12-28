@@ -1,7 +1,5 @@
 package com.baris.screenshotvault
 
-import android.Manifest
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.baris.screenshotvault.data.image.AndroidImageStore
@@ -37,11 +35,5 @@ class VisualAnalyzerTest {
             analyzer.release()
         }
         assertEquals(1, tiles)
-    }
-
-    @Test
-    fun theAppHasNoInternetPermission() {
-        val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
-        assertFalse(Manifest.permission.INTERNET in info.requestedPermissions.orEmpty())
     }
 }

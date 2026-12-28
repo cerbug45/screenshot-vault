@@ -88,6 +88,8 @@ import com.baris.screenshotvault.feature.home.HomeRoute
 import com.baris.screenshotvault.feature.review.ReviewRoute
 import com.baris.screenshotvault.feature.search.SearchRoute
 import com.baris.screenshotvault.feature.settings.SettingsScreen
+import com.baris.screenshotvault.feature.premium.AdBanner
+import com.baris.screenshotvault.feature.premium.PremiumOnly
 
 private const val DETAIL_ROUTE = "detail/{id}"
 private const val SETTINGS_ROUTE = "settings"
@@ -189,7 +191,11 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
         bottomBar = {
             val current = entry?.destination?.route
             val underTools = remember(entry) { runCatching { navController.getBackStackEntry(TOOLS_ROUTE) }.isSuccess }
-            if (current !in fullScreen) VaultBar(current, underTools, pick) { navController.selectTab(it, current, underTools) }
+            if (current !in fullScreen) Column {
+                // Ads only on the two browsing tabs, never over someone's image or in the vault.
+                if (current == TopDestination.Home.route || current == TopDestination.Search.route) AdBanner()
+                VaultBar(current, underTools, pick) { navController.selectTab(it, current, underTools) }
+            }
         },
     ) { padding ->
         NavHost(
@@ -276,17 +282,13 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
                 VaultRoute(onBack = { navController.popBackStack() }, onOpen = openDetail, onFound = { navController.open("sensitive/${it.name}") })
             }
             composable(SENSITIVE_ROUTE) { SensitiveRoute(onBack = { navController.popBackStack(SENSITIVE_ROUTE, inclusive = true) }, onOpen = openDetail) }
-            composable(Tool.FINANCE.route) { FinanceRoute(onBack = { navController.popBackStack() }, onOpen = openDetail) }
-            composable(Tool.PRODUCTS.route) {
-                ProductsRoute(onBack = { navController.popBackStack() }, onProduct = { navController.open("product/$it") }, onOpen = openDetail)
-            }
+            composable(Tool.FINANCE.route) { PremiumOnly(onBack = { navController.popBackStack() }) { FinanceRoute(onBack = { navController.popBackStack() }, onOpen = openDetail) } }
+            composable(Tool.PRODUCTS.route) { PremiumOnly(onBack = { navController.popBackStack() }) { ProductsRoute(onBack = { navController.popBackStack() }, onProduct = { navController.open("product/$it") }, onOpen = openDetail) } }
             composable(PRODUCT_ROUTE, arguments = idArgument) { ProductRoute(onBack = { navController.popBackStack() }, onOpen = openDetail) }
-            composable(Tool.TRIPS.route) { TripsRoute(onBack = { navController.popBackStack() }, onTrip = { navController.open("trip/$it") }) }
+            composable(Tool.TRIPS.route) { PremiumOnly(onBack = { navController.popBackStack() }) { TripsRoute(onBack = { navController.popBackStack() }, onTrip = { navController.open("trip/$it") }) } }
             composable(TRIP_ROUTE, arguments = idArgument) { TripRoute(onBack = { navController.popBackStack(TRIP_ROUTE, inclusive = true) }, onOpen = openDetail) }
             composable(Tool.REMINDERS.route) { RemindersRoute(onBack = { navController.popBackStack() }, onOpen = openDetail) }
-            composable(Tool.STATISTICS.route) {
-                StatisticsRoute(onBack = { navController.popBackStack() }, onTool = { navController.open(it.route) }, onTags = { navController.open(TAGS_ROUTE) })
-            }
+            composable(Tool.STATISTICS.route) { PremiumOnly(onBack = { navController.popBackStack() }) { StatisticsRoute(onBack = { navController.popBackStack() }, onTool = { navController.open(it.route) }, onTags = { navController.open(TAGS_ROUTE) }) } }
             composable(Tool.ASSISTANT.route) { AssistantRoute(onBack = { navController.popBackStack() }, onOpen = openDetail) }
             composable(DETAIL_ROUTE, arguments = idArgument) {
                 DetailRoute(

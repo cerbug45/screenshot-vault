@@ -8,3 +8,6 @@
 -keep class com.google.android.libraries.vision.** { *; }
 -keep class com.google.android.gms.vision.** { *; }
 -keepclassmembers class * extends com.google.android.gms.internal.mlkit_vision_text_common.** { <fields>; }
+
+# Credential Manager loads its Play services provider by name.
+-keep class androidx.credentials.playservices.** { *; }

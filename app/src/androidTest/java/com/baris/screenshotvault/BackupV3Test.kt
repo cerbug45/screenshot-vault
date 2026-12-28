@@ -278,6 +278,8 @@ class BackupV3Test {
         manager.export(uri)
         repository.delete(id)
         BundledSQLiteDriver().open(context.getDatabasePath(NAME).path).use {
+            // The app may be writing at this moment; wait for it instead of failing with "database is locked".
+            it.execSQL("PRAGMA busy_timeout = 10000")
             it.execSQL("CREATE TRIGGER stop BEFORE INSERT ON screenshot_tag BEGIN SELECT RAISE(ABORT, 'stop'); END")
         }
         assertRejected()
@@ -293,6 +295,8 @@ class BackupV3Test {
         val imports = File(context.filesDir, "imports")
         val before = imports.list().orEmpty().toSet()
         BundledSQLiteDriver().open(context.getDatabasePath(NAME).path).use {
+            // The app may be writing at this moment; wait for it instead of failing with "database is locked".
+            it.execSQL("PRAGMA busy_timeout = 10000")
             it.execSQL(
                 "CREATE TRIGGER stop BEFORE INSERT ON screenshot WHEN (SELECT COUNT(*) FROM screenshot) >= 1 " +
                     "BEGIN SELECT RAISE(ABORT, 'stop'); END",

@@ -100,7 +100,7 @@
     <string name="theme_light">Hell</string>
     <string name="theme_dark">Dunkel</string>
     <string name="settings_privacy">Datenschutz</string>
-    <string name="settings_privacy_text">Deine Bilder und der daraus gelesene Text bleiben auf diesem Gerät. Die App hat keinen Internetzugriff.</string>
+    <string name="settings_privacy_text">Deine Bilder und der daraus gelesene Text bleiben auf diesem Gerät. Das Internet wird für Werbung, Käufe und Premium-Aktivierung genutzt.</string>
     <string name="settings_intro">Einführung erneut anzeigen</string>
     <string name="settings_version">Version %1$s</string>
     <string name="intro_import_title">Füge deine Screenshots hinzu</string>
@@ -108,7 +108,7 @@
     <string name="intro_search_title">Finde es mit einem Wort</string>
     <string name="intro_search_text">Text wird auf deinem Gerät gelesen und Screenshots werden in Kategorien sortiert. Arabisch und Kyrillisch werden noch nicht unterstützt.</string>
     <string name="intro_private_title">Bleibt auf deinem Handy</string>
-    <string name="intro_private_text">Alles funktioniert offline. Das Entfernen hier löscht deine Originaldatei nicht.</string>
+    <string name="intro_private_text">Deine Bilder werden auf diesem Telefon verarbeitet. Das Entfernen eines Eintrags löscht nicht die Originaldatei.</string>
     <string name="intro_skip">Überspringen</string>
     <string name="intro_next">Weiter</string>
     <string name="intro_start">Los geht’s</string>
@@ -596,7 +596,7 @@
     <string name="product_add_price">Preis hinzufügen</string>
     <string name="product_delete_price">Preis löschen</string>
     <string name="product_found_prices">Im Archiv gefundene Preise</string>
-    <string name="product_offline">Preise stammen von dir und aus deinen Bildern. Die App hat keinen Internetzugang und beobachtet keine Geschäfte.</string>
+    <string name="product_offline">Preise stammen von dir und aus deinen Bildern. Die App verfolgt keine Shops selbstständig.</string>
     <string name="product_target_reached">Wunschpreis erreicht</string>
     <string name="product_receipt">Beleg oder Bild</string>
     <string name="product_warranty_documents">Garantieunterlagen</string>
@@ -731,4 +731,23 @@
     <string name="home_backup_subtitle">Sicher aufbewahren</string>
     <string name="home_albums">Alben</string>
     <string name="gallery_show_new">Neue Bilder anzeigen</string>
+    <string name="premium_title">Premium</string>
+    <string name="premium_code_label">Premium-Code</string>
+    <string name="premium_activate">Code aktivieren</string>
+    <string name="premium_active_until">Premium aktiv bis %1$s</string>
+    <string name="premium_success">Premium aktiviert.</string>
+    <string name="premium_invalid">Dieser Code ist ungültig, abgelaufen oder bereits verwendet.</string>
+    <string name="premium_locked">Zu viele Fehlversuche. Versuche es in %1$d Min. erneut.</string>
+    <string name="premium_network">Keine Verbindung. Prüfe deine Internetverbindung.</string>
+    <string name="premium_sign_in_failed">Google-Anmeldung fehlgeschlagen.</string>
+    <string name="premium_unavailable">Die Aktivierung ist in dieser Version nicht verfügbar.</string>
+    <string name="premium_pitch">Premium entfernt Werbung und schaltet Ausgaben, Produkte, Reisen und Statistiken frei.</string>
+    <string name="plan_monthly">Monatlich · %1$s</string>
+    <string name="plan_yearly">Jährlich · %1$s</string>
+    <string name="plan_save">Jährlich %1$d%% sparen</string>
+    <string name="plan_unavailable">Abos sind gerade nicht verfügbar.</string>
+    <string name="plan_restore">Käufe wiederherstellen</string>
+    <string name="plan_terms">Verlängert sich automatisch. Jederzeit in Google Play kündbar.</string>
+    <string name="premium_subscribed">Dein Abo ist aktiv.</string>
+    <string name="privacy_ads_choices">Werbe-Datenschutzeinstellungen</string>
 </resources>
