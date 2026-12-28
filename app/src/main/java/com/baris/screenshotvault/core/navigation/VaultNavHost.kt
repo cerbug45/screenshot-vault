@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.core.navigation
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
 import com.baris.screenshotvault.feature.settings.BackupScreen
@@ -88,7 +89,6 @@ import com.baris.screenshotvault.feature.home.HomeRoute
 import com.baris.screenshotvault.feature.review.ReviewRoute
 import com.baris.screenshotvault.feature.search.SearchRoute
 import com.baris.screenshotvault.feature.settings.SettingsScreen
-import com.baris.screenshotvault.feature.premium.AdBanner
 import com.baris.screenshotvault.feature.premium.PremiumOnly
 
 private const val DETAIL_ROUTE = "detail/{id}"
@@ -192,8 +192,6 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
             val current = entry?.destination?.route
             val underTools = remember(entry) { runCatching { navController.getBackStackEntry(TOOLS_ROUTE) }.isSuccess }
             if (current !in fullScreen) Column {
-                // Ads only on the two browsing tabs, never over someone's image or in the vault.
-                if (current == TopDestination.Home.route || current == TopDestination.Search.route) AdBanner()
                 VaultBar(current, underTools, pick) { navController.selectTab(it, current, underTools) }
             }
         },
@@ -337,6 +335,10 @@ private fun VaultBar(current: String?, underTools: Boolean, onImport: () -> Unit
                         Text(
                             stringResource(destination.label), color = color, style = MaterialTheme.typography.labelSmall,
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                        Box(
+                            Modifier.padding(top = 4.dp).size(width = 28.dp, height = 3.dp)
+                                .background(if (selected) color else Color.Transparent, CircleShape),
                         )
                     }
                 }

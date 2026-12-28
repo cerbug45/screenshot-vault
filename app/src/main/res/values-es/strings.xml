@@ -757,4 +757,5 @@
     <string name="plan_terms">Se renueva automáticamente. Cancela cuando quieras en Google Play.</string>
     <string name="premium_subscribed">Tu suscripción está activa.</string>
     <string name="privacy_ads_choices">Opciones de privacidad de anuncios</string>
+    <string name="ad_label">Anuncio</string>
 </resources>

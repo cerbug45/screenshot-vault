@@ -1,5 +1,9 @@
 package com.baris.screenshotvault.feature.premium
 
+import com.baris.screenshotvault.core.designsystem.premiumBorder
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.key
+import androidx.compose.material3.OutlinedCard
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -101,7 +105,7 @@ fun Plans() {
 
 /** Asks for consent where the law wants it, and only then loads an ad. Premium sees neither. */
 @Composable
-fun AdBanner() {
+fun AdBanner(modifier: Modifier = Modifier) {
     if (isPremium()) return
     val context = LocalContext.current
     var ready by remember { mutableStateOf(false) }
@@ -121,7 +125,8 @@ fun AdBanner() {
         start()
     }
     if (!ready) return
-    val width = LocalConfiguration.current.screenWidthDp
+    // The ad is as wide as the inside of the card: screen edges and the card's padding are taken off.
+    val width = LocalConfiguration.current.screenWidthDp - 64
     val view = remember(width) {
         AdView(context).apply {
             adUnitId = BuildConfig.ADMOB_BANNER_ID
@@ -130,7 +135,16 @@ fun AdBanner() {
         }
     }
     DisposableEffect(view) { onDispose { view.destroy() } }
-    AndroidView({ view }, Modifier.fillMaxWidth())
+    OutlinedCard(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, border = premiumBorder()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.ad_label),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            key(view) { AndroidView({ view }, Modifier.align(Alignment.CenterHorizontally)) }
+        }
+    }
 }
 
 @Composable

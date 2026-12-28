@@ -750,4 +750,5 @@
     <string name="plan_terms">Verlängert sich automatisch. Jederzeit in Google Play kündbar.</string>
     <string name="premium_subscribed">Dein Abo ist aktiv.</string>
     <string name="privacy_ads_choices">Werbe-Datenschutzeinstellungen</string>
+    <string name="ad_label">Anzeige</string>
 </resources>
