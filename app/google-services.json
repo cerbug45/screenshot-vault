@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "596355132021",
+    "project_id": "screenshot-vault-a8514",
+    "storage_bucket": "screenshot-vault-a8514.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:596355132021:android:9f43fbbd4846239e59263c",
+        "android_client_info": {
+          "package_name": "com.baris.screenshotvault"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "596355132021-mktnj7p62jships5oc219u6p512ddjsv.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.baris.screenshotvault",
+            "certificate_hash": "9a414a3c4b3e054a46607c50450e4c4bd0479a4f"
+          }
+        },
+        {
+          "client_id": "596355132021-7mibadbhsjr1q70cg4g0s03dnpm1pe65.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBF2ZrsxIH45nsjXT-rg0mr03b63oOD7q8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "596355132021-7mibadbhsjr1q70cg4g0s03dnpm1pe65.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
