@@ -76,7 +76,7 @@ class PremiumTest {
         assertTrue("nothing to check against", PurchaseCheck.isGenuine("", purchase, signature))
     }
 
-    /** Made once with worker/entitlement.js, so that both ends keep to the same form. */
+    /** Made once with the Worker's own code and a key of its own, so that both ends keep to the same form. */
     @Test
     fun onlyTimeSignedByTheServerCounts() {
         val key = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvFcvVEID5W7ccEZKDzbfC/BOPpR+8wIdBXlAWu/F+DFW1vjI5vstTXlFotbdZTI/51L9aHJSElGZ/jXynp/zuryBh9rHsBwK2PxceT7xwa3QqsoGTEIIDtBnXhA8MXqzpwlgGrJrq3mj2AovGxiiymYsXnzUCEl3Db5P+/vPje7EvPHpkNBbDOXu/3ar5NXNjliEfJ5swrqcwScAp6eXPN5bC6EnVjhGCP+qzgqH80UjMKWsDePogEgpjH/TmfIfR8/+hGqg+0Y9rKOUoxRjVsa/9jetQsPvRw2s6LR1dt66j9r4vUoBCZ/kiQvpE2+uoF3fUl04fcyqEtjvj261ZwIDAQAB"

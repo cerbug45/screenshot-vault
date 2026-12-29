@@ -12,7 +12,7 @@ class OnboardingDoneRule(private val done: Boolean = true) : ExternalResource() 
         InstrumentationRegistry.getInstrumentation().targetContext
             .getSharedPreferences(AppPrefs.FILE, Context.MODE_PRIVATE)
             .edit().putBoolean(AppPrefs.ONBOARDING_DONE, done).commit()
-        // Premium as from a code, so that screen tests can open every tool.
+        // Premium as from a subscription, so that screen tests can open every tool.
         setPremium(true)
     }
 }
@@ -20,5 +20,6 @@ class OnboardingDoneRule(private val done: Boolean = true) : ExternalResource() 
 /** Also counts for screens that are already open. */
 fun setPremium(active: Boolean) {
     val context = InstrumentationRegistry.getInstrumentation().targetContext
-    Premium.setCodeUntil(context, if (active) System.currentTimeMillis() / 1000 + 86_400 else 0)
+    context.getSharedPreferences("premium", Context.MODE_PRIVATE).edit().putBoolean("subscribed", active).commit()
+    Premium.reload(context)
 }

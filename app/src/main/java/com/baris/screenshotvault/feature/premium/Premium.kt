@@ -62,9 +62,11 @@ object Premium {
         return true
     }
 
-    fun setCodeUntil(context: Context, until: Long) {
-        store(context).edit().putLong("until", until).remove("latest").apply()
-        reload(context)
+    /** Time from before the server signed it is asked for once more, so that nobody loses what a code has given them. */
+    suspend fun renewCode(context: Context) {
+        val hasUnsigned = store(context).getLong("until", 0) * 1000 > System.currentTimeMillis() && codeUntil(context) == 0L
+        if (!hasUnsigned || BuildConfig.PREMIUM_API_URL.isEmpty() || accountId() == null) return
+        (restoreCode() as? RedeemResult.Success)?.let { setCode(context, it.until, it.entitlement) }
     }
 
     /** Whether [feature] can be used, also by those who opened it for a day. */

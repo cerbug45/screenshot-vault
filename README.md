@@ -146,7 +146,7 @@ Gerçek kimlikler depoda durmaz; `~/.gradle/gradle.properties` içine veya derle
 | `premiumApiUrl` | premium kodu hizmeti | kod girişi kapalı |
 | `premiumPublicKey` | sunucunun imzaladığı premium süresinin denetimi | imzasız süre de kabul edilir |
 
-Premium kodları için `worker/` içindeki iki dosya Cloudflare Worker'ınıza eklenir; adımlar `worker/entitlement.js` dosyasının başındadır. Önce Worker'ı yayınlayın, sonra `premiumPublicKey` ile derleyin. Sınamak için: `node --test worker/worker.test.mjs`.
+Premium kodu hizmeti bir Cloudflare Worker'ıdır; kaynağı bu depoda değildir. Uygulama ondan `POST /redeem`, `GET /premium` ve `DELETE /account` ister. Gizli imza anahtarı yalnız Worker'ın gizli değişkenindedir (`ENTITLEMENT_KEY`); yenilenirse `premiumPublicKey` de değişmelidir.
 
 Reklam kuralları `core/premium/AdPolicy.kt` içindedir ve `PremiumTest` ile sınanır.
 

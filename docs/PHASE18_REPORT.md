@@ -76,7 +76,7 @@ Bu metinler gerçek ekranlardan kolaydır; yukarıdaki ölçüm daha anlamlıdı
 - Özel kasa: kolay tahmin edilen PIN ve parolalar seçilemez; açık kasada PIN değiştirme denemeleri de sayılır; üç dakika dokunulmayan kasa kapanır; klavyeden yazılanları öğrenmemesi istenir; kopyalanan değer bir dakika sonra panodan silinir; kasayı silmek cihazın ekran kilidini ister.
 - Hassas ekranların üzerine başka uygulama penceresi çizilemez.
 - Yedek: dosyadaki imkânsız tarih ve sayılar alınmaz; şifresiz bir dosyadaki kasa bölümü reddedilir.
-- Premium süresi sunucuda imzalanır, uygulama imzayı ve hesabı denetler (`Entitlement`, `worker/entitlement.js`). Saati geri almak süreyi uzatmaz. Kod yeni telefonda geri getirilebilir. İmza, süreyi elle yazmayı ve sahte sunucuyu engeller; uygulamanın kendisini değiştirip denetimi çıkaran birini cihazda çalışan hiçbir önlem durduramaz.
+- Premium süresi sunucuda imzalanır, uygulama imzayı ve hesabı denetler (`Entitlement`). Worker 29 Aralık 2026'da güncellendi; kaynağı bu depoda değildir. Aynı güncellemeyle bulunan bir hata da kapandı: aynı anda birkaç kez gönderilen tek bir kod, süreyi her istek için ayrı ayrı ekleyebiliyordu. Saati geri almak süreyi uzatmaz. Kod yeni telefonda geri getirilebilir. İmza, süreyi elle yazmayı ve sahte sunucuyu engeller; uygulamanın kendisini değiştirip denetimi çıkaran birini cihazda çalışan hiçbir önlem durduramaz.
 - Kasaya taşınan görselin sözcükleri arama dizininden ve veritabanı günlüğünden de silinir (`Traces`, cihaz testiyle dosyalarda aranır).
 - Başka uygulamadan gelen paylaşımda yalnız o uygulamaların kendi görselleri kabul edilir; uygulamanın kendi dosyalarına yönlendirilemez (`Inbox`).
 - Silinen kayıtların veritabanındaki yeri sıfırlanır. Yarım kalan kasa dosyaları açılışta temizlenir.

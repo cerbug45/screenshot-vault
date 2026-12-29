@@ -84,8 +84,8 @@ suspend fun signOut(context: Context) {
  */
 suspend fun deleteAccount(context: Context) {
     val user = FirebaseAuth.getInstance().currentUser ?: return
-    // First, as the server only listens to an account that exists. A server that does not know the question has nothing to delete.
-    if (BuildConfig.PREMIUM_API_URL.isNotEmpty() && ask("DELETE", "/account").first.let { it != 200 && it != 404 && it != 405 }) throw IOException("not deleted")
+    // First, as the server only listens to an account that exists.
+    if (BuildConfig.PREMIUM_API_URL.isNotEmpty() && ask("DELETE", "/account").first != 200) throw IOException("not deleted")
     try {
         user.delete().await()
     } catch (_: FirebaseAuthRecentLoginRequiredException) {
@@ -107,11 +107,11 @@ suspend fun redeem(code: String): RedeemResult = answer {
 
 /** Brings back the time a code has given this account before, on another phone or before the app was installed again. */
 suspend fun restoreCode(): RedeemResult = answer {
-    val (status, body) = ask("GET", "/entitlement")
-    when (status) {
-        200 -> RedeemResult.Success(body.getLong("premiumUntil"), body.optString("entitlement").ifEmpty { null })
-        404 -> RedeemResult.Nothing
-        else -> RedeemResult.Network
+    val (status, body) = ask("GET", "/premium")
+    when {
+        status != 200 -> RedeemResult.Network
+        body.getBoolean("premium") -> RedeemResult.Success(body.getLong("premiumUntil"), body.optString("entitlement").ifEmpty { null })
+        else -> RedeemResult.Nothing
     }
 }
 

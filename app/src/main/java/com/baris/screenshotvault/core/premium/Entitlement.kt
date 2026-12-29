@@ -7,7 +7,7 @@ import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
 
 /**
- * Premium time that a code has given, as signed by our server (worker/entitlement.js). What an app has stored can be edited on
+ * Premium time that a code has given, as signed by our server, a Cloudflare Worker. What an app has stored can be edited on
  * a device that its owner has opened up; a signature cannot be made there.
  *
  * It looks like "payload.signature", both Base64url, and the payload like "sv1:account:until:issued", in seconds.
@@ -19,7 +19,7 @@ data class Entitlement(val account: String, val until: Long, val issued: Long) {
     companion object {
         private const val VERSION = "sv1"
 
-        /** Null unless it was signed with the key that belongs to [key], an RSA key as the Worker's instructions make it. */
+        /** Null unless it was signed with the key that belongs to [key], an RSA key in Base64 (SubjectPublicKeyInfo). */
         fun read(key: String, token: String?): Entitlement? {
             val (payload, signature) = token.orEmpty().split('.').takeIf { it.size == 2 } ?: return null
             return try {
