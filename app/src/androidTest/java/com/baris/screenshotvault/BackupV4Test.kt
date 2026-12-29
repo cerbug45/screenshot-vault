@@ -1,5 +1,11 @@
 package com.baris.screenshotvault
 
+import java.time.ZoneId
+import java.time.Instant
+import java.time.LocalDate
+import org.json.JSONObject
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import android.content.Context
 import android.net.Uri
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
@@ -341,5 +347,44 @@ class BackupV4Test {
         old.manager().export(uri)
         new.import(password = null)
         assertEquals(listOf("Boş" to TagKind.TOPIC), new.database.backupDao().ownTags().map { it.name to it.kind })
+    }
+
+    /** Writes the open backup again with another manifest, as anyone could. */
+    private fun forge(change: (JSONObject) -> Unit) {
+        val entries = ZipFile(file).use { zip -> zip.entries().asSequence().map { it.name to zip.getInputStream(it).readBytes() }.toList() }
+        ZipOutputStream(file.outputStream()).use { zip ->
+            entries.forEach { (name, bytes) ->
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(if (name != "manifest.json") bytes else JSONObject(bytes.decodeToString()).also(change).toString().toByteArray())
+                zip.closeEntry()
+            }
+        }
+    }
+
+    @Test
+    fun daysNoCalendarHasAreNotTakenFromAFile() = runBlocking {
+        fill()
+        old.manager().export(uri)
+        forge { manifest ->
+            val extras = manifest.getJSONObject("extras")
+            extras.getJSONArray("products").getJSONObject(0).put("day", Long.MAX_VALUE).put("warranty", Int.MAX_VALUE)
+            extras.getJSONArray("trips").getJSONObject(0).put("end", Long.MAX_VALUE)
+            extras.getJSONArray("reminders").getJSONObject(0).put("due", Long.MAX_VALUE)
+        }
+        assertEquals(3, new.import(password = null).restored)
+        val product = new.database.backupDao().products().first()
+        assertNull(product.day)
+        assertNull(product.warrantyMonths)
+        new.database.backupDao().trips().forEach { LocalDate.ofEpochDay(it.endDay) }
+        new.database.backupDao().reminders().forEach { assertTrue(Instant.ofEpochMilli(it.dueAt).atZone(ZoneId.systemDefault()).year < 2201) }
+    }
+
+    @Test
+    fun aVaultInAnOpenFileIsRefused() = runBlocking {
+        fill()
+        old.manager().export(uri)
+        forge { it.put("vault", JSONObject()) }
+        assertEquals(BackupError.INVALID, new.failure(password = null))
+        new.assertUntouched()
     }
 }

@@ -740,4 +740,6 @@
     <string name="scripts_auto_text">Latin, bahasa ponsel Anda, dan aksara yang muncul di gambar Anda. Paling cepat.</string>
     <string name="read_again">Baca ulang semua teks</string>
     <string name="read_again_text">Berguna setelah mengubah aksara. Yang Anda sunting tetap ada.</string>
+    <string name="vault_weak">Terlalu mudah ditebak. Hindari urutan, pengulangan, dan tanggal.</string>
+    <string name="copied_cleared">Disalin. Dihapus dari papan klip dalam satu menit.</string>
 </resources>

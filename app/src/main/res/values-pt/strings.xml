@@ -769,4 +769,6 @@
     <string name="scripts_auto_text">Latino, os idiomas do seu telefone e o que aparecer nas suas imagens. O mais rápido.</string>
     <string name="read_again">Ler todos os textos de novo</string>
     <string name="read_again_text">Útil após mudar as escritas. O que você editou permanece.</string>
+    <string name="vault_weak">Fácil demais de adivinhar. Evite sequências, repetições e datas.</string>
+    <string name="copied_cleared">Copiado. Será apagado da área de transferência em um minuto.</string>
 </resources>

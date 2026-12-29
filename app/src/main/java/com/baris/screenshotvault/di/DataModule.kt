@@ -30,7 +30,10 @@ import com.baris.screenshotvault.data.vision.WorkManagerVisualScheduler
 import android.content.Context
 import android.os.LocaleList
 import androidx.room3.Room
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
 import com.baris.screenshotvault.core.database.BuiltInCategories
 import com.baris.screenshotvault.core.database.MIGRATION_1_2
 import com.baris.screenshotvault.core.database.MIGRATION_2_3
@@ -76,6 +79,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
 
+/** Overwrites what is deleted, so that the text of a deleted image does not stay behind in the free pages of the file. */
+private class WipingDriver(private val driver: SQLiteDriver) : SQLiteDriver by driver {
+    override fun open(fileName: String): SQLiteConnection = driver.open(fileName).also { it.execSQL("PRAGMA secure_delete = ON") }
+}
+
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
@@ -83,7 +91,7 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): VaultDatabase =
         Room.databaseBuilder<VaultDatabase>(context, "vault.db")
-            .setDriver(BundledSQLiteDriver())
+            .setDriver(WipingDriver(BundledSQLiteDriver()))
             .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
             .addCallback(BuiltInCategories)
             .setQueryCoroutineContext(Dispatchers.IO)

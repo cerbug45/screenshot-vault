@@ -9,8 +9,6 @@ import com.baris.screenshotvault.core.designsystem.MoreMenu
 import com.baris.screenshotvault.core.insight.DocumentType
 import com.baris.screenshotvault.feature.vault.SensitiveSection
 import com.baris.screenshotvault.feature.relation.RelatedSection
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
 import android.text.format.Formatter
@@ -66,6 +64,7 @@ import coil3.compose.AsyncImage
 import com.baris.screenshotvault.R
 import com.baris.screenshotvault.core.designsystem.EmptyState
 import com.baris.screenshotvault.core.designsystem.ScreenEdge
+import com.baris.screenshotvault.core.security.copySensitive
 import com.baris.screenshotvault.core.designsystem.ScreenHeader
 import com.baris.screenshotvault.core.designsystem.SectionTitle
 import com.baris.screenshotvault.domain.model.CatalogCategory
@@ -312,8 +311,7 @@ private fun ReadFailure(item: Screenshot, onRetry: () -> Unit) {
 }
 
 private fun copy(context: Context, text: String) {
-    val clipboard = context.getSystemService(ClipboardManager::class.java)
-    clipboard.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.ocr_title), text))
+    copySensitive(context, context.getString(R.string.ocr_title), text)
     // Android 13 and later show their own confirmation.
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
         Toast.makeText(context, R.string.ocr_copied, Toast.LENGTH_SHORT).show()

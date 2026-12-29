@@ -187,7 +187,7 @@ private fun Setup(gate: GateState, viewModel: VaultGateViewModel) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SecretKind.entries.forEach { ChoiceChip(it == kind, { kind = it; secret = ""; again = "" }, stringResource(it.label)) }
     }
-    SecretField(stringResource(kind.label), secret, kind, { secret = it }, stringResource(kind.rule))
+    SecretField(stringResource(kind.label), secret, kind, { secret = it }, ruleFor(kind, secret))
     SecretField(
         stringResource(R.string.vault_repeat), again, kind, { again = it },
         if (again.length >= secret.length && again != secret) stringResource(R.string.vault_different) else null,
@@ -195,7 +195,7 @@ private fun Setup(gate: GateState, viewModel: VaultGateViewModel) {
     Text(stringResource(R.string.vault_warning), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (canUseFinger) FingerprintChoice(useFinger) { useFinger = it }
     GateMessage(gate)
-    Submit(stringResource(R.string.vault_create), gate, kind.accepts(secret) && secret == again) {
+    Submit(stringResource(R.string.vault_create), gate, kind.allows(secret) && secret == again) {
         viewModel.create(secret, kind, biometrics.takeIf { canUseFinger && useFinger }, title)
     }
 }
@@ -204,6 +204,7 @@ private fun Setup(gate: GateState, viewModel: VaultGateViewModel) {
 private fun Unlock(gate: GateState, viewModel: VaultGateViewModel) {
     val biometrics = LocalLockController.current.biometrics
     val title = stringResource(R.string.vault_open)
+    val owner = LocalLockController.current.authenticator
     val kind = viewModel.secretKind
     var secret by remember { mutableStateOf("") }
     var forgot by rememberSaveable { mutableStateOf(false) }
@@ -239,7 +240,7 @@ private fun Unlock(gate: GateState, viewModel: VaultGateViewModel) {
     if (forgot) {
         ConfirmDialog(
             stringResource(R.string.vault_destroy), stringResource(R.string.vault_warning) + "\n\n" + stringResource(R.string.vault_destroy_text),
-            stringResource(R.string.delete), { forgot = false }, viewModel::destroy,
+            stringResource(R.string.delete), { forgot = false }, { owner.confirm(viewModel::destroy) },
         )
     }
 }
@@ -273,6 +274,12 @@ private fun GateMessage(gate: GateState) {
     }
     Text(text, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
 }
+
+/** Whether it can be chosen as a new one. */
+fun SecretKind.allows(secret: String) = accepts(secret) && !isWeak(secret)
+
+@Composable
+fun ruleFor(kind: SecretKind, secret: String) = stringResource(if (kind.accepts(secret) && kind.isWeak(secret)) R.string.vault_weak else kind.rule)
 
 val SecretKind.label: Int get() = if (this == SecretKind.PIN) R.string.vault_pin else R.string.vault_password
 val SecretKind.rule: Int get() = if (this == SecretKind.PIN) R.string.vault_pin_rule else R.string.vault_password_rule

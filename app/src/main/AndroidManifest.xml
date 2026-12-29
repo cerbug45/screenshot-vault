@@ -9,6 +9,8 @@
 
     <!-- For reminders. Asked for when the user saves the first one. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Keeps the windows of other apps off the vault and the locked app. -->
+    <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
     <!-- Android forgets alarms when it restarts; this lets the app set them again. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 

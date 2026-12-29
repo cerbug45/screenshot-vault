@@ -761,4 +761,6 @@
     <string name="scripts_auto_text">Latin, telefonunuzun dilleri ve görsellerinizde rastlanan alfabeler. En hızlı seçenek.</string>
     <string name="read_again">Tüm metinleri yeniden oku</string>
     <string name="read_again_text">Alfabe değişikliğinden sonra işe yarar. Düzenledikleriniz kalır.</string>
+    <string name="vault_weak">Kolay tahmin edilir. Sıralı, tekrarlı rakamlardan ve tarihlerden kaçının.</string>
+    <string name="copied_cleared">Kopyalandı. Bir dakika içinde panodan silinir.</string>
 </resources>

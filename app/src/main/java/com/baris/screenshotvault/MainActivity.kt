@@ -12,6 +12,7 @@ import com.baris.screenshotvault.core.security.ActivityBiometricGate
 import com.baris.screenshotvault.core.security.SecureScreens
 import com.baris.screenshotvault.data.vault.Vault
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
@@ -140,6 +141,10 @@ class MainActivity : FragmentActivity() {
 
     /** Blocks screenshots and hides the app's picture among recent apps. */
     private fun secureWindow(secure: Boolean) {
+        // Another app must not lie on top either, neither to read along nor to catch or steer what is touched.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) window.setHideOverlayWindows(secure)
+        // Before Android 12 a touch through such a window is ignored, but only where it matters: some people dim their screen that way.
+        contentView().filterTouchesWhenObscured = SecureScreens.active
         if (secure) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         } else {

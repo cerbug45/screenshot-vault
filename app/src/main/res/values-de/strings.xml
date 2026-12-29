@@ -762,4 +762,6 @@
     <string name="scripts_auto_text">Latein, die Sprachen deines Handys und was in deinen Bildern auftaucht. Am schnellsten.</string>
     <string name="read_again">Alle Texte neu lesen</string>
     <string name="read_again_text">Sinnvoll nach einer Änderung der Schriften. Was du bearbeitet hast, bleibt.</string>
+    <string name="vault_weak">Zu leicht zu erraten. Vermeide Reihen, Wiederholungen und Daten.</string>
+    <string name="copied_cleared">Kopiert. In einer Minute wird es aus der Zwischenablage gelöscht.</string>
 </resources>
