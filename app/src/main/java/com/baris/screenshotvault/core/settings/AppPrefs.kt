@@ -31,6 +31,13 @@ class AppPrefs(context: Context) : LockSettings {
             store.edit().putBoolean(ONBOARDING_DONE, value).apply()
         }
 
+    /** Whether the user has answered the offer to show the progress of reading as a notification. */
+    var askedForProgress: Boolean
+        get() = store.getBoolean("askedForProgress", false)
+        set(value) {
+            store.edit().putBoolean("askedForProgress", value).apply()
+        }
+
     // Written at once: a lock that was just turned on must survive the process being killed.
     override var lockEnabled: Boolean
         get() = store.getBoolean(LOCK_ENABLED, false)

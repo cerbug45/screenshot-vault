@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- Only for premium sign-in and code activation. Images and their text are never sent. -->
+    <!-- For ads, subscriptions and premium codes. Images and their text are never sent. -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Lets analysis go on while the app is not open. Only used after the user has turned that on in the settings. -->
+    <!-- Lets analysis go on while the app is not open. The user can turn that off in the settings. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
-    <!-- For reminders. Asked for when the user saves the first one. -->
+    <!-- For reminders and the progress of analysis. Only asked for where the user wants one of them. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Keeps the windows of other apps off the vault and the locked app. -->
     <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
@@ -35,6 +35,22 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- "Share" in another app. Not in the list of recent apps, and turned without starting over: the images are only lent. -->
+        <activity
+            android:name=".ReceiveActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.ScreenshotVault.Receive">
+            <intent-filter android:label="@string/receive_label">
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
             </intent-filter>
         </activity>
 

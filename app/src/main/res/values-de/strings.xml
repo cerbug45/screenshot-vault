@@ -819,4 +819,18 @@
     <string name="read_again_note">Alles neu zu lesen dauert eine Weile. Die Suche funktioniert solange weiter.</string>
     <string name="tag_undo">Entfernen von „%1$s“ rückgängig machen</string>
     <string name="image_select">Auswählen</string>
+    <string name="restore_code">Früher eingelösten Code zurückholen</string>
+    <string name="restore_found">Premium ist wieder aktiv.</string>
+    <string name="restore_nothing">Für dieses Konto wurde weder ein Abo noch ein Code gefunden.</string>
+    <string name="receive_label">Zu Screenshot Vault hinzufügen</string>
+    <string name="receive_none">Diese Bilder konnten nicht hinzugefügt werden.</string>
+    <plurals name="receive_adding">
+        <item quantity="one">%d Bild wird hinzugefügt …</item>
+        <item quantity="other">%d Bilder werden hinzugefügt …</item>
+    </plurals>
+    <plurals name="receive_added">
+        <item quantity="one">%d Bild wird ins Archiv aufgenommen</item>
+        <item quantity="other">%d Bilder werden ins Archiv aufgenommen</item>
+    </plurals>
+    <string name="progress_notice">Fortschritt als Benachrichtigung zeigen</string>
 </resources>

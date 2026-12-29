@@ -12,13 +12,13 @@ The internet is used for three things only:
 | --- | --- | --- |
 | Ads | Only without Premium, from the second day, on Home, Search and Tools, and when you choose to watch a video | Google AdMob processes your advertising ID, IP address, approximate location derived from it, device details and how you interact with an ad. Where the law asks for it, you are asked for consent first; you can change your answer under Settings → Privacy. [How Google uses this data](https://policies.google.com/technologies/partner-sites) |
 | Subscription | When you open the Premium screen or buy | Google Play handles the purchase. The app only learns whether a subscription is active. We never see payment details. |
-| Premium code | Only if you enter a code | You sign in with Google so that a code can be used once. Firebase Authentication stores your e-mail address, name and an identifier. Our activation service (Cloudflare) receives that identifier and the code, and keeps count of wrong attempts. |
+| Premium code | Only if you enter a code | You sign in with Google so that a code can be used once. Firebase Authentication stores your e-mail address, name and an identifier. Our activation service (Cloudflare) receives that identifier and the code, keeps count of wrong attempts and stores until when the code gives Premium, so that you can bring it back on a new phone. |
 
-**Permissions.** The app does not ask for access to your photos: it only sees images and folders you pick. Notifications are used for reminders and for showing the progress of analysis. Fingerprint or face are checked by Android; the app only learns the result.
+**Permissions.** The app does not ask for access to your photos: it only sees images and folders you pick, or images you share with it from another app. Notifications are used for reminders and for showing the progress of analysis. Fingerprint or face are checked by Android; the app only learns the result.
 
 **Sharing and backups.** Something leaves the app only when you share it or save a backup, to where you choose. The location of a photo is removed from shared copies. Safe share blacks out sensitive numbers that it finds; it can miss some, so look at the result before you send it. The app takes no part in Android's cloud backup.
 
-**Deleting.** Uninstalling the app removes everything it has stored on the device. The account made for a premium code can be deleted in the app: Settings → Premium → Delete account.
+**Deleting.** Uninstalling the app removes everything it has stored on the device. The account made for a premium code can be deleted in the app: Settings → Premium → Delete account. What the activation service has stored about it is deleted with it.
 
 **Children.** The app is not aimed at children under 13.
 
@@ -34,13 +34,13 @@ The internet is used for three things only:
 | --- | --- | --- |
 | Reklamlar | Yalnız Premium yokken, ikinci günden itibaren, Ana sayfa, Ara ve Araçlar ekranlarında ve siz video izlemeyi seçtiğinizde | Google AdMob; reklam kimliğinizi, IP adresinizi, ondan çıkarılan yaklaşık konumu, cihaz bilgilerini ve reklamla etkileşiminizi işler. Yasanın istediği yerlerde önce onayınız sorulur; yanıtınızı Ayarlar → Gizlilik altından değiştirebilirsiniz. [Google bu verileri nasıl kullanır](https://policies.google.com/technologies/partner-sites?hl=tr) |
 | Abonelik | Premium ekranını açtığınızda veya satın aldığınızda | Satın almayı Google Play yürütür. Uygulama yalnızca aboneliğin etkin olup olmadığını öğrenir. Ödeme bilgilerinizi görmeyiz. |
-| Premium kodu | Yalnızca kod girerseniz | Bir kodun bir kez kullanılabilmesi için Google ile giriş yaparsınız. Firebase Authentication e-posta adresinizi, adınızı ve bir kimlik numarasını saklar. Etkinleştirme hizmetimiz (Cloudflare) bu numarayı ve kodu alır, yanlış denemeleri sayar. |
+| Premium kodu | Yalnızca kod girerseniz | Bir kodun bir kez kullanılabilmesi için Google ile giriş yaparsınız. Firebase Authentication e-posta adresinizi, adınızı ve bir kimlik numarasını saklar. Etkinleştirme hizmetimiz (Cloudflare) bu numarayı ve kodu alır, yanlış denemeleri sayar ve kodun Premium'u ne zamana kadar verdiğini saklar; böylece yeni telefonda geri getirebilirsiniz. |
 
-**İzinler.** Uygulama fotoğraflarınıza erişim istemez; yalnız seçtiğiniz görselleri ve klasörleri görür. Bildirimler hatırlatıcılar ve analiz ilerlemesi içindir. Parmak izi veya yüz denetimini Android yapar; uygulama yalnız sonucu öğrenir.
+**İzinler.** Uygulama fotoğraflarınıza erişim istemez; yalnız seçtiğiniz görselleri ve klasörleri, bir de başka uygulamadan onunla paylaştığınız görselleri görür. Bildirimler hatırlatıcılar ve analiz ilerlemesi içindir. Parmak izi veya yüz denetimini Android yapar; uygulama yalnız sonucu öğrenir.
 
 **Paylaşım ve yedek.** Uygulamadan bir şey ancak siz paylaştığınızda veya yedek kaydettiğinizde, sizin seçtiğiniz yere çıkar. Paylaşılan kopyalardan fotoğrafın konumu silinir. Güvenli paylaşım bulduğu hassas numaraları karartır; gözden kaçırdığı olabilir, göndermeden önce sonucu kontrol edin. Uygulama Android'in bulut yedeğine katılmaz.
 
-**Silme.** Uygulamayı kaldırmak cihazda sakladığı her şeyi siler. Premium kodu için açılan hesap uygulamadan silinebilir: Ayarlar → Premium → Hesabı sil.
+**Silme.** Uygulamayı kaldırmak cihazda sakladığı her şeyi siler. Premium kodu için açılan hesap uygulamadan silinebilir: Ayarlar → Premium → Hesabı sil. Etkinleştirme hizmetinin bu hesapla ilgili sakladıkları da birlikte silinir.
 
 **Çocuklar.** Uygulama 13 yaşından küçük çocuklara yönelik değildir.
 

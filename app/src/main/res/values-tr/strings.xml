@@ -818,4 +818,18 @@
     <string name="read_again_note">Hepsini yeniden okumak zaman alır. Bu sırada arama çalışmaya devam eder.</string>
     <string name="tag_undo">“%1$s” etiketini geri al</string>
     <string name="image_select">Seç</string>
+    <string name="restore_code">Daha önce kullandığım kodu geri getir</string>
+    <string name="restore_found">Premium yeniden etkin.</string>
+    <string name="restore_nothing">Bu hesapta abonelik veya kod bulunamadı.</string>
+    <string name="receive_label">Screenshot Vault’a ekle</string>
+    <string name="receive_none">Bu görseller eklenemedi.</string>
+    <plurals name="receive_adding">
+        <item quantity="one">%d görsel ekleniyor…</item>
+        <item quantity="other">%d görsel ekleniyor…</item>
+    </plurals>
+    <plurals name="receive_added">
+        <item quantity="one">%d görsel arşive ekleniyor</item>
+        <item quantity="other">%d görsel arşive ekleniyor</item>
+    </plurals>
+    <string name="progress_notice">İlerlemeyi bildirimde göster</string>
 </resources>

@@ -76,6 +76,9 @@ Bu metinler gerçek ekranlardan kolaydır; yukarıdaki ölçüm daha anlamlıdı
 - Özel kasa: kolay tahmin edilen PIN ve parolalar seçilemez; açık kasada PIN değiştirme denemeleri de sayılır; üç dakika dokunulmayan kasa kapanır; klavyeden yazılanları öğrenmemesi istenir; kopyalanan değer bir dakika sonra panodan silinir; kasayı silmek cihazın ekran kilidini ister.
 - Hassas ekranların üzerine başka uygulama penceresi çizilemez.
 - Yedek: dosyadaki imkânsız tarih ve sayılar alınmaz; şifresiz bir dosyadaki kasa bölümü reddedilir.
+- Premium süresi sunucuda imzalanır, uygulama imzayı ve hesabı denetler (`Entitlement`, `worker/entitlement.js`). Saati geri almak süreyi uzatmaz. Kod yeni telefonda geri getirilebilir. İmza, süreyi elle yazmayı ve sahte sunucuyu engeller; uygulamanın kendisini değiştirip denetimi çıkaran birini cihazda çalışan hiçbir önlem durduramaz.
+- Kasaya taşınan görselin sözcükleri arama dizininden ve veritabanı günlüğünden de silinir (`Traces`, cihaz testiyle dosyalarda aranır).
+- Başka uygulamadan gelen paylaşımda yalnız o uygulamaların kendi görselleri kabul edilir; uygulamanın kendi dosyalarına yönlendirilemez (`Inbox`).
 - Silinen kayıtların veritabanındaki yeri sıfırlanır. Yarım kalan kasa dosyaları açılışta temizlenir.
 - Yeni telefona aktarma ve bulut yedeği tamamen kapalıdır; taşıma yolu uygulamanın kendi şifreli yedeğidir.
 - Satın alma imzası denetlenebilir (`playLicenseKey`). Oturum açma hatalarının ayrıntısı kullanıcıya gösterilmez.
@@ -87,6 +90,9 @@ Bu metinler gerçek ekranlardan kolaydır; yukarıdaki ölçüm daha anlamlıdı
 - **Ayarlar:** altı bölümlük uzun sayfa yerine kısa bir liste. Az kullanılanlar "Gelişmiş" altında.
 - **Araçlar:** ne işe yaradığını söyleyen bir liste; ücretsiz ve Premium ayrı.
 - **Ayrıntı:** paylaşma düğmesi, kaldırılan etiketi geri alma.
+- **Paylaş ile ekleme:** başka uygulamadaki "Paylaş" menüsünden görsel eklenir; bulunduğunuz uygulamadan çıkmazsınız.
+- Yüklenirken boş görünen yedi ekranda bekleme göstergesi var. Okuma ilerlemesini bildirimde görmek Ana sayfadan tek dokunuşla açılır.
+- "Satın alımı geri yükle" artık sonucunu söyler.
 - Koyu temada siyah kalan ve okunmayan sayfa ve bölüm başlıkları düzeltildi.
 - CI her çalışmada ana ekranların Türkçe fotoğraflarını çeker (`ScreensTest`, çıktı: `test-results-api36/outputs/screens`).
 - Kilitli bir araca dokunmak artık kısa bir uyarı değil, Premium'un ne olduğunu ve nasıl alınacağını gösteren ekranı açar.

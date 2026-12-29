@@ -59,7 +59,9 @@ import com.baris.screenshotvault.core.premium.PremiumFeature
 import java.text.DateFormat
 import java.util.Date
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 private const val PRIVACY_URL = "https://github.com/cerbug45/screenshot-vault/blob/main/PRIVACY.md"
 private const val SUBSCRIPTION_URL = "https://play.google.com/store/account/subscriptions?sku=premium&package="
@@ -88,7 +90,7 @@ fun PremiumScreen(wanted: PremiumFeature?, onBack: () -> Unit) {
             }
             Group {
                 CodeRow()
-                GroupRow(stringResource(R.string.plan_restore), Modifier.clickable { Premium.connect(context) }, R.drawable.ic_restore)
+                Restore()
                 if (Premium.subscribed(context)) {
                     GroupRow(stringResource(R.string.premium_manage), Modifier.clickable { context.openLink(SUBSCRIPTION_URL + context.packageName) }, R.drawable.ic_settings) { Chevron() }
                 }
@@ -202,6 +204,36 @@ private fun DayPass(feature: PremiumFeature) {
     }
 }
 
+/** Looks for a subscription with Google Play and, for someone who is signed in, for a code used before. Says what came of it. */
+@Composable
+private fun Restore() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    GroupRow(
+        stringResource(R.string.plan_restore),
+        Modifier.clickable(enabled = !busy) {
+            busy = true
+            scope.launch {
+                try {
+                    Premium.connect(context)
+                    if (BuildConfig.PREMIUM_API_URL.isNotEmpty() && signedInAs() != null) {
+                        (restoreCode() as? RedeemResult.Success)?.let { Premium.setCode(context, it.until, it.entitlement) }
+                    }
+                    // Google Play answers in its own time.
+                    val found = withTimeoutOrNull(RESTORE_MS) { Premium.active.first { it } } != null
+                    Toast.makeText(context, if (found) R.string.restore_found else R.string.restore_nothing, Toast.LENGTH_LONG).show()
+                } finally {
+                    busy = false
+                }
+            }
+        },
+        R.drawable.ic_restore,
+    ) { if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) }
+}
+
+private const val RESTORE_MS = 5_000L
+
 private val codeFormat = Regex("SV-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}")
 
 @Composable
@@ -218,25 +250,20 @@ private fun CodeRow() {
     val signInFailed = stringResource(R.string.premium_sign_in_failed)
     val unavailable = stringResource(R.string.premium_unavailable)
     val locked = stringResource(R.string.premium_locked)
+    val nothing = stringResource(R.string.restore_nothing)
 
-    fun activate() {
-        val entered = code.trim().uppercase(java.util.Locale.ROOT)
-        message = when {
-            BuildConfig.PREMIUM_API_URL.isEmpty() -> unavailable
-            !codeFormat.matches(entered) -> invalid
-            else -> null
-        }
-        if (message != null) return
+    /** Asks the server in the name of the account, after signing in where nobody is. */
+    fun run(question: suspend () -> RedeemResult) {
         busy = true
         scope.launch {
             try {
                 signIn(context)
-                message = when (val result = redeem(entered)) {
-                    is RedeemResult.Success -> {
-                        Premium.setCodeUntil(context, result.until)
+                message = when (val result = question()) {
+                    is RedeemResult.Success -> if (Premium.setCode(context, result.until, result.entitlement)) {
                         code = ""
                         success
-                    }
+                    } else network
+                    RedeemResult.Nothing -> nothing
                     is RedeemResult.Locked -> String.format(locked, (result.seconds + 59) / 60)
                     RedeemResult.Invalid -> invalid
                     RedeemResult.Network -> network
@@ -251,6 +278,16 @@ private fun CodeRow() {
                 busy = false
             }
         }
+    }
+
+    fun activate() {
+        val entered = code.trim().uppercase(java.util.Locale.ROOT)
+        message = when {
+            BuildConfig.PREMIUM_API_URL.isEmpty() -> unavailable
+            !codeFormat.matches(entered) -> invalid
+            else -> null
+        }
+        if (message == null) run { redeem(entered) }
     }
 
     GroupRow(stringResource(R.string.premium_have_code), Modifier.clickable { typing = !typing }, R.drawable.ic_card) { Chevron() }
@@ -268,6 +305,9 @@ private fun CodeRow() {
             )
             Button(::activate, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !busy && code.isNotBlank(), shape = MaterialTheme.shapes.medium) {
                 Text(stringResource(R.string.premium_activate))
+            }
+            if (BuildConfig.PREMIUM_API_URL.isNotEmpty()) {
+                TextButton({ message = null; run { restoreCode() } }, enabled = !busy) { Text(stringResource(R.string.restore_code)) }
             }
             message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         }

@@ -144,6 +144,9 @@ Gerçek kimlikler depoda durmaz; `~/.gradle/gradle.properties` içine veya derle
 | `admobBannerId`, `admobRewardedId` | reklam birimleri | debug: deneme reklamı; release: reklam yok |
 | `playLicenseKey` | satın alma imzasının denetimi | imza denetlenmez |
 | `premiumApiUrl` | premium kodu hizmeti | kod girişi kapalı |
+| `premiumPublicKey` | sunucunun imzaladığı premium süresinin denetimi | imzasız süre de kabul edilir |
+
+Premium kodları için `worker/` içindeki iki dosya Cloudflare Worker'ınıza eklenir; adımlar `worker/entitlement.js` dosyasının başındadır. Önce Worker'ı yayınlayın, sonra `premiumPublicKey` ile derleyin. Sınamak için: `node --test worker/worker.test.mjs`.
 
 Reklam kuralları `core/premium/AdPolicy.kt` içindedir ve `PremiumTest` ile sınanır.
 

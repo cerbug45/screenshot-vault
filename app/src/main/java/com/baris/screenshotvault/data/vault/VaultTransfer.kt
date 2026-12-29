@@ -2,6 +2,7 @@ package com.baris.screenshotvault.data.vault
 
 import android.content.Context
 import android.net.Uri
+import com.baris.screenshotvault.core.database.Traces
 import com.baris.screenshotvault.core.database.VaultDao
 import com.baris.screenshotvault.core.vault.VaultEntry
 import com.baris.screenshotvault.data.image.ImageStore
@@ -23,6 +24,7 @@ class VaultTransfer @Inject constructor(
     private val dao: VaultDao,
     private val repository: ScreenshotRepository,
     private val store: ImageStore,
+    private val traces: Traces,
 ) {
     suspend fun canDeleteOriginal(item: Screenshot): Boolean = store.canDeleteOriginal(item.uri)
 
@@ -35,6 +37,7 @@ class VaultTransfer @Inject constructor(
         return withContext(NonCancellable) {
             val deleted = !deleteOriginal || store.deleteOriginal(item.uri)
             repository.delete(item.id)
+            traces.wipeLater()
             deleted
         }
     }

@@ -42,6 +42,7 @@ import com.baris.screenshotvault.R
 import com.baris.screenshotvault.core.database.DocumentEntity
 import com.baris.screenshotvault.core.database.LifeDao
 import com.baris.screenshotvault.core.database.TripEntity
+import com.baris.screenshotvault.core.designsystem.Loading
 import com.baris.screenshotvault.core.designsystem.Chevron
 import com.baris.screenshotvault.core.designsystem.ConfirmDialog
 import com.baris.screenshotvault.core.designsystem.DayField
@@ -111,7 +112,7 @@ fun TripsRoute(onBack: () -> Unit, onTrip: (Long) -> Unit, viewModel: TripsViewM
     val trips by viewModel.trips.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(stringResource(R.string.trips_title), onBack)
-        val all = trips ?: return@Column
+        val all = trips ?: return@Column Loading()
         if (all.isEmpty()) return@Column EmptyState(R.drawable.ic_trip, stringResource(R.string.trips_empty))
         val today = LocalDate.now().toEpochDay()
         val (coming, past) = all.partition { it.first.endDay >= today }

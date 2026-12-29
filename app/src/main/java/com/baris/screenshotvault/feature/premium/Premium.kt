@@ -13,6 +13,7 @@ import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
 import com.baris.screenshotvault.BuildConfig
+import com.baris.screenshotvault.core.premium.Entitlement
 import com.baris.screenshotvault.core.premium.PremiumFeature
 import com.baris.screenshotvault.core.premium.PurchaseCheck
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,11 +36,34 @@ object Premium {
 
     fun subscribed(context: Context) = store(context).getBoolean("subscribed", false)
 
-    /** Until when a code has given premium, in seconds; 0 if none has. */
-    fun codeUntil(context: Context) = store(context).getLong("until", 0)
+    /**
+     * Until when a code has given premium, in seconds; 0 if none has. Once the app knows the server's key, only what the server
+     * has signed counts, and only for the account it was signed for.
+     */
+    fun codeUntil(context: Context): Long {
+        if (BuildConfig.PREMIUM_PUBLIC_KEY.isEmpty()) return store(context).getLong("until", 0)
+        val given = Entitlement.read(BuildConfig.PREMIUM_PUBLIC_KEY, store(context).getString("entitlement", null)) ?: return 0
+        val account = accountId()
+        return if (account == null || account == given.account) given.until else 0
+    }
+
+    /** False if the server's answer is not signed as it should be; nothing is changed then. */
+    fun setCode(context: Context, until: Long, entitlement: String?): Boolean {
+        val edit = store(context).edit().putLong("until", until)
+        if (BuildConfig.PREMIUM_PUBLIC_KEY.isNotEmpty()) {
+            val given = Entitlement.read(BuildConfig.PREMIUM_PUBLIC_KEY, entitlement) ?: return false
+            // The server's clock is right, whatever this device has shown before.
+            edit.putString("entitlement", entitlement).putLong("latest", given.issued)
+        } else {
+            edit.remove("latest")
+        }
+        edit.apply()
+        reload(context)
+        return true
+    }
 
     fun setCodeUntil(context: Context, until: Long) {
-        store(context).edit().putLong("until", until).apply()
+        store(context).edit().putLong("until", until).remove("latest").apply()
         reload(context)
     }
 
@@ -49,7 +73,10 @@ object Premium {
     /** Reads what is stored. Called before the first screen, so that nothing is locked or advertised for a moment. */
     fun reload(context: Context) {
         Unlocks.reload(context)
-        state.value = subscribed(context) || store(context).getLong("until", 0) * 1000 > System.currentTimeMillis()
+        val now = System.currentTimeMillis() / 1000
+        val latest = store(context).getLong("latest", 0)
+        if (now > latest) store(context).edit().putLong("latest", now).apply()
+        state.value = subscribed(context) || Entitlement("", codeUntil(context), 0).isRunning(now, latest)
     }
 
     /** Safe to call again; it then only asks Play what is owned. */

@@ -818,4 +818,18 @@
     <string name="read_again_note">Reading everything again takes a while. Search keeps working in the meantime.</string>
     <string name="tag_undo">Undo removing “%1$s”</string>
     <string name="image_select">Select</string>
+    <string name="restore_code">Bring back a code I used before</string>
+    <string name="restore_found">Premium is active again.</string>
+    <string name="restore_nothing">No subscription or code was found for this account.</string>
+    <string name="receive_label">Add to Screenshot Vault</string>
+    <string name="receive_none">These images could not be added.</string>
+    <plurals name="receive_adding">
+        <item quantity="one">Adding %d image…</item>
+        <item quantity="other">Adding %d images…</item>
+    </plurals>
+    <plurals name="receive_added">
+        <item quantity="one">%d image is being added to the archive</item>
+        <item quantity="other">%d images are being added to the archive</item>
+    </plurals>
+    <string name="progress_notice">Show progress as a notification</string>
 </resources>

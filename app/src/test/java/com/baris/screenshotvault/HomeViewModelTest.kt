@@ -44,7 +44,7 @@ class HomeViewModelTest {
             repository, queue, processor, FakeImportScheduler(scope, processor),
             FolderSources(queue, FakeFolderAccess()), FakeScheduler(), scope,
         )
-        return HomeViewModel(RoomLibraryRepository(dao), repository, imports).also { it.state.launchIn(backgroundScope) }
+        return HomeViewModel(RoomLibraryRepository(dao), repository, imports, FakeAnalysisSettings()).also { it.state.launchIn(backgroundScope) }
     }
 
     @Test
