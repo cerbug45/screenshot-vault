@@ -12,6 +12,8 @@ import com.baris.screenshotvault.core.database.TagOnImage
 import com.baris.screenshotvault.core.database.SearchMeta
 import com.baris.screenshotvault.core.database.VisualCounts
 import com.baris.screenshotvault.core.database.VisualResult
+import com.baris.screenshotvault.core.database.SeenLabels
+import com.baris.screenshotvault.core.database.FiledRow
 import com.baris.screenshotvault.core.database.TagEntity
 import com.baris.screenshotvault.core.database.ScreenshotTagEntity
 import com.baris.screenshotvault.domain.model.ContentFormat
@@ -20,6 +22,7 @@ import com.baris.screenshotvault.domain.model.TagSource
 import com.baris.screenshotvault.data.image.ImageInfo
 import com.baris.screenshotvault.data.image.ImageStore
 import com.baris.screenshotvault.data.image.ImageStoreException
+import com.baris.screenshotvault.data.image.Detail
 import com.baris.screenshotvault.data.image.ImageTile
 import com.baris.screenshotvault.data.image.StoredImage
 import com.baris.screenshotvault.core.database.ImportBatchEntity
@@ -115,6 +118,17 @@ class FakeDao : ScreenshotDao {
     override fun observeByIds(ids: List<Long>) = rows.map { list -> list.filter { it.id in ids } }
 
     override suspend fun setVisualLabels(id: Long, labels: String) = Unit
+    override suspend fun outdatedLabels(version: Int, limit: Int) = emptyList<SeenLabels>()
+
+    private fun ScreenshotEntity.filed(chars: Int) = FiledRow(id, displayName, extractedText.take(chars), categoryId, subcategoryId)
+
+    override fun observeFiledByHand(chars: Int, limit: Int) = rows.map { list ->
+        list.filter { it.categoryIsManual && it.categoryId != null }.sortedByDescending { it.id }.take(limit).map { it.filed(chars) }
+    }
+
+    override suspend fun filedAutomatically(after: Long, chars: Int, version: Int, limit: Int) = rows.value
+        .filter { it.id > after && !it.categoryIsManual && it.ocrStatus == "COMPLETED" && it.classifierVersion >= version }
+        .sortedBy { it.id }.take(limit).map { it.filed(chars) }
 
     override suspend fun forgetDocument(id: Long) = Unit
 
@@ -373,7 +387,7 @@ class FakeStore : ImageStore {
     override suspend fun isDurable(uri: String, storageType: String) = uri !in broken
     override suspend fun discard(uri: String, storageType: String) { discarded += uri }
     override suspend fun removeOrphans(knownUris: Set<String>) = Unit
-    override suspend fun forEachTile(uri: String, action: suspend (ImageTile) -> Unit) = Unit
+    override suspend fun forEachTile(uri: String, detail: Detail, action: suspend (ImageTile) -> Unit) = Unit
 }
 
 class FakeScheduler : OcrScheduler {

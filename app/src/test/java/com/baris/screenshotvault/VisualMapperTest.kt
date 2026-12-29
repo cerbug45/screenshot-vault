@@ -67,6 +67,21 @@ class VisualMapperTest {
     }
 
     @Test
+    fun twoLabelsOfOneKindSupportEachOther() {
+        assertNull(VisualMapper.map(listOf("beach" to 0.75f)).subcategory)
+        assertEquals(Subcategory.NATURE_LANDSCAPE, VisualMapper.map(listOf("beach" to 0.75f, "lake" to 0.72f)).subcategory)
+        // The same label on two tiles is one piece of evidence.
+        assertNull(VisualMapper.map(listOf("beach" to 0.75f, "beach" to 0.74f)).subcategory)
+    }
+
+    @Test
+    fun occasionsPlacesAndSportsHaveTheirOwnPlace() {
+        assertEquals(Subcategory.PEOPLE_PETS_EVENT, VisualMapper.map(listOf("person" to 0.9f, "bride" to 0.85f)).subcategory)
+        assertEquals(Subcategory.TRAVEL_PLACE, VisualMapper.map(listOf("castle" to 0.88f)).subcategory)
+        assertEquals(Subcategory.ENTERTAINMENT_SPORT, VisualMapper.map(listOf("soccer" to 0.9f)).subcategory)
+    }
+
+    @Test
     fun everyConceptKeyCarriesThePrefix() {
         assertTrue(VisualConcept.entries.all { it.key.startsWith("visual_") })
     }

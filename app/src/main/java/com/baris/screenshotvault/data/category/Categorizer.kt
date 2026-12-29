@@ -1,16 +1,18 @@
 package com.baris.screenshotvault.data.category
 
 import com.baris.screenshotvault.core.category.CategoryClassifier
+import com.baris.screenshotvault.core.category.TextJudge
 import com.baris.screenshotvault.core.database.QueuedImage
 import com.baris.screenshotvault.core.database.ScreenshotDao
 import com.baris.screenshotvault.data.image.ImageStore
+import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -27,7 +29,11 @@ import kotlinx.coroutines.withContext
  * This is kept in memory only.
  */
 @Singleton
-class Categorizer @Inject constructor(private val dao: ScreenshotDao, private val store: ImageStore) {
+class Categorizer @Inject constructor(
+    private val dao: ScreenshotDao,
+    private val store: ImageStore,
+    private val judge: TextJudge = TextJudge.Plain,
+) {
     /** Runs until cancelled. */
     suspend fun run(dispatcher: CoroutineDispatcher = Dispatchers.Default): Unit = withContext(dispatcher) {
         coroutineScope {
@@ -35,13 +41,19 @@ class Categorizer @Inject constructor(private val dao: ScreenshotDao, private va
             val events = Channel<Event>(Channel.UNLIMITED)
             val setAside = mutableSetOf<Long>()
             val failures = mutableMapOf<Long, Failure>()
+            // Only the latest queue is kept. After a new version of the rules it names every image there is, and it changes
+            // with each one that is done.
+            val latest = AtomicReference<List<QueuedImage>?>()
             launch {
-                dao.observeUnclassified(CategoryClassifier.VERSION).distinctUntilChanged()
-                    .collect { events.send(Event.Changed(it)) }
+                dao.observeUnclassified(CategoryClassifier.VERSION).distinctUntilChanged().conflate().collect {
+                    if (latest.getAndSet(it) == null) events.send(Event.Changed)
+                    if (it.isNotEmpty()) delay(PACE_MS)
+                }
             }
+            var isPrepared = false
             for (event in events) {
                 when (event) {
-                    is Event.Changed -> event.queue.forEach { image ->
+                    Event.Changed -> latest.getAndSet(null).orEmpty().forEach { image ->
                         val failure = failures[image.id]
                         if (failure?.uri != null && failure.uri != image.uri) {
                             failure.retry?.cancel()
@@ -55,7 +67,8 @@ class Categorizer @Inject constructor(private val dao: ScreenshotDao, private va
                 while (true) {
                     val batch = dao.unclassified(CategoryClassifier.VERSION).filterNot { it in setAside }.take(BATCH)
                     if (batch.isEmpty()) break
-                    dao.ensureCategories()
+                    if (!isPrepared) dao.ensureCategories()
+                    isPrepared = true
                     for (id in batch) {
                         var uri: String? = null
                         if (analyseOne(id) { uri = it }) {
@@ -83,7 +96,7 @@ class Categorizer @Inject constructor(private val dao: ScreenshotDao, private va
         val row = dao.findById(id)
         if (row != null) {
             onUri(row.uri)
-            val result = analyse(store, row.uri, row.displayName, row.mimeType, row.extractedText)
+            val result = analyse(store, row, judge)
             // Refused only if the row was deleted or its text changed; the next round sees it as it is now.
             dao.applyAnalysis(id, row.extractedText, result)
         }
@@ -95,7 +108,7 @@ class Categorizer @Inject constructor(private val dao: ScreenshotDao, private va
     }
 
     private sealed interface Event {
-        class Changed(val queue: List<QueuedImage>) : Event
+        data object Changed : Event
         class Due(val id: Long, val uri: String?) : Event
     }
 
@@ -103,6 +116,7 @@ class Categorizer @Inject constructor(private val dao: ScreenshotDao, private va
 
     private companion object {
         const val BATCH = 50
+        const val PACE_MS = 1_000L
         val RETRY_DELAYS_MS = listOf(60_000L, 5 * 60_000L, 30 * 60_000L)
     }
 }

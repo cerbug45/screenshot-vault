@@ -1,6 +1,7 @@
 package com.baris.screenshotvault.core.insight
 
 import com.baris.screenshotvault.core.text.SearchText
+import com.baris.screenshotvault.core.text.StatusBar
 import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.Subcategory
 import java.time.LocalDate
@@ -39,7 +40,7 @@ data class DocumentFacts(
 /** Reads receipts, invoices, tickets, bookings and similar documents from recognised text, by rules and on the device. */
 object DocumentReader {
     /** Also covers [SensitiveScanner], which reads in the same go. Raise this whenever results can change, so that stored texts are read again. What the user corrected stays. */
-    const val VERSION = 3
+    const val VERSION = 4
 
     private class Rule(val type: DocumentType, strong: String, weak: String, vararg val fits: Subcategory) {
         val strong = Words(strong)
@@ -61,8 +62,8 @@ object DocumentReader {
         ),
         Rule(
             DocumentType.PAYMENT,
-            "dekont,ödeme alındı,ödeme makbuzu,havale,eft,fast,para transferi,payment received,payment confirmation,transfer successful,überweisung,zahlungsbestätigung,virement,confirmation de paiement,transferencia,comprobante de pago,comprovante,pix,bukti transfer,bukti pembayaran",
-            "iban,gönderen,alıcı,sender,recipient,empfänger,bénéficiaire,beneficiario,beneficiário,penerima,işlem tutarı,amount,betrag,montant,importe,valor,nominal",
+            "dekont,dekontu,ödeme alındı,ödeme makbuzu,havale,para transferi,payment received,payment confirmation,transfer complete,transfer successful,überweisung,zahlungsbestätigung,virement,confirmation de paiement,transferencia realizada,comprobante de pago,comprovante,pix enviado,bukti transfer,transfer berhasil,bukti pembayaran",
+            "eft,fast,pix,transferencia,iban,gönderen,alıcı,sender,recipient,empfänger,bénéficiaire,beneficiario,beneficiário,penerima,işlem tutarı,amount,betrag,montant,importe,valor,nominal",
             Subcategory.FINANCE_BANK_RECEIPT,
         ),
         Rule(
@@ -79,37 +80,37 @@ object DocumentReader {
         ),
         Rule(
             DocumentType.FLIGHT,
-            "biniş kartı,uçuş no,uçuş,boarding pass,boarding time,flight,flight number,bordkarte,flug,flugnummer,carte d'embarquement,vol,numéro de vol,tarjeta de embarque,vuelo,cartão de embarque,voo,boarding,penerbangan,nomor penerbangan",
-            "kapı,koltuk,yolcu,pnr,havalimanı,gate,seat,passenger,airport,terminal,sitz,flughafen,porte,siège,passager,aéroport,puerta,asiento,pasajero,aeropuerto,portão,assento,passageiro,aeroporto,gerbang,kursi,penumpang,bandara",
+            "biniş kartı,uçuş no,uçuşunuz,boarding pass,boarding time,flight number,your flight,bordkarte,flugnummer,carte d'embarquement,numéro de vol,tarjeta de embarque,cartão de embarque,nomor penerbangan",
+            "uçuş,flight,flug,vol,vuelo,voo,boarding,penerbangan,kapı,koltuk,yolcu,pnr,havalimanı,gate,seat,passenger,airport,terminal,sitz,flughafen,porte,siège,passager,aéroport,puerta,asiento,pasajero,aeropuerto,portão,assento,passageiro,aeroporto,gerbang,kursi,penumpang,bandara",
             Subcategory.TRAVEL_FLIGHT,
         ),
         Rule(
             DocumentType.HOTEL,
-            "otel,otel rezervasyonu,giriş tarihi,çıkış tarihi,check-in,check in,check-out,check out,hotel,hotelbuchung,anreise,abreise,réservation d'hôtel,arrivée,départ,reserva de hotel,llegada,salida,entrada,hospedagem,reservasi hotel,menginap",
-            "gece,oda,misafir,konaklama,rezervasyon,night,nights,room,guest,guests,booking,nächte,zimmer,gäste,nuit,nuits,chambre,noche,noches,habitación,huéspedes,noite,noites,quarto,hóspedes,malam,kamar,tamu",
+            "otel rezervasyonu,giriş tarihi,çıkış tarihi,hotelbuchung,anreise,abreise,réservation d'hôtel,reserva de hotel,hospedagem,reservasi hotel,menginap,booking confirmed,reserva confirmada,réservation confirmée,buchung bestätigt,rezervasyonunuz onaylandı",
+            "otel,oteli,hotel,check-in,check-out,arrivée,départ,llegada,salida,entrada,gece,oda,misafir,konaklama,rezervasyon,night,nights,room,guest,guests,booking,nächte,zimmer,gäste,nuit,nuits,chambre,noche,noches,habitación,huéspedes,noite,noites,quarto,hóspedes,malam,kamar,tamu",
             Subcategory.TRAVEL_ACCOMMODATION,
         ),
         Rule(
             DocumentType.TRANSPORT,
-            "otobüs bileti,tren bileti,yht,sefer,sefer no,peron,feribot,train ticket,bus ticket,platform,fahrkarte,bahnticket,gleis,billet de train,quai,voiture,billete de tren,billete de autobús,andén,passagem de ônibus,plataforma,tiket kereta,tiket bus,kereta api",
-            "kalkış,varış,koltuk,yolcu,departure,arrival,seat,passenger,abfahrt,ankunft,sitzplatz,départ,arrivée,salida,llegada,partida,chegada,poltrona,keberangkatan,kedatangan,bilet,ticket,billet,billete,bilhete,tiket",
+            "otobüs bileti,tren bileti,sefer no,peron,feribot bileti,train ticket,bus ticket,fahrkarte,bahnticket,gleis,billet de train,billete de tren,billete de autobús,andén,passagem de ônibus,tiket kereta,tiket bus,kereta api",
+            "yht,sefer,feribot,platform,quai,voiture,plataforma,kalkış,varış,koltuk,yolcu,departure,arrival,seat,passenger,abfahrt,ankunft,sitzplatz,départ,arrivée,salida,llegada,partida,chegada,poltrona,keberangkatan,kedatangan,bilet,ticket,billet,billete,bilhete,tiket",
             Subcategory.TRAVEL_TICKET_TRANSPORT,
         ),
         Rule(
             DocumentType.EVENT,
-            "konser,tiyatro,etkinlik bileti,festival,concert,theatre,event ticket,admit one,konzert,theater,eintrittskarte,billet de concert,théâtre,spectacle,concierto,teatro,entrada general,show,ingresso,konser musik,tiket acara",
-            "salon,sahne,sıra,kapı açılış,doors open,venue,row,section,einlass,reihe,salle,rang,ouverture des portes,sala,fila,puertas,setor,fileira,abertura dos portões,panggung,bilet,ticket,billet,entrada,tiket",
+            "konser bileti,tiyatro bileti,etkinlik bileti,sinema bileti,concert ticket,event ticket,admit one,eintrittskarte,billet de concert,entrada general,ingresso,konser musik,tiket acara",
+            "konser,tiyatro,sinema,festival,concert,theatre,konzert,theater,théâtre,spectacle,concierto,teatro,show,salon,sahne,sıra,kapı açılış,doors open,venue,row,section,einlass,reihe,salle,rang,ouverture des portes,sala,fila,puertas,setor,fileira,abertura dos portões,panggung,bilet,ticket,billet,entrada,tiket",
         ),
         Rule(
             DocumentType.APPOINTMENT,
-            "randevu,randevunuz,randevu tarihi,appointment,termin,terminbestätigung,rendez-vous,cita,cita médica,consulta,agendamento,janji temu",
-            "doktor,dr,hastane,poliklinik,klinik,doctor,clinic,hospital,arzt,praxis,médecin,hôpital,médico,clínica,rumah sakit,saat,uhr",
+            "randevunuz,randevu tarihi,randevu bilgileri,appointment confirmed,your appointment,terminbestätigung,ihr termin,rendez-vous confirmé,cita médica,agendamento,janji temu",
+            "randevu,appointment,termin,rendez-vous,cita,consulta,doktor,dr,hastane,poliklinik,klinik,doctor,clinic,hospital,arzt,praxis,médecin,hôpital,médico,clínica,rumah sakit,saat,uhr",
             Subcategory.HEALTH_APPOINTMENT,
         ),
         Rule(
             DocumentType.PRESCRIPTION,
-            "reçete,e-reçete,reçete no,prescription,rezept,ordonnance,receta médica,receta,receita médica,resep dokter,resep obat",
-            "mg,tablet,kapsül,doz,günde,eczane,dose,pharmacy,tabletten,apotheke,comprimé,pharmacie,comprimidos,farmacia,cápsulas,farmácia,apotek,dosis,sehari",
+            "reçete,e-reçete,reçete no,prescription,ordonnance,receta médica,receita médica,resep dokter,resep obat",
+            "rezept,receta,mg,tablet,kapsül,doz,günde,eczane,dose,pharmacy,tabletten,apotheke,comprimé,pharmacie,comprimidos,farmacia,cápsulas,farmácia,apotek,dosis,sehari",
             Subcategory.HEALTH_PRESCRIPTION_MEDICATION,
         ),
         Rule(
@@ -120,8 +121,8 @@ object DocumentReader {
         ),
         Rule(
             DocumentType.IDENTITY,
-            "kimlik kartı,t.c. kimlik no,tc kimlik no,sürücü belgesi,pasaport,identity card,driving licence,driver license,passport,personalausweis,führerschein,reisepass,carte d'identité,permis de conduire,passeport,documento de identidad,permiso de conducir,pasaporte,carteira de identidade,carteira nacional de habilitação,passaporte,kartu tanda penduduk,surat izin mengemudi,paspor,nik",
-            "doğum tarihi,uyruğu,seri no,son geçerlilik,date of birth,nationality,valid until,geburtsdatum,staatsangehörigkeit,gültig bis,date de naissance,nationalité,fecha de nacimiento,nacionalidad,válido hasta,data de nascimento,nacionalidade,validade,tanggal lahir,kewarganegaraan,berlaku hingga",
+            "kimlik kartı,t.c. kimlik no,tc kimlik no,sürücü belgesi,pasaport,identity card,driving licence,driver license,passport,personalausweis,führerschein,reisepass,carte d'identité,permis de conduire,passeport,documento de identidad,permiso de conducir,pasaporte,carteira de identidade,carteira nacional de habilitação,passaporte,kartu tanda penduduk,surat izin mengemudi,paspor",
+            "nik,doğum tarihi,uyruğu,seri no,son geçerlilik,date of birth,nationality,valid until,geburtsdatum,staatsangehörigkeit,gültig bis,date de naissance,nationalité,fecha de nacimiento,nacionalidad,válido hasta,data de nascimento,nacionalidade,validade,tanggal lahir,kewarganegaraan,berlaku hingga",
             Subcategory.DOCUMENTS_IDENTITY,
         ),
     )
@@ -137,6 +138,7 @@ object DocumentReader {
     private val endWord = Words("son ödeme tarihi,son kullanma tarihi,skt,garanti bitiş,garanti bitiş tarihi,bitiş tarihi,çıkış tarihi,çıkış,son geçerlilik,geçerlilik,check-out,check out,valid until,expires,expiry date,expiration date,due date,warranty until,abreise,gültig bis,fällig am,ablaufdatum,départ,valable jusqu'au,date d'expiration,échéance,salida,válido hasta,fecha de vencimiento,vencimiento,caducidad,saída,válido até,validade,data de vencimento,vencimento,berlaku hingga,jatuh tempo,kedaluwarsa")
     private val birthWord = Words("doğum tarihi,date of birth,birth,geburtsdatum,date de naissance,fecha de nacimiento,data de nascimento,tanggal lahir")
     private val startWord = Words("giriş tarihi,giriş,check-in,check in,anreise,arrivée,llegada,entrada,kalkış,departure,abflug,abfahrt,partida,uçuş tarihi,flight date,keberangkatan")
+    private val startsWord = Words("biniş,biniş saati,boarding,boarding time,kalkış,kalkış saati,departure,departs,einsteigen,abflug,abfahrt,embarquement,départ,embarque,salida,partida,keberangkatan,randevu saati,başlangıç,doors open,kapı açılış")
     private val company = Regex("""(?i)(\bA\.?\s?Ş\.?|\bLTD\b|\bŞTİ\b|\bGMBH\b|\bS\.?A\.?S?\b|\bLTDA\b|\bINC\b|\bLLC\b|\bPT\b|\bAG\b|\bCo\.)""")
     private val hotel = Words("otel,hotel,oteli,hôtel,resort,hostel,pansiyon,apart,suites")
     private val route = Regex("""(?<![\p{L}\d])([A-ZİŞÇÖÜĞ]{3})\s*(?:-|–|—|→|>|/|to|✈)\s*([A-ZİŞÇÖÜĞ]{3})(?![\p{L}\d])""")
@@ -161,7 +163,7 @@ object DocumentReader {
 
     /** [subcategory] is what the image was filed under; it only tips the balance. [today] keeps out dates that cannot be. */
     fun read(text: String, category: CatalogCategory?, subcategory: Subcategory?, today: LocalDate): DocumentFacts {
-        val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        val lines = StatusBar.removed(text.lines().map { it.trim() }.filter { it.isNotEmpty() })
         if (lines.isEmpty()) return DocumentFacts()
         val lineTokens = lines.map { SearchText.tokenize(it) }
         val tokens = lineTokens.flatten()
@@ -180,15 +182,21 @@ object DocumentReader {
         val paid = amounts.any { it.isNotEmpty() }
         // Anything about money needs an amount: an article on invoices is not an invoice.
         if ((type.spending || type == DocumentType.PAYMENT) && !paid) type = DocumentType.NONE
+        val found = totalOf(lineTokens, amounts)
+        val currency = found?.currency ?: amounts.flatten().firstNotNullOfOrNull { it.currency }
+        val dates = DayReader.find(lines.joinToString("\n"), monthBeforeDay = currency == "USD")
+            .filterNot { birthWord.isIn(lineTokens[it.line]) || (it.line > 0 && birthWord.isIn(lineTokens[it.line - 1]) && lineTokens[it.line].size <= 4) }
+        val code = lines.firstNotNullOfOrNull { line ->
+            reference.find(line)?.groupValues?.get(1)?.uppercase()?.takeIf { code -> code.any { it.isDigit() } || code.length in 5..8 }
+        }
+        // A ticket or a booking is for a day, a time or a route: a page about hotels has none of them.
+        val isForSomething = dates.isNotEmpty() || code != null || lines.any { DayReader.time(it) != null || route.containsMatchIn(it) }
+        if (type.travel && !isForSomething) type = DocumentType.NONE
         if (type == DocumentType.NONE) return DocumentFacts()
         val margin = best.second - scored[1].second
         val confidence = (0.5f + 0.06f * minOf(best.second, 6) + 0.03f * minOf(margin, 4)).coerceAtMost(0.98f)
 
-        val found = totalOf(lineTokens, amounts)
-        val currency = found?.currency ?: amounts.flatten().firstNotNullOfOrNull { it.currency }
         val taxed = if (type.spending) lineAmount(lineTokens, amounts) { tax.isIn(it) }?.takeIf { it.minor < (found?.minor ?: Long.MAX_VALUE) } else null
-        val dates = DayReader.find(lines.joinToString("\n"), monthBeforeDay = currency == "USD")
-            .filterNot { birthWord.isIn(lineTokens[it.line]) || (it.line > 0 && birthWord.isIn(lineTokens[it.line - 1]) && lineTokens[it.line].size <= 4) }
         fun dated(words: Words) = dates.firstOrNull { words.isIn(lineTokens[it.line]) }
             ?: dates.firstOrNull { it.line > 0 && words.isIn(lineTokens[it.line - 1]) }
         val end = dated(endWord)?.day
@@ -208,9 +216,7 @@ object DocumentReader {
             totalMinor = found?.minor,
             currency = currency.takeIf { found != null },
             taxMinor = taxed?.minor,
-            reference = lines.firstNotNullOfOrNull { line ->
-                reference.find(line)?.groupValues?.get(1)?.uppercase()?.takeIf { code -> code.any { it.isDigit() } || code.length in 5..8 }
-            },
+            reference = code,
             place = if (type == DocumentType.FLIGHT || type == DocumentType.TRANSPORT) placeOf(lines, lineTokens) else null,
             items = items,
             spending = if (type.spending) spendingOf(tokens, category) else null,
@@ -271,7 +277,9 @@ object DocumentReader {
 
     private fun timeNear(lines: List<String>, dayLine: Int?, type: DocumentType): Int? {
         val near = dayLine?.let { at -> listOf(at, at + 1, at - 1).filter { it in lines.indices } }.orEmpty()
-        val order = if (type.travel || type == DocumentType.APPOINTMENT) near + lines.indices else near
+        val said = lines.indices.filter { startsWord.isIn(SearchText.tokenize(lines[it])) }
+        // Before any other time of day comes one that stands with a word for when it begins, or right below it.
+        val order = if (type.travel || type == DocumentType.APPOINTMENT) said + said.map { it + 1 }.filter { it in lines.indices } + near + lines.indices else near
         return order.firstNotNullOfOrNull { DayReader.time(lines[it].replace(Regex("""\d{1,2}[./-]\d{1,2}[./-]\d{2,4}"""), " ")) }
     }
 

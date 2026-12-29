@@ -1,5 +1,7 @@
 package com.baris.screenshotvault.di
 
+import com.baris.screenshotvault.core.category.TextJudge
+import com.baris.screenshotvault.data.category.Judge
 import com.baris.screenshotvault.data.analysis.AnalysisControl
 import com.baris.screenshotvault.data.analysis.AnalysisSettings
 import com.baris.screenshotvault.data.analysis.AnalysisWork
@@ -131,6 +133,9 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindOcrEngine(impl: MlKitOcrEngine): OcrEngine
+
+    @Binds
+    abstract fun bindTextJudge(impl: Judge): TextJudge
 
     @Binds
     abstract fun bindVisualAnalyzer(impl: MlKitVisualAnalyzer): VisualAnalyzer

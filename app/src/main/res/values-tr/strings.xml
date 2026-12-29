@@ -752,4 +752,9 @@
     <string name="ad_label">Reklam</string>
     <string name="premium_locked_hint">Premium ile açılır</string>
     <string name="premium_have_code">Kodum var</string>
+    <string name="tag_visual_celebration">Kutlama</string>
+    <string name="tag_visual_landmark">Gezilecek yer</string>
+    <string name="tag_visual_sport">Spor</string>
+    <string name="tag_visual_music">Müzik</string>
+    <string name="tag_visual_board">Yazı tahtası</string>
 </resources>

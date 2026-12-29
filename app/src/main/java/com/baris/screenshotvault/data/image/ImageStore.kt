@@ -54,7 +54,7 @@ interface ImageStore {
      * Decodes the image upright and no larger than text recognition needs. Very tall images arrive as overlapping
      * tiles, top to bottom. Each bitmap is only valid inside [action]. Throws [ImageStoreException].
      */
-    suspend fun forEachTile(uri: String, action: suspend (ImageTile) -> Unit)
+    suspend fun forEachTile(uri: String, detail: Detail = Detail.TEXT, action: suspend (ImageTile) -> Unit)
 
     /**
      * True if the file says a camera took it. False when it does not, or when access is lost for good (the grant or
@@ -75,6 +75,15 @@ interface ImageStore {
 
     /** Deletes the file on the device for good. Only ever called after the user has confirmed exactly this. */
     suspend fun deleteOriginal(uri: String): Boolean = false
+}
+
+/** How much of an image is needed. Decoding less of it is faster and takes less memory. */
+enum class Detail(internal val pixels: Long) {
+    /** About 24 MB as a bitmap, and more than any phone screen. */
+    TEXT(6_000_000),
+
+    /** To see what is in the picture; the model itself looks at far fewer pixels. */
+    SUBJECT(1_000_000),
 }
 
 /** [keepFrom] until [keepUntil] is the part of [bitmap], in its own pixels, that no other tile is responsible for. */

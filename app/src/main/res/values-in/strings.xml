@@ -731,4 +731,9 @@
     <string name="ad_label">Iklan</string>
     <string name="premium_locked_hint">Terbuka dengan Premium</string>
     <string name="premium_have_code">Saya punya kode</string>
+    <string name="tag_visual_celebration">Perayaan</string>
+    <string name="tag_visual_landmark">Tempat terkenal</string>
+    <string name="tag_visual_sport">Olahraga</string>
+    <string name="tag_visual_music">Musik</string>
+    <string name="tag_visual_board">Papan tulis</string>
 </resources>

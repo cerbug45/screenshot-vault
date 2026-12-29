@@ -7,7 +7,7 @@ import com.baris.screenshotvault.core.text.SearchText
  * leaves, so case, accents and the Turkish i do not matter, and only as whole words.
  */
 internal class Words(phrases: String) {
-    private val list = phrases.split(',').map { SearchText.tokenize(it) }.filter { it.isNotEmpty() }
+    private val list = phrases.split(',').map { SearchText.tokenize(it) }.filter { it.isNotEmpty() }.distinct()
 
     fun isIn(tokens: List<String>): Boolean = count(tokens) > 0
 

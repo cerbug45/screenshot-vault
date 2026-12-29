@@ -760,4 +760,9 @@
     <string name="ad_label">Publicité</string>
     <string name="premium_locked_hint">Disponible avec Premium</string>
     <string name="premium_have_code">J’ai un code</string>
+    <string name="tag_visual_celebration">Fête</string>
+    <string name="tag_visual_landmark">Monument</string>
+    <string name="tag_visual_sport">Sport</string>
+    <string name="tag_visual_music">Musique</string>
+    <string name="tag_visual_board">Tableau</string>
 </resources>

@@ -16,6 +16,8 @@ class ScreenshotVaultApp : Application() {
 
     @Inject lateinit var categorizer: Categorizer
 
+    @Inject lateinit var judge: com.baris.screenshotvault.data.category.Judge
+
     @Inject lateinit var insights: com.baris.screenshotvault.data.insight.InsightRunner
 
     @Inject lateinit var relations: com.baris.screenshotvault.data.insight.RelationRunner
@@ -38,6 +40,8 @@ class ScreenshotVaultApp : Application() {
         scope.launch { runCatching { repository.resumeOcr() } }
         // A database error must not take the app down; the next start picks the work up again.
         scope.launch { runCatching { categorizer.run() } }
+        // Learns from what the user files by hand, and files the like the same way.
+        scope.launch { runCatching { judge.learn() } }
         scope.launch { runCatching { insights.run() } }
         scope.launch { runCatching { relations.run() } }
         scope.launch { runCatching { trips.run() } }

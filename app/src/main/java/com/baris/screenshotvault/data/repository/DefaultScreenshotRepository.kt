@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import com.baris.screenshotvault.data.image.StoredImage
 import com.baris.screenshotvault.data.importing.isPreviewUri
 import com.baris.screenshotvault.data.category.analyse
+import com.baris.screenshotvault.core.category.TextJudge
 import com.baris.screenshotvault.core.category.VisualMapper
 import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.Subcategory
@@ -89,6 +90,7 @@ class DefaultScreenshotRepository @Inject constructor(
     private val store: ImageStore,
     private val ocr: OcrScheduler,
     private val names: SearchNames = SearchNames { NameBook.EMPTY },
+    private val judge: TextJudge = TextJudge.Plain,
 ) : ScreenshotRepository {
     /** Ranking a large library must not hold up the screen. Tests that control time replace it. */
     internal var searchContext: CoroutineContext = Dispatchers.Default
@@ -461,18 +463,19 @@ class DefaultScreenshotRepository @Inject constructor(
     override suspend fun setCategory(id: Long, category: CatalogCategory) {
         dao.ensureCategories()
         dao.writeCategory(id, category.id, manual = true)
+        dao.readAgain(id)
     }
 
     override suspend fun setSubcategory(id: Long, category: CatalogCategory, subcategory: Subcategory?): Boolean {
         require(subcategory == null || subcategory.category == category)
-        return dao.writeManualSubcategory(id, category.id, subcategory?.id) > 0
+        return (dao.writeManualSubcategory(id, category.id, subcategory?.id) > 0).also { if (it) dao.readAgain(id) }
     }
 
     override suspend fun recalculateCategory(id: Long) {
         val row = dao.findById(id) ?: return
         val result = if (row.ocrStatus == "COMPLETED") {
             withContext(Dispatchers.Default) {
-                analyse(store, row.uri, row.displayName, row.mimeType, row.extractedText, imageOptional = true)
+                analyse(store, row, judge, imageOptional = true)
             }
         } else {
             null

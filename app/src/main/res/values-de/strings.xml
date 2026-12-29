@@ -753,4 +753,9 @@
     <string name="ad_label">Anzeige</string>
     <string name="premium_locked_hint">Mit Premium verfügbar</string>
     <string name="premium_have_code">Ich habe einen Code</string>
+    <string name="tag_visual_celebration">Feier</string>
+    <string name="tag_visual_landmark">Sehenswürdigkeit</string>
+    <string name="tag_visual_sport">Sport</string>
+    <string name="tag_visual_music">Musik</string>
+    <string name="tag_visual_board">Tafel</string>
 </resources>

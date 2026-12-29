@@ -45,13 +45,13 @@ class CategoryClassifierTest {
         listOf(
             "", "!!! ??? ...", "Merhaba, nasılsın?", "x".repeat(100_000), "total total total total",
             "for example, one example, proje", "cookie cookies tarife bake", "add this item to the cart later",
-            "boarding pass, satış fişi",
+            "boarding pass, gate; satış fişi, fiş no, kdv",
         ).forEach { assertNull(it, category(it)) }
     }
 
     @Test
     fun tagsDoNotDependOnAClearCategory() {
-        val keys = CategoryClassifier.classify("boarding pass, satış fişi").tags.map { it.key }.toSet()
+        val keys = CategoryClassifier.classify("boarding pass, gate; satış fişi, fiş no, kdv").tags.map { it.key }.toSet()
         assertEquals(setOf("topic_travel", "topic_receipts"), keys)
         assertEquals(
             setOf("has_link", "has_email", "has_amount", "has_date"),
