@@ -1,5 +1,6 @@
 package com.baris.screenshotvault
 
+import com.baris.screenshotvault.data.importing.FolderWatch
 import com.baris.screenshotvault.data.analysis.wakeAnalysis
 import com.baris.screenshotvault.data.analysis.AnalysisControl
 import kotlinx.coroutines.launch
@@ -12,6 +13,7 @@ import com.baris.screenshotvault.core.security.ActivityBiometricGate
 import com.baris.screenshotvault.core.security.SecureScreens
 import com.baris.screenshotvault.data.vault.Vault
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
@@ -41,6 +43,8 @@ import javax.inject.Inject
 /** A FragmentActivity because BiometricPrompt needs one. */
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
+    @Inject lateinit var folderWatch: FolderWatch
+
     @Inject lateinit var analysisControl: AnalysisControl
 
     @Inject lateinit var appLock: AppLock
@@ -114,6 +118,7 @@ class MainActivity : FragmentActivity() {
         super.onStart()
         if (!appLock.locked) contentView().visibility = View.VISIBLE
         lifecycleScope.launch { runCatching { wakeAnalysis(applicationContext, analysisControl) } }
+        lifecycleScope.launch { runCatching { folderWatch.check() } }
     }
 
     override fun onResume() {
@@ -140,6 +145,10 @@ class MainActivity : FragmentActivity() {
 
     /** Blocks screenshots and hides the app's picture among recent apps. */
     private fun secureWindow(secure: Boolean) {
+        // Another app must not lie on top either, neither to read along nor to catch or steer what is touched.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) window.setHideOverlayWindows(secure)
+        // Before Android 12 a touch through such a window is ignored, but only where it matters: some people dim their screen that way.
+        contentView().filterTouchesWhenObscured = SecureScreens.active
         if (secure) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         } else {

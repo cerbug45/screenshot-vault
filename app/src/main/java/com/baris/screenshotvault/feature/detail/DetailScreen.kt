@@ -9,8 +9,6 @@ import com.baris.screenshotvault.core.designsystem.MoreMenu
 import com.baris.screenshotvault.core.insight.DocumentType
 import com.baris.screenshotvault.feature.vault.SensitiveSection
 import com.baris.screenshotvault.feature.relation.RelatedSection
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
 import android.text.format.Formatter
@@ -65,7 +63,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.baris.screenshotvault.R
 import com.baris.screenshotvault.core.designsystem.EmptyState
+import com.baris.screenshotvault.core.premium.PremiumFeature
+import com.baris.screenshotvault.feature.premium.premiumGate
+import com.baris.screenshotvault.feature.share.ShareChoice
+import com.baris.screenshotvault.feature.share.ShareStatus
+import com.baris.screenshotvault.feature.share.ShareViewModel
 import com.baris.screenshotvault.core.designsystem.ScreenEdge
+import com.baris.screenshotvault.core.security.copySensitive
 import com.baris.screenshotvault.core.designsystem.ScreenHeader
 import com.baris.screenshotvault.core.designsystem.SectionTitle
 import com.baris.screenshotvault.domain.model.CatalogCategory
@@ -83,7 +87,9 @@ fun DetailRoute(
     onOpen: (Long) -> Unit,
     onRelations: (Long) -> Unit,
     onProduct: (Long) -> Unit,
+    onSafeShare: (Long) -> Unit,
     viewModel: DetailViewModel = hiltViewModel(),
+    sharing: ShareViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val deleted by viewModel.deleted.collectAsStateWithLifecycle()
@@ -94,6 +100,8 @@ fun DetailRoute(
     val document by viewModel.document.collectAsStateWithLifecycle()
     var moving by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var share by rememberSaveable { mutableStateOf(false) }
+    val pdf = premiumGate(PremiumFeature.PDF)
 
     LaunchedEffect(deleted) { if (deleted) onBack() }
     VaultNotices(onMoved = onBack)
@@ -143,6 +151,7 @@ fun DetailRoute(
                     item,
                     failed = failed,
                     onFavorite = { viewModel.setFavorite(!item.isFavorite) },
+                    onShare = { share = true },
                     onDelete = { confirmDelete = true },
                 )
             }
@@ -151,6 +160,13 @@ fun DetailRoute(
         if (zoomed && item != null) ZoomViewer(item) { zoomed = false }
     }
 
+    ShareStatus(sharing)
+    if (share && item != null) {
+        ShareChoice(
+            { share = false }, onPlain = { sharing.images(listOf(item.id), item.mimeType) }, onSafe = { onSafeShare(item.id) },
+            onPdf = { pdf { sharing.pdf(listOf(item.id)) } },
+        )
+    }
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
@@ -247,7 +263,7 @@ private fun Picture(item: Screenshot, onClick: () -> Unit) {
 
 /** What can be done with the image, always in reach of the thumb. */
 @Composable
-internal fun DetailBar(item: Screenshot, failed: Boolean, onFavorite: () -> Unit, onDelete: () -> Unit) {
+internal fun DetailBar(item: Screenshot, failed: Boolean, onFavorite: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit) {
     val context = LocalContext.current
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     if (failed) {
@@ -264,6 +280,7 @@ internal fun DetailBar(item: Screenshot, failed: Boolean, onFavorite: () -> Unit
             stringResource(if (item.isFavorite) R.string.unfavorite else R.string.favorite),
             onFavorite,
         )
+        BarAction(R.drawable.ic_share, stringResource(R.string.share), onShare)
         BarAction(
             R.drawable.ic_copy,
             stringResource(R.string.ocr_copy),
@@ -312,8 +329,7 @@ private fun ReadFailure(item: Screenshot, onRetry: () -> Unit) {
 }
 
 private fun copy(context: Context, text: String) {
-    val clipboard = context.getSystemService(ClipboardManager::class.java)
-    clipboard.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.ocr_title), text))
+    copySensitive(context, context.getString(R.string.ocr_title), text)
     // Android 13 and later show their own confirmation.
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
         Toast.makeText(context, R.string.ocr_copied, Toast.LENGTH_SHORT).show()

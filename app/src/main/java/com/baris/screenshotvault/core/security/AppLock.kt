@@ -32,6 +32,9 @@ sealed interface LockAction {
     data object Unlock : LockAction
     data class SetEnabled(val enabled: Boolean) : LockAction
     data class SetTimeout(val timeout: LockTimeout) : LockAction
+
+    /** Something that only the owner of the device may do. */
+    class Run(val action: () -> Unit) : LockAction
 }
 
 enum class LockError { TOO_MANY_ATTEMPTS, FAILED }
@@ -137,6 +140,7 @@ class AppLock(private val settings: LockSettings, private val now: () -> Long) {
                 settings.lockTimeout = action.timeout
                 timeout = action.timeout
             }
+            is LockAction.Run -> action.action()
         }
         val ready = held.toList()
         held.clear()

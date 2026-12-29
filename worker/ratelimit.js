@@ -30,6 +30,11 @@ async function limitedRedeem(request, env, user) {
   const response = await handleRedeem(request, env, user);
   if (response.ok) {
     await env.DB.prepare("DELETE FROM premium_rate_limits WHERE firebase_uid = ?").bind(user.uid).run();
+  } else if (response.status >= 500) {
+    // A fault of the server says nothing about the code, so the attempt is given back.
+    await env.DB.prepare(
+      "UPDATE premium_rate_limits SET failures = MAX(failures - 1, 0), locked_until = 0 WHERE firebase_uid = ?"
+    ).bind(user.uid).run();
   }
   return response;
 }

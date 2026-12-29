@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.data.ocr
 
+import com.baris.screenshotvault.core.insight.WordBox
 import java.lang.Character.UnicodeScript
 
 /** The bundled ML Kit models. Each non-Latin model also reads Latin letters. */
@@ -19,10 +20,12 @@ data class OcrLine(
     val bottom: Int,
     val confidence: Float,
     val script: OcrScript,
+    /** The single words, only filled in where someone asks for them. */
+    val words: List<WordBox> = emptyList(),
 )
 
 /**
- * Combines what the five models saw in the same picture. The Latin result is the base and keeps its reading order.
+ * Combines what several models saw in the same picture. The Latin result is the base and keeps its reading order.
  * Another model's line is used only if a real share of it is in that model's own script; it then replaces the lines
  * it covers (the Latin model's guess at those characters) or is added if it covers nothing.
  */
@@ -62,15 +65,8 @@ object LineMerger {
     }
 
     private fun ownScriptShare(line: OcrLine): Float {
-        var letters = 0
-        var own = 0
-        line.text.codePoints().forEach {
-            if (Character.isLetter(it)) {
-                letters++
-                if (UnicodeScript.of(it) in line.script.scripts) own++
-            }
-        }
-        return if (letters == 0) 0f else own.toFloat() / letters
+        val letters = line.text.codePoints().filter { Character.isLetter(it) }.count()
+        return if (letters == 0L) 0f else line.ownLetters().toFloat() / letters
     }
 
     /** True if the two boxes share more than half of the smaller one. */

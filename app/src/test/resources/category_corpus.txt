@@ -1,0 +1,297 @@
+# Written for tests, not taken from anyone's pictures. One text per line: category|subcategory|language|file name|text (⏎ is a new line).
+# "none" means that the app should not file the picture by its text.
+shopping|shopping_product|tr|-|09:41⏎Kablosuz Kulaklık Pro 2⏎4,6 (1.284 değerlendirme)⏎1.899,00 TL⏎Satıcı: Teknoloji Dünyası⏎Yarın kapında⏎Sepete Ekle
+shopping|shopping_product|tr|-|Kadın Keten Gömlek⏎Beden: S M L XL⏎749,90 TL⏎%30 indirim⏎Hemen Al⏎Sepete ekle⏎Benzer ürünler
+shopping|shopping_cart_order|tr|-|Sepetim (3 ürün)⏎Kargo bedava⏎Ara toplam 1.240,00 TL⏎Sepeti onayla
+shopping|shopping_cart_order|tr|-|Siparişiniz alındı⏎Sipariş No: 90417338⏎Tahmini teslimat: 12 Aralık⏎Toplam 640,50 TL⏎Sipariş detayı
+shopping|shopping_shipping|tr|-|Kargoya verildi⏎Takip numarası 7311204958⏎Aras Kargo⏎Paketiniz dağıtım şubesinde⏎Tahmini teslim yarın
+shopping|shopping_shipping|tr|-|Kargonuz dağıtıma çıktı⏎Kurye: Mehmet⏎Teslimat kodu 4471⏎Gönderi takip
+shopping|shopping_coupon_deal|tr|-|Sana özel fırsat!⏎500 TL üzeri alışverişte 100 TL indirim⏎Kupon kodu: KIS100⏎Son gün 31 Aralık
+shopping|shopping_wishlist|tr|-|Favorilerim⏎Nike Air Max 90⏎5.499 TL⏎Fiyat düştü!⏎Bej Trençkot⏎2.199 TL⏎Stokta 2 adet kaldı
+shopping|-|tr|-|Efsane Cuma⏎Tüm ayakkabılarda ikinci ürüne %50⏎Kampanya koşulları⏎Alışverişe başla
+shopping|shopping_product|en|-|Stainless Steel Water Bottle 1L⏎4.7 out of 5 stars 12,304 ratings⏎$24.99⏎FREE delivery Tue, Dec 9⏎In Stock⏎Add to Cart⏎Buy Now
+shopping|shopping_cart_order|en|-|Order summary⏎Items (2): $58.00⏎Shipping: $4.99⏎Order total: $62.99⏎Place your order
+shopping|shopping_cart_order|en|-|Thanks for your order!⏎Order number 112-4839201⏎Arriving Thursday⏎View order details
+shopping|shopping_shipping|en|-|Out for delivery⏎Your package is 6 stops away⏎Tracking number 1Z999AA10123456784⏎UPS
+shopping|shopping_coupon_deal|en|-|BLACK FRIDAY⏎Extra 20% off everything⏎Use promo code SAVE20 at checkout⏎Ends tonight
+shopping|shopping_wishlist|en|-|My wishlist⏎Desk lamp $39⏎Price dropped⏎Leather backpack $129⏎Move to bag
+shopping|shopping_product|de|-|Bosch Akkuschrauber 18V⏎4,5 Sterne⏎129,99 €⏎inkl. MwSt.⏎Auf Lager⏎In den Einkaufswagen⏎Jetzt kaufen
+shopping|shopping_cart_order|de|-|Vielen Dank für Ihre Bestellung⏎Bestellnummer 302-8842190⏎Voraussichtliche Lieferung Freitag⏎Gesamtsumme 54,90 €
+shopping|shopping_shipping|de|-|Ihr Paket ist unterwegs⏎Sendungsnummer 00340434161094⏎DHL⏎Zustellung heute zwischen 14 und 16 Uhr
+shopping|shopping_product|fr|-|Baskets en cuir blanc⏎89,99 €⏎Livraison gratuite⏎Choisir une taille⏎Ajouter au panier
+shopping|shopping_cart_order|fr|-|Merci pour votre commande⏎Numéro de commande FR-55812⏎Livraison prévue le 14 décembre⏎Total 73,40 €
+shopping|shopping_shipping|fr|-|Votre colis est en route⏎Numéro de suivi 6A12345678901⏎Colissimo⏎Livraison demain avant 13h
+shopping|shopping_product|es|-|Zapatillas running mujer⏎59,95 €⏎Envío gratis⏎Selecciona tu talla⏎Añadir al carrito⏎Comprar ahora
+shopping|shopping_shipping|es|-|Tu pedido está en camino⏎Número de seguimiento PQ4F6700123⏎Correos Express⏎Entrega mañana
+shopping|shopping_cart_order|pt|-|Pedido confirmado⏎Número do pedido 7782190⏎Previsão de entrega 15 de dezembro⏎Total R$ 189,90⏎Acompanhar pedido
+shopping|shopping_product|pt|-|Fone de ouvido Bluetooth⏎R$ 249,90⏎10x sem juros⏎Frete grátis⏎Adicionar ao carrinho⏎Comprar agora
+shopping|shopping_cart_order|id|-|Pesanan diproses⏎No. Pesanan 240912ABCD⏎Total Belanja Rp 185.000⏎Gratis Ongkir⏎Beli Lagi
+shopping|shopping_product|id|-|Sepatu Sneakers Pria⏎Rp 299.000⏎Terjual 2,3rb⏎Masukkan Keranjang⏎Beli Sekarang
+shopping|shopping_cart_order|tr|Screenshot_20261203_101112_Trendyol.jpg|Siparişlerim⏎Teslim edildi⏎3 Aralık 2026⏎Değerlendir⏎Tekrar satın al
+receipts|receipts_market_receipt|tr|-|BİM BİRLEŞİK MAĞAZALAR A.Ş.⏎TARİH 03/12/2026 SAAT 18:42⏎FİŞ NO 0482⏎SÜT 1L %1 *42,50⏎EKMEK %1 *15,00⏎TOPKDV *0,57⏎TOPLAM *57,50⏎KREDİ KARTI *57,50
+receipts|receipts_market_receipt|tr|-|YAZAR KASA FİŞİ⏎LEZZET LOKANTASI⏎KDV 8,00⏎TOPLAM 88,00⏎NAKİT 100,00⏎PARA ÜSTÜ 12,00
+receipts|receipts_market_receipt|tr|-|MİGROS TİC. A.Ş.⏎Elma 1,240 kg x 39,95⏎Peynir 189,90⏎ARA TOPLAM 239,44⏎TOPLAM KDV 2,37⏎TOPLAM 239,44⏎Bizi tercih ettiğiniz için teşekkürler
+receipts|receipts_bill|tr|-|Enerjisa⏎Elektrik Faturası⏎Tesisat No 4002918833⏎Son ödeme tarihi 28.12.2026⏎Ödenecek Tutar 612,40 TL
+receipts|receipts_bill|tr|-|Turkcell⏎Aralık faturanız kesildi⏎Fatura tutarı 389,00 TL⏎Son ödeme tarihi 05.01.2027⏎Faturayı öde
+receipts|receipts_bill|tr|-|e-ARŞİV FATURA⏎Fatura No GIB2026000001234⏎VKN 1234567890⏎Vergi Dairesi Kadıköy⏎Mal Hizmet Toplam Tutarı 1.500,00⏎Hesaplanan KDV 300,00⏎Vergiler Dahil Toplam 1.800,00 TL
+receipts|receipts_subscription|tr|-|Aboneliğiniz yenilendi⏎Spotify Premium Bireysel⏎Aylık 99,00 TL⏎Sonraki ödeme 12 Ocak 2027⏎Aboneliği yönet
+receipts|receipts_warranty|tr|-|GARANTİ BELGESİ⏎Ürün: Buzdolabı⏎Seri No BX449201⏎Garanti süresi 3 yıl⏎Yetkili satıcı kaşe imza
+receipts|receipts_bill|tr|-|İSKİ⏎Su Faturası⏎Sözleşme Hesap No 77120934⏎Okuma tarihi 02.12.2026⏎Tüketim 14 m3⏎Toplam 318,20 TL
+receipts|receipts_market_receipt|en|-|TRADER JOE'S⏎12/03/2026 18:42⏎MILK 1 GAL 3.99⏎BREAD 2.49⏎SUBTOTAL 6.48⏎TAX 0.00⏎TOTAL 6.48⏎VISA ENDING 4417⏎THANK YOU
+receipts|receipts_market_receipt|en|-|Corner Cafe⏎Server: Anna Table 12⏎2 Latte 9.00⏎1 Bagel 4.50⏎Subtotal 13.50⏎Tax 1.20⏎Tip 2.70⏎Total 17.40⏎Cash 20.00 Change 2.60
+receipts|receipts_bill|en|-|INVOICE⏎Invoice number INV-2093⏎Bill to: Northwind Ltd⏎Due date 01/15/2027⏎Amount due $1,240.00
+receipts|receipts_bill|en|-|Your electricity bill is ready⏎Billing period Nov 1 - Nov 30⏎Amount due $84.12⏎Pay by December 20
+receipts|receipts_subscription|en|-|Your subscription renews soon⏎iCloud+ 200GB⏎$2.99/month⏎Next billing date January 4⏎Manage subscription
+receipts|receipts_warranty|en|-|LIMITED WARRANTY⏎This product is warranted against defects for two years from the date of purchase⏎Serial number SN88201
+receipts|receipts_market_receipt|de|-|REWE Markt GmbH⏎Milch 1,29⏎Brot 2,49⏎SUMME EUR 3,78⏎Geg. BAR 5,00⏎Rückgeld BAR 1,22⏎MwSt 7% 0,25⏎Bon-Nr. 4432⏎Vielen Dank für Ihren Einkauf
+receipts|receipts_bill|de|-|Rechnung⏎Rechnungsnummer RE-20431⏎Rechnungsdatum 05.11.2026⏎Zwischensumme 100,00 €⏎MwSt 19% 19,00 €⏎Gesamtbetrag 119,00 €⏎Zahlbar bis 19.11.2026
+receipts|receipts_bill|de|-|Stadtwerke München⏎Stromrechnung⏎Abschlag 78,00 €⏎Fällig am 01.12.2026⏎Kundennummer 5544120
+receipts|receipts_market_receipt|fr|-|CARREFOUR CITY⏎Lait 1,15⏎Baguette 1,05⏎TOTAL TTC 2,20 €⏎TVA 5,5% 0,11⏎CARTE BANCAIRE 2,20⏎Ticket de caisse⏎Merci de votre visite
+receipts|receipts_bill|fr|-|FACTURE N° F-2026-118⏎Date d'échéance 30/12/2026⏎Total HT 250,00 €⏎TVA 20% 50,00 €⏎Total TTC 300,00 €⏎Net à payer 300,00 €
+receipts|receipts_market_receipt|es|-|MERCADONA S.A.⏎Factura simplificada⏎1 LECHE ENTERA 0,92⏎1 PAN 0,85⏎TOTAL (€) 1,77⏎TARJETA BANCARIA 1,77⏎IVA 4% 0,07
+receipts|receipts_bill|es|-|Factura de luz⏎Endesa⏎Importe total 64,30 €⏎Fecha de vencimiento 22/12/2026⏎Periodo de facturación noviembre
+receipts|receipts_market_receipt|pt|-|SUPERMERCADO EXTRA⏎CUPOM FISCAL⏎ARROZ 5KG 27,90⏎FEIJAO 8,49⏎TOTAL R$ 36,39⏎DINHEIRO 40,00⏎TROCO 3,61⏎CNPJ 12.345.678/0001-90
+receipts|receipts_bill|pt|-|Nota Fiscal Eletrônica⏎NF-e 000.123.456⏎Valor total da nota R$ 540,00⏎Vencimento 10/01/2027⏎Boleto
+receipts|receipts_market_receipt|id|-|INDOMARET⏎STRUK BELANJA⏎INDOMIE GRG 3.500⏎AQUA 600ML 4.000⏎TOTAL 7.500⏎TUNAI 10.000⏎KEMBALI 2.500⏎TERIMA KASIH
+receipts|receipts_bill|id|-|Tagihan Listrik PLN⏎ID Pelanggan 5321100442⏎Periode Desember 2026⏎Total Tagihan Rp 312.500⏎Jatuh tempo 20 Desember
+receipts|receipts_market_receipt|tr|-|SHELL⏎MOTORİN 38,20 LT⏎PLAKA 34 ABC 123⏎FİŞ NO 1180⏎KDV %20 312,00⏎TOPLAM 1.872,00
+travel|travel_flight|tr|-|09:41⏎BİNİŞ KARTI⏎IST → ESB⏎TK 2124⏎Kapı 214 Koltuk 12A⏎Biniş 08:35⏎PNR X7K2QP
+travel|travel_flight|tr|-|Pegasus⏎Uçuşunuz için check-in açıldı⏎Sabiha Gökçen - Antalya⏎15 Ocak Cuma 07:20⏎Koltuk seç
+travel|travel_flight|tr|-|Gidiş uçuşu⏎İstanbul (SAW) 10:05⏎Berlin (BER) 12:00⏎Aktarmasız⏎3.420 TL⏎Kabin bagajı dahil
+travel|travel_accommodation|tr|-|Rezervasyonunuz onaylandı⏎Deniz Butik Otel, Bodrum⏎Giriş 14 Haziran⏎Çıkış 17 Haziran⏎3 gece, 2 yetişkin⏎Ücretsiz iptal
+travel|travel_accommodation|tr|-|Kapadokya Mağara Suit⏎Gecelik 2.850 TL⏎Kahvaltı dahil⏎9,1 Harika⏎Oda seç
+travel|travel_ticket_transport|tr|-|Otobüs Bileti⏎Kamil Koç⏎İzmir Otogarı → Ankara AŞTİ⏎Kalkış 23:30⏎Peron 42 Koltuk 17
+travel|travel_ticket_transport|tr|-|TCDD Taşımacılık⏎YHT Ankara - Konya⏎Kalkış 08:00 Varış 09:45⏎Vagon 3 Koltuk 4B⏎Bilet No 88201443
+travel|travel_map_location|tr|-|Kadıköy Rıhtım⏎23 dk (9,4 km)⏎En hızlı rota⏎D100 üzerinden⏎Yol tarifi⏎Başlat
+travel|travel_place|tr|-|Roma'da gezilecek yerler⏎1. Kolezyum⏎2. Trevi Çeşmesi⏎3. Vatikan Müzeleri⏎Rotaya ekle
+travel|travel_flight|en|-|BOARDING PASS⏎SMITH/JOHN⏎JFK to LHR⏎Flight BA178⏎Gate B32 Seat 14C⏎Boarding 18:35
+travel|travel_flight|en|-|Your flight is delayed⏎UA 415 San Francisco - Denver⏎New departure 3:45 PM⏎Terminal 3 Gate F12
+travel|travel_accommodation|en|-|Booking confirmed⏎Seaside Inn⏎Check-in Fri, Jun 14⏎Check-out Mon, Jun 17⏎3 nights, 2 guests⏎Free cancellation
+travel|travel_ticket_transport|en|-|Train ticket⏎London Paddington to Bristol⏎Departs 10:30⏎Coach B Seat 21⏎Platform 4
+travel|travel_map_location|en|-|18 min (6.2 mi)⏎Fastest route now due to traffic⏎via I-280 S⏎Directions⏎Start
+travel|travel_place|en|-|Things to do in Lisbon⏎Belém Tower⏎Alfama walking tour⏎Top attractions⏎Save to trip
+travel|travel_flight|de|-|Bordkarte⏎Frankfurt FRA → Istanbul IST⏎Flug LH1300⏎Gate A15 Sitz 22F⏎Einsteigen 09:10
+travel|travel_accommodation|de|-|Buchung bestätigt⏎Hotel Alpenblick⏎Anreise 12. Juli⏎Abreise 15. Juli⏎3 Nächte, 2 Gäste⏎Frühstück inklusive
+travel|travel_ticket_transport|de|-|Deutsche Bahn⏎ICE 597⏎Berlin Hbf - München Hbf⏎Gleis 12⏎Abfahrt 08:29⏎Wagen 7 Sitzplatz 54
+travel|travel_flight|fr|-|Carte d'embarquement⏎Paris CDG - Nice NCE⏎Vol AF7700⏎Porte F24 Siège 8A⏎Embarquement 14:20
+travel|travel_accommodation|fr|-|Réservation confirmée⏎Hôtel du Lac⏎Arrivée 3 août⏎Départ 6 août⏎3 nuits, 2 voyageurs
+travel|travel_ticket_transport|fr|-|SNCF Billet électronique⏎Lyon Part-Dieu → Paris Gare de Lyon⏎TGV 6612⏎Voiture 5 Place 61⏎Départ 07:04
+travel|travel_flight|es|-|Tarjeta de embarque⏎Madrid MAD - Sevilla SVQ⏎Vuelo IB8860⏎Puerta J40 Asiento 9D
+travel|travel_accommodation|es|-|Reserva confirmada⏎Hotel Costa Azul⏎Entrada 10 agosto⏎Salida 14 agosto⏎4 noches⏎Desayuno incluido
+travel|travel_flight|pt|-|Cartão de embarque⏎GRU → GIG⏎Voo LA3344⏎Portão 212 Assento 17A⏎Embarque 06:50
+travel|travel_accommodation|pt|-|Reserva confirmada⏎Pousada do Sol⏎Check-in 20 jan⏎Check-out 23 jan⏎3 noites 2 hóspedes
+travel|travel_flight|id|-|Boarding pass⏎Jakarta CGK - Denpasar DPS⏎Penerbangan GA404⏎Kursi 21K⏎Gerbang 14
+travel|travel_ticket_transport|id|-|Tiket Kereta Api⏎Gambir - Yogyakarta⏎Argo Dwipangga⏎Keberangkatan 08:15⏎Gerbong 4 Kursi 10C
+food|food_recipe|tr|-|Mercimek Çorbası⏎Malzemeler⏎1 su bardağı kırmızı mercimek⏎1 adet soğan⏎2 yemek kaşığı tereyağı⏎Yapılışı⏎Soğanı kavurun
+food|food_recipe|tr|-|Islak Kek⏎3 yumurta⏎1 çay bardağı süt⏎1 paket kabartma tozu⏎170 derece fırında 35 dakika pişirin
+food|food_restaurant_menu|tr|-|MENÜ⏎Başlangıçlar⏎Humus 120⏎Ana Yemekler⏎Izgara Köfte 340⏎Kuzu Şiş 420⏎Tatlılar⏎Künefe 180⏎İçecekler
+food|food_delivery_order|tr|-|Yemeksepeti⏎Siparişin yolda⏎Usta Dönerci⏎1x Tavuk Döner Dürüm⏎1x Ayran⏎Tahmini varış 25 dk
+food|food_delivery_order|tr|-|getir yemek⏎Siparişiniz hazırlanıyor⏎Burger King⏎Whopper Menü⏎Kurye yola çıkacak
+food|food_restaurant_menu|tr|-|Köşe Bistro⏎4,8 (2.140 yorum) Restoran⏎Açık · 23:00'te kapanıyor⏎Masa ayırt⏎Menüyü gör
+food|food_recipe|en|-|Banana Bread⏎Ingredients⏎3 ripe bananas⏎1/3 cup melted butter⏎1 tsp baking soda⏎Directions⏎Preheat the oven to 350°F
+food|food_recipe|en|-|One-pot pasta⏎Serves 4 Prep 10 min Cook 20 min⏎2 tbsp olive oil⏎3 cloves garlic, minced⏎Simmer until the pasta is tender
+food|food_restaurant_menu|en|-|DINNER MENU⏎Starters⏎Soup of the day 8⏎Mains⏎Grilled salmon 24⏎Ribeye steak 32⏎Desserts⏎Cheesecake 9
+food|food_delivery_order|en|-|Uber Eats⏎Your order is on the way⏎Pad Thai House⏎Courier: Leo⏎Arriving at 7:25 PM
+food|food_recipe|de|-|Apfelkuchen⏎Zutaten⏎250 g Mehl⏎125 g Butter⏎3 Äpfel⏎Zubereitung⏎Backofen auf 180 Grad vorheizen
+food|food_recipe|fr|-|Crêpes faciles⏎Ingrédients⏎250 g de farine⏎4 œufs⏎Préparation⏎Laisser reposer la pâte 30 minutes⏎Temps de cuisson 15 min
+food|food_restaurant_menu|fr|-|CARTE⏎Entrées⏎Soupe à l'oignon 9€⏎Plats⏎Confit de canard 21€⏎Desserts⏎Crème brûlée 8€
+food|food_recipe|es|-|Tortilla de patatas⏎Ingredientes⏎6 huevos⏎4 patatas⏎Aceite de oliva⏎Preparación⏎Pelar y cortar las patatas
+food|food_restaurant_menu|es|-|MENÚ DEL DÍA⏎Primeros⏎Gazpacho⏎Segundos⏎Merluza a la plancha⏎Postre o café⏎14,50 €
+food|food_recipe|pt|-|Bolo de cenoura⏎Ingredientes⏎3 ovos⏎2 xícaras de farinha de trigo⏎Modo de preparo⏎Asse por 40 minutos
+food|food_delivery_order|pt|-|iFood⏎Seu pedido saiu para entrega⏎Pizzaria Bella⏎1x Pizza Calabresa⏎Previsão 20:15
+food|food_recipe|id|-|Nasi Goreng⏎Bahan-bahan⏎2 piring nasi⏎3 siung bawang putih⏎2 sdm kecap manis⏎Cara membuat⏎Tumis bawang hingga harum
+food|food_delivery_order|id|-|GoFood⏎Pesanan sedang diantar⏎Ayam Geprek Bu Sri⏎Driver: Agus⏎Tiba dalam 12 menit
+social|social_chat|tr|-|Ayşe⏎çevrimiçi⏎Naber? 14:02⏎İyidir senden 14:03⏎Akşam geliyor musun 14:05⏎Mesaj yaz
+social|social_chat|tr|-|Ev Arkadaşları⏎Ali, Can, Siz⏎Can: Siparişim kargoda sepete bir şey eklemeyin 10:12⏎Ali: tamam 10:13⏎Siz: ok 10:15⏎Mesaj
+social|social_chat|tr|-|Annem⏎son görülme bugün 21:14⏎Oğlum yemek yedin mi 20:02⏎Yedim anne 20:10⏎Dün⏎Fotoğraf
+social|social_post|tr|-|elif.yolda⏎Kapadokya⏎1.204 beğenme⏎elif.yolda Güne böyle başlamak⏎38 yorumun tümünü gör⏎2 saat önce
+social|social_post|tr|-|Mert Kaya @mertkaya · 3sa⏎Bugün metroda çok tuhaf bir şey oldu⏎42 Yanıt 118 Repost 1,9 B Beğeni
+social|social_profile|tr|-|gezginmutfak⏎312 gönderi 18,4 B takipçi 402 takip⏎Tarif ve gezi notları⏎Takip Et⏎Mesaj
+social|social_video|tr|-|Evde 10 Dakikada Karın Kası⏎1,2 Mn görüntüleme · 3 ay önce⏎FitTürk 845 B abone⏎Abone ol⏎Paylaş⏎Yorumlar 2,1 B
+social|social_chat|en|-|Mom⏎online⏎Did you eat? 12:01⏎Yes! Just had lunch 12:03⏎Call me later 12:04⏎Type a message
+social|social_chat|en|-|Team Lunch⏎Sam: are we still on for noon? 11:20 AM⏎You: yes, see you there 11:22 AM⏎Delivered⏎iMessage
+social|social_post|en|-|travel_jen⏎Santorini, Greece⏎Liked by mark_t and 2,381 others⏎travel_jen Sunset from the terrace⏎View all 64 comments⏎1 day ago
+social|social_post|en|-|r/mildlyinteresting⏎Posted by u/tealover 5h⏎My tea bag has two strings⏎4.2k upvotes 312 comments⏎Share
+social|social_profile|en|-|nora.design⏎128 posts 9,412 followers 310 following⏎Product designer⏎Follow Message
+social|social_video|en|-|How to tie a tie in 60 seconds⏎3.4M views 2 years ago⏎StyleGuide 512K subscribers⏎Subscribe⏎Like Dislike Share
+social|social_chat|de|-|Lena⏎zuletzt online heute um 18:20⏎Kommst du heute? 18:01⏎Ja, um acht 18:05⏎Nachricht
+social|social_post|de|-|berlin.food⏎Gefällt 845 Mal⏎berlin.food Bestes Sauerteigbrot der Stadt⏎Alle 27 Kommentare ansehen⏎vor 3 Stunden
+social|social_chat|fr|-|Julie⏎en ligne⏎Tu viens ce soir ? 19:02⏎Oui à 20h 19:04⏎Message
+social|social_post|fr|-|paris.sketch⏎1 029 J'aime⏎Voir les 41 commentaires⏎Il y a 5 heures
+social|social_chat|es|-|Lucía⏎en línea⏎¿Ya llegaste? 21:10⏎Sí, estoy en casa 21:12⏎Escribe un mensaje
+social|social_profile|es|-|cocina.facil⏎540 publicaciones 21,3 mil seguidores 180 seguidos⏎Seguir⏎Mensaje
+social|social_chat|pt|-|Bruna⏎visto por último hoje às 22:10⏎Boa noite 22:01⏎Até amanhã 22:03⏎Mensagem
+social|social_video|pt|-|Como fazer pão caseiro⏎845 mil visualizações há 2 meses⏎Canal da Ana 1,1 mi de inscritos⏎Inscrever-se⏎Compartilhar
+social|social_chat|id|-|Rina⏎online⏎Sudah sampai? 17:20⏎Belum, macet 17:22⏎Ketik pesan
+social|social_post|id|-|jalan2.murah⏎2.310 suka⏎Lihat semua 55 komentar⏎3 jam yang lalu
+social|social_post|en|Screenshot_20261111_084500_com.instagram.android.jpg|Good morning from the lake⏎2 hours ago
+social|social_chat|tr|Screenshot_20261111_201500_WhatsApp.jpg|Tamam yarın 9'da orada olurum⏎Harika görüşürüz
+work_education|work_education_meeting|tr|-|Toplantı daveti⏎Haftalık Proje Değerlendirme⏎Salı 14:00 - 15:00⏎Katılımcılar 8⏎Toplantıya katıl
+work_education|work_education_lecture_note|tr|-|Ders 4: Osmanlı Kuruluş Dönemi⏎Konu özeti⏎1. Beylikten devlete geçiş⏎2. İskan politikası⏎Ders notları
+work_education|work_education_exam_homework|tr|-|Vize Sınavı Sonuçları⏎Matematik II 78⏎Fizik I 85⏎Not ortalaması 3,12⏎Öğrenci Bilgi Sistemi
+work_education|work_education_exam_homework|tr|-|Ödev 3⏎Son teslim 18 Aralık 23:59⏎PDF olarak yükleyin⏎Öğretim Üyesi Dr. A. Yılmaz⏎Ödevi teslim et
+work_education|work_education_career|tr|-|Kıdemli Yazılım Mühendisi⏎İstanbul (Hibrit)⏎İş ilanı⏎Aranan nitelikler⏎En az 5 yıl deneyim⏎Hemen başvur
+work_education|work_education_presentation|tr|-|Slayt 12/34⏎2026 Satış Stratejisi⏎Sunum⏎Hedef kitle⏎Büyüme planı
+work_education|work_education_meeting|en|-|Weekly sync⏎Tue 2:00 - 2:30 PM⏎Join with Google Meet⏎8 guests⏎Agenda: roadmap, hiring
+work_education|work_education_lecture_note|en|-|Lecture 7: Photosynthesis⏎Light-dependent reactions⏎Calvin cycle⏎Key terms⏎BIO 101 course notes
+work_education|work_education_exam_homework|en|-|Assignment 2⏎Due Friday 11:59 PM⏎Submit on Canvas⏎Midterm exam grade: 88/100
+work_education|work_education_career|en|-|Senior Product Designer⏎Remote · Full-time⏎About the job⏎Responsibilities⏎5+ years of experience⏎Easy Apply
+work_education|work_education_meeting|de|-|Besprechung⏎Mittwoch 10:00 - 11:00⏎Teilnehmer: 5⏎Tagesordnung⏎An Besprechung teilnehmen
+work_education|work_education_exam_homework|de|-|Klausurergebnis⏎Statistik I⏎Note 1,7⏎Prüfungsamt Universität Leipzig
+work_education|work_education_lecture_note|fr|-|Cours 5 : La Révolution française⏎Chapitre 2⏎Notes de cours⏎Professeur Martin
+work_education|work_education_career|fr|-|Offre d'emploi⏎Chef de projet⏎CDI Paris⏎Profil recherché⏎Postuler
+work_education|work_education_exam_homework|es|-|Tarea 3⏎Fecha de entrega 20 de diciembre⏎Asignatura Biología⏎Examen final 15 enero
+work_education|work_education_career|es|-|Oferta de empleo⏎Desarrollador Android⏎Requisitos⏎3 años de experiencia⏎Inscribirme
+work_education|work_education_meeting|pt|-|Reunião semanal⏎Quinta 15:00 - 16:00⏎Participantes 6⏎Entrar na reunião
+work_education|work_education_exam_homework|pt|-|Prova de Matemática⏎Nota 8,5⏎Trabalho da disciplina entregue⏎Portal do Aluno
+work_education|work_education_exam_homework|id|-|Tugas Bahasa Indonesia⏎Batas pengumpulan 15 Desember⏎Nilai ujian 90⏎Kelas XI
+work_education|work_education_career|id|-|Lowongan Kerja⏎Staf Administrasi⏎Syarat dan kualifikasi⏎Pengalaman 1 tahun⏎Lamar sekarang
+documents|documents_identity|tr|-|TÜRKİYE CUMHURİYETİ KİMLİK KARTI⏎T.C. Kimlik No⏎Soyadı YILMAZ⏎Adı AYŞE⏎Doğum Tarihi 04.05.1988⏎Seri No A12B34567
+documents|documents_contract|tr|-|KİRA SÖZLEŞMESİ⏎Madde 1 - Taraflar⏎Kiraya veren⏎Kiracı⏎Madde 2 - Kira bedeli⏎İmza
+documents|documents_official_letter|tr|-|T.C. KADIKÖY KAYMAKAMLIĞI⏎Sayı: 2026/1184⏎Konu: Başvurunuz hakkında⏎İlgi: 02.12.2026 tarihli dilekçeniz⏎Gereğini rica ederim
+documents|documents_certificate|tr|-|KATILIM SERTİFİKASI⏎Sayın Mehmet Demir⏎İlk Yardım Eğitimi programını başarıyla tamamlamıştır⏎12.10.2026
+documents|documents_form|tr|-|BAŞVURU FORMU⏎Adı Soyadı⏎Adres⏎Telefon⏎Başvuru tarihi⏎İmza
+documents|documents_official_letter|tr|-|İKAMETGAH BELGESİ⏎Nüfus Müdürlüğü⏎Yerleşim yeri adresi⏎Bu belge e-Devlet üzerinden alınmıştır⏎Belge doğrulama kodu
+documents|documents_identity|en|-|PASSPORT⏎UNITED KINGDOM⏎Passport No. 512345678⏎Surname SMITH⏎Nationality BRITISH CITIZEN⏎Date of birth 04 MAY 88⏎P<GBRSMITH<<JOHN<<<<<<<<<
+documents|documents_contract|en|-|SERVICE AGREEMENT⏎This Agreement is entered into by and between the parties⏎1. Term⏎2. Payment⏎IN WITNESS WHEREOF⏎Signature
+documents|documents_certificate|en|-|CERTIFICATE OF COMPLETION⏎This is to certify that Jane Doe⏎has successfully completed⏎Data Analytics Foundations
+documents|documents_identity|en|-|DRIVER LICENSE⏎CALIFORNIA⏎DL I1234568⏎EXP 08/31/2029⏎DOB 08/31/1977⏎CLASS C
+documents|documents_identity|de|-|PERSONALAUSWEIS⏎BUNDESREPUBLIK DEUTSCHLAND⏎Name MUSTERMANN⏎Geburtsdatum 12.08.1983⏎Staatsangehörigkeit DEUTSCH⏎Gültig bis 31.10.2031
+documents|documents_contract|de|-|MIETVERTRAG⏎zwischen Vermieter und Mieter⏎§ 1 Mietsache⏎§ 2 Mietzeit⏎Unterschrift
+documents|documents_identity|fr|-|CARTE NATIONALE D'IDENTITÉ⏎RÉPUBLIQUE FRANÇAISE⏎Nom MARTIN⏎Prénom Claire⏎Nationalité française⏎Date de naissance 13 07 1990
+documents|documents_official_letter|fr|-|Préfecture de Police⏎Objet : votre demande⏎Madame, Monsieur⏎Attestation⏎Veuillez agréer nos salutations distinguées
+documents|documents_identity|es|-|DOCUMENTO NACIONAL DE IDENTIDAD⏎ESPAÑA⏎Apellidos GARCÍA LÓPEZ⏎Nombre CARMEN⏎Fecha de nacimiento 01 01 1980⏎DNI 99999999R
+documents|documents_contract|es|-|CONTRATO DE ARRENDAMIENTO⏎Cláusula primera⏎El arrendador⏎El arrendatario⏎Firma
+documents|documents_identity|pt|-|CARTEIRA DE IDENTIDADE⏎REPÚBLICA FEDERATIVA DO BRASIL⏎Registro Geral⏎Data de nascimento 02/03/1985⏎CPF 123.456.789-09
+documents|documents_contract|pt|-|CONTRATO DE PRESTAÇÃO DE SERVIÇOS⏎Cláusula 1⏎Contratante⏎Contratado⏎Assinatura
+documents|documents_identity|id|-|PROVINSI DKI JAKARTA⏎NIK 3171234567890123⏎Nama BUDI SANTOSO⏎Tempat/Tgl Lahir JAKARTA, 18-02-1977⏎Berlaku Hingga SEUMUR HIDUP
+documents|documents_contract|id|-|SURAT PERJANJIAN SEWA⏎Pasal 1⏎Pihak Pertama⏎Pihak Kedua⏎Tanda tangan
+technology|technology_error_screen|tr|-|Bir hata oluştu⏎Hata kodu: 0x80070057⏎Bağlantı kurulamadı⏎Tekrar dene
+technology|technology_settings|tr|-|Ayarlar⏎Wi-Fi⏎Bluetooth⏎Mobil veri⏎Ekran parlaklığı⏎Bildirimler⏎Pil
+technology|technology_settings|tr|-|Yazılım güncellemesi⏎One UI 8.5⏎Boyut 2,1 GB⏎Şimdi yükle⏎Güncelleme sırasında cihaz kullanılamaz
+technology|technology_code|tr|-|fun main() {⏎    val liste = listOf(1, 2, 3)⏎    println(liste.sum())⏎}⏎Derleme başarılı
+technology|technology_device|tr|-|Cihaz bilgisi⏎İşlemci Snapdragon 8 Gen 3⏎RAM 12 GB⏎Depolama 256 GB⏎Android sürümü 16
+technology|technology_app|tr|-|Google Play⏎Not Defteri Pro⏎4,7 yıldız 50 B yorum⏎1 Mn+ indirme⏎Yükle⏎Uygulama hakkında
+technology|technology_error_screen|en|-|Exception in thread "main" java.lang.IllegalStateException⏎at com.example.App.run(App.kt:42)⏎Caused by: java.io.IOException
+technology|technology_error_screen|en|-|Something went wrong⏎Error 503 Service Unavailable⏎Please try again later
+technology|technology_code|en|-|$ git push origin main⏎Enumerating objects: 12, done.⏎To github.com:acme/app.git⏎a1b2c3d..e4f5a6b main -> main
+technology|technology_code|en|-|import React from 'react';⏎export default function App() {⏎  return <div className="app">Hello</div>;⏎}
+technology|technology_settings|en|-|Settings⏎Network & internet⏎Connected devices⏎Battery⏎Display⏎Storage⏎Privacy
+technology|technology_app|en|-|App Store⏎Focus Timer⏎4.8 out of 5⏎GET⏎In-App Purchases⏎What's New Version 3.2
+technology|technology_error_screen|de|-|Ein Fehler ist aufgetreten⏎Fehlercode 404⏎Seite nicht gefunden⏎Erneut versuchen
+technology|technology_settings|de|-|Einstellungen⏎WLAN⏎Bluetooth⏎Mobile Daten⏎Anzeige⏎Akku⏎Systemupdate
+technology|technology_settings|fr|-|Paramètres⏎Wi-Fi⏎Bluetooth⏎Données mobiles⏎Affichage⏎Batterie⏎Mise à jour logicielle
+technology|technology_error_screen|fr|-|Une erreur est survenue⏎Code d'erreur 500⏎Impossible de se connecter au serveur⏎Réessayer
+technology|technology_settings|es|-|Ajustes⏎Wi-Fi⏎Bluetooth⏎Datos móviles⏎Pantalla⏎Batería⏎Actualización de software
+technology|technology_error_screen|pt|-|Ocorreu um erro⏎Código do erro 1009⏎Sem conexão com o servidor⏎Tentar novamente
+technology|technology_settings|pt|-|Configurações⏎Wi-Fi⏎Bluetooth⏎Dados móveis⏎Tela⏎Bateria⏎Atualização de software
+technology|technology_settings|id|-|Pengaturan⏎Wi-Fi⏎Bluetooth⏎Data seluler⏎Layar⏎Baterai⏎Pembaruan perangkat lunak
+finance|finance_bank_receipt|tr|-|Garanti BBVA⏎DEKONT⏎Gönderen: AYŞE YILMAZ⏎Alıcı: MEHMET DEMİR⏎IBAN TR33 0006 1005 1978 6457 8413 26⏎Tutar 1.500,00 TL⏎Açıklama: kira
+finance|finance_bank_receipt|tr|-|Para transferi başarılı⏎FAST⏎750,00 TL⏎Alıcı Can Öztürk⏎28 Aralık 2026 14:22⏎Dekontu paylaş
+finance|finance_bank_receipt|tr|-|Hesap hareketleri⏎Netflix -149,99 TL⏎Spotify -99,00 TL⏎Trendyol -640,50 TL⏎Maaş +42.000,00 TL⏎Kullanılabilir bakiye 18.240,11 TL
+finance|finance_card|tr|-|Kredi Kartı⏎Güncel borç 8.420,55 TL⏎Son ödeme tarihi 12 Ocak⏎Asgari ödeme 1.684,11 TL⏎Kullanılabilir limit 21.579,45 TL
+finance|finance_investment|tr|-|Portföyüm⏎THYAO 312,40 +%2,15⏎ASELS 98,75 -%0,40⏎Toplam değer 84.210,00 TL⏎BIST 100
+finance|finance_crypto|tr|-|BTC/TRY⏎3.214.500⏎+%1,82 24s⏎Al Sat⏎Cüzdan⏎Emir defteri
+finance|finance_investment|tr|-|Döviz⏎USD 42,18 42,31⏎EUR 48,02 48,20⏎Gram Altın 4.812,50⏎Alış Satış
+finance|finance_bank_receipt|en|-|Transfer complete⏎$250.00 sent to Alex Kim⏎From Checking ...4471⏎Confirmation #A8F20C
+finance|finance_bank_receipt|en|-|Checking account⏎Available balance $3,482.10⏎Recent transactions⏎Payroll +$2,100.00⏎Starbucks -$6.45⏎Amazon -$32.10
+finance|finance_card|en|-|Credit card statement⏎Statement balance $812.44⏎Minimum payment due $35.00⏎Payment due date Jan 5
+finance|finance_investment|en|-|Portfolio⏎AAPL 231.20 +1.4%⏎NVDA 142.10 -0.8%⏎S&P 500⏎Total return +12.3%
+finance|finance_crypto|en|-|Bitcoin BTC⏎$97,412.20⏎24h change +2.1%⏎Market cap⏎Buy Sell⏎Your wallet
+finance|finance_tax|en|-|Form 1040 U.S. Individual Income Tax Return⏎Tax year 2026⏎Refund $1,120
+finance|finance_bank_receipt|de|-|Überweisung ausgeführt⏎Empfänger Max Müller⏎IBAN DE89 3704 0044 0532 0130 00⏎Betrag 320,00 €⏎Verwendungszweck Miete
+finance|finance_bank_receipt|de|-|Kontostand⏎2.310,45 €⏎Umsätze⏎Gehalt +2.450,00 €⏎Lastschrift -54,90 €
+finance|finance_bank_receipt|fr|-|Virement effectué⏎Bénéficiaire Paul Durand⏎Montant 200,00 €⏎IBAN FR76 3000 6000 0112 3456 7890 189
+finance|finance_bank_receipt|es|-|Transferencia realizada⏎Beneficiario Ana Ruiz⏎Importe 150,00 €⏎Concepto alquiler⏎IBAN ES91 2100 0418 4502 0005 1332
+finance|finance_card|es|-|Tarjeta de crédito⏎Límite disponible 1.200,00 €⏎Saldo dispuesto 300,00 €⏎Movimientos
+finance|finance_bank_receipt|pt|-|Comprovante de transferência⏎Pix enviado⏎Valor R$ 150,00⏎Para João Silva⏎Instituição Nubank
+finance|finance_bank_receipt|id|-|Transfer Berhasil⏎Rp 500.000⏎Penerima SITI AMINAH⏎Bank BCA⏎No. Rekening 1234567890⏎Biaya admin Rp 0
+health|health_prescription_medication|tr|-|e-Reçete⏎Reçete No 2A7K9P⏎Parol 500 mg Tablet⏎Günde 3 x 1 tok⏎Dr. Selin Aksoy
+health|health_lab_result|tr|-|Tahlil Sonuçları⏎Hemoglobin 13,2 g/dL 12-16⏎Glukoz 98 mg/dL 74-106⏎TSH 2,1⏎Referans Aralığı
+health|health_appointment|tr|-|MHRS⏎Randevunuz oluşturuldu⏎Göz Hastalıkları Polikliniği⏎12.01.2027 10:20⏎Kadıköy Devlet Hastanesi
+health|health_fitness|tr|-|Bugün⏎8.412 adım⏎5,9 km⏎312 kcal⏎Nabız 72 atım/dk⏎Uyku 7 sa 10 dk
+health|health_prescription_medication|tr|-|KULLANMA TALİMATI⏎ARVELES 25 mg film kaplı tablet⏎Ağızdan alınır⏎Etkin madde⏎Olası yan etkiler nelerdir?
+health|health_appointment|en|-|Appointment confirmed⏎Dr. Emily Chen, Dermatology⏎Tue Jan 12, 10:20 AM⏎Bayview Medical Center⏎Reschedule
+health|health_lab_result|en|-|Test results⏎Cholesterol, total 182 mg/dL⏎Reference range <200⏎HDL 54 LDL 110⏎Collected 12/02/2026
+health|health_fitness|en|-|Workout summary⏎Outdoor Run 5.02 km⏎Avg pace 5'41"/km⏎Avg heart rate 152 BPM⏎Active calories 398
+health|health_prescription_medication|en|-|Rx 7741203⏎Amoxicillin 500 mg capsule⏎Take 1 capsule by mouth 3 times daily⏎Refills: 0⏎CVS Pharmacy
+health|health_lab_result|de|-|Laborbefund⏎Hämoglobin 14,1 g/dl⏎Referenzbereich 13,5-17,5⏎Cholesterin 190 mg/dl
+health|health_appointment|de|-|Ihr Termin⏎Hausarztpraxis Dr. Weber⏎Montag 11.01.2027 um 09:15 Uhr⏎Patient
+health|health_prescription_medication|fr|-|Ordonnance⏎Dr Sophie Bernard⏎Doliprane 1000 mg⏎1 comprimé matin et soir pendant 5 jours
+health|health_appointment|fr|-|Rendez-vous confirmé⏎Doctolib⏎Dr Petit, dentiste⏎Jeudi 14 janvier à 11h30
+health|health_lab_result|es|-|Análisis de sangre⏎Glucosa 92 mg/dL⏎Valores de referencia 70-100⏎Colesterol total 180⏎Laboratorio
+health|health_appointment|es|-|Cita médica confirmada⏎Centro de Salud Norte⏎Dr. Pérez⏎Lunes 11 enero 10:00
+health|health_lab_result|pt|-|Exame de sangue⏎Hemograma completo⏎Hemoglobina 13,8 g/dL⏎Valores de referência⏎Laboratório Vida
+health|health_prescription_medication|pt|-|Receita médica⏎Dipirona 500 mg⏎Tomar 1 comprimido a cada 6 horas⏎CRM 12345
+health|health_lab_result|id|-|Hasil Laboratorium⏎Hemoglobin 13,5 g/dL⏎Nilai rujukan 12-16⏎Gula darah 95 mg/dL⏎Pasien
+health|health_fitness|id|-|Langkah hari ini 7.820⏎Kalori 290 kkal⏎Detak jantung 75 bpm⏎Jarak 5,4 km
+people_pets|people_pets_event|tr|-|DÜĞÜN DAVETİYESİ⏎Elif & Murat⏎Bu mutlu günümüzde sizleri de aramızda görmekten onur duyarız⏎20 Haziran 2027 Saat 19:00
+people_pets|people_pets_event|tr|-|Doğum günü partisine davetlisin!⏎Ece 5 yaşında⏎Cumartesi 15:00⏎LCV
+people_pets|people_pets_pet|tr|-|Pati Veteriner Kliniği⏎Aşı Karnesi⏎Pamuk - Kedi⏎Karma aşı 12.10.2026⏎Kuduz aşısı 12.11.2026
+people_pets|people_pets_event|en|-|You're invited!⏎Wedding of Grace & Tom⏎Saturday, June 19, 2027⏎RSVP by May 1
+people_pets|people_pets_pet|en|-|Pet care tips⏎How often should you bathe your dog?⏎Puppy training⏎Vet approved
+people_pets|people_pets_event|de|-|Einladung zur Hochzeit⏎Anna & Lukas⏎Um Antwort wird gebeten
+people_pets|people_pets_event|es|-|Invitación de boda⏎Laura y Diego⏎Nos casamos⏎Confirmar asistencia
+people_pets|people_pets_event|id|-|Undangan Pernikahan⏎Dewi & Arif⏎Mohon doa restu⏎Akad nikah 10.00
+nature|nature_plant|tr|-|Orkide bakımı⏎Haftada bir sulama⏎Doğrudan güneş ışığından koruyun⏎Saksı değişimi iki yılda bir⏎Bitki bakım rehberi
+nature|nature_animal|tr|-|Karakulak⏎Yaban hayatı⏎Yaşam alanı: bozkır ve yarı çöl⏎Nesli tehlike altında⏎Memeli türleri
+nature|nature_plant|en|-|Monstera deliciosa⏎Plant care⏎Water every 1-2 weeks⏎Bright, indirect light⏎Repot every two years
+nature|nature_animal|en|-|Red fox⏎Wildlife of North America⏎Habitat: forests and grasslands⏎Conservation status: Least concern
+nature|nature_plant|de|-|Pflanzenpflege⏎Zimmerpflanze Monstera⏎Einmal pro Woche gießen⏎Heller Standort ohne direkte Sonne
+nature|nature_plant|es|-|Cuidado de las plantas⏎Suculentas⏎Regar cada dos semanas⏎Luz indirecta⏎Maceta con drenaje
+entertainment|entertainment_movie_series|tr|-|Netflix⏎Yeni sezon geldi⏎1. Sezon 4. Bölüm⏎İzlemeye devam et⏎Bölümler⏎Benzerleri
+entertainment|entertainment_music|tr|-|Şu an çalıyor⏎Gülpembe⏎Barış Manço⏎Sözler⏎Çalma listesine ekle⏎1:42 4:05
+entertainment|entertainment_sport|tr|-|Süper Lig⏎Galatasaray 2 - 1 Fenerbahçe⏎MS⏎Gol 34' 67' 88'⏎Puan durumu⏎Maç istatistikleri
+entertainment|entertainment_game|tr|-|TEBRİKLER!⏎Seviye 42 tamamlandı⏎Yeni rekor 18.240⏎3 can kaldı⏎Tekrar oyna
+entertainment|entertainment_book|tr|-|Kürk Mantolu Madonna⏎Sabahattin Ali⏎160 sayfa Roman⏎Yapı Kredi Yayınları⏎ISBN 9789753638029
+entertainment|entertainment_movie_series|en|-|Continue watching⏎The Harbor⏎S2:E5 The Long Way Home⏎47 min⏎Episodes Trailers More like this
+entertainment|entertainment_music|en|-|Now playing⏎Midnight Drive⏎The Lanterns⏎Lyrics⏎Add to playlist⏎2:14 3:58
+entertainment|entertainment_sport|en|-|FT⏎Arsenal 3 - 1 Chelsea⏎Premier League Matchday 17⏎Goals 12' 45+2' 78'⏎Line-ups Stats Table
+entertainment|entertainment_game|en|-|GAME OVER⏎High score 12,480⏎Level 9⏎Play again⏎Achievements
+entertainment|entertainment_book|en|-|The Left Hand of Darkness⏎Ursula K. Le Guin⏎Paperback 304 pages⏎Want to Read⏎4.1 avg rating on Goodreads
+entertainment|entertainment_music|de|-|Aktuelle Wiedergabe⏎Sommerregen⏎Zur Playlist hinzufügen⏎Songtext⏎Album
+entertainment|entertainment_sport|de|-|Bundesliga⏎FC Bayern 4:2 Dortmund⏎Spieltag 15⏎Tore 11' 39'⏎Tabelle
+entertainment|entertainment_movie_series|fr|-|Reprendre la lecture⏎Saison 1 Épisode 3⏎Bande-annonce⏎Distribution
+entertainment|entertainment_sport|es|-|LaLiga⏎Real Madrid 2 - 2 Barcelona⏎Final⏎Goles 10' 55'⏎Clasificación
+entertainment|entertainment_music|pt|-|Tocando agora⏎Aquarela⏎Letra⏎Adicionar à playlist⏎Artista Toquinho
+entertainment|entertainment_movie_series|id|-|Lanjutkan menonton⏎Musim 1 Episode 2⏎Cuplikan⏎Daftar saya
+none|-|tr|-|Please complete the following steps before Friday⏎Thank you
+none|-|en|-|Please check in with your manager⏎12.01.2027
+none|-|en|-|How to renew your passport abroad⏎A guide for travellers⏎Read more
+none|-|tr|-|Hissedilen 18°⏎Parçalı bulutlu⏎Rüzgar 12 km/s⏎Nem %64⏎Yarın 21° / 13°
+none|-|en|-|Partly cloudy⏎Feels like 64°⏎Humidity 58%⏎Wind 8 mph⏎10-day forecast
+none|-|tr|-|Tek seferlik şifreniz: 482913⏎Kimseyle paylaşmayın
+none|-|en|-|Your verification code is 482913⏎It expires in 10 minutes
+none|-|tr|-|Alarm⏎06:45 Hafta içi⏎07:30 Cumartesi⏎Yarına 8 sa 12 dk
+none|-|tr|-|Alışkanlık edinmenin 5 yolu⏎Küçük adımlarla başlayın⏎Aynı saatte tekrarlayın
+none|-|en|-|Fast weight loss myths⏎Why crash diets fail⏎5 min read
+none|-|en|-|Vol. 3⏎The quiet season
+none|-|tr|-|Merhaba,⏎Dün konuştuğumuz konu hakkında dönüş yapabilir misin?⏎İyi çalışmalar
+none|-|en|-|Hi Nik,⏎Following up on our conversation. Let me know what you think.⏎Best, Tom
+none|-|tr|-|YAPILACAKLAR⏎Pencereleri sil⏎Anneni ara⏎Çöpü çıkar
+none|-|en|-|Shopping for a therapist: what to ask⏎Opinion
+none|-|de|-|Heute⏎Leicht bewölkt⏎Gefühlt 12°⏎Regenwahrscheinlichkeit 20 %
+none|-|fr|-|Bonjour,⏎Merci pour votre retour.⏎Bien cordialement
+none|-|es|-|Buenos días⏎¿Podemos hablar mañana?⏎Un saludo
+none|-|pt|-|Bom dia⏎Segue em anexo o arquivo⏎Atenciosamente
+none|-|id|-|Selamat pagi⏎Terima kasih atas informasinya
+none|-|tr|-|Çiçekçi Lale⏎Hafta içi 09:00 - 19:00⏎WhatsApp: 0532 000 00 00
+none|-|en|-|MacBook joins the league of thin laptops⏎Review by our editors
+none|-|tr|-|Haberler⏎Marmara'da deniz suyu sıcaklığı arttı⏎Uzmanlar uyardı⏎3 dk okuma
+none|-|en|-|Breaking news⏎City council votes on new park⏎Updated 2 hours ago
+none|-|tr|-|Kronometre⏎00:04:12.88⏎Tur Durdur
+none|-|en|-|Calculator⏎1,284 × 12⏎15,408
+none|-|tr|-|DİKKAT⏎Zemin kaygandır
+none|-|en|-|EXIT⏎Push bar to open
+none|-|en|-|I grew up in a small town by the sea and always wanted to write
+none|-|tr|-|Bu sabah erken kalktım. Hava çok güzeldi, yürüyüşe çıktım.
+receipts|receipts_market_receipt|tr|-|A101 YENİ MAĞAZACILIK⏎FİŞ NO:114⏎ÇİKOLATA *24,50⏎POŞET *0,50⏎KDV *2,27⏎TOPLAM *25,00⏎Banka Kartı 25,00
+receipts|receipts_subscription|en|-|Payment received⏎Netflix⏎$15.49⏎Your membership will renew on January 12
+finance|finance_bank_receipt|tr|-|Hesap özeti⏎Vadesiz TL⏎Trendyol 420,00⏎Migros 212,30⏎Netflix 149,99⏎Havale gelen 2.000,00⏎Bakiye 5.114,09
+technology|technology_app|en|-|App permissions⏎Camera Allowed⏎Location Ask every time⏎Contacts Denied⏎Uninstall
+work_education|work_education_exam_homework|tr|-|YKS Deneme Sınavı⏎Türkçe 32 net⏎Matematik 27,5 net⏎Sıralama 1.204
+social|social_post|en|-|"Never trust an atom, they make up everything"⏎12.4K likes 820 comments 2.1K shares
+travel|travel_map_location|de|-|22 Min. (14 km)⏎Schnellste Route⏎über A9⏎Route starten⏎Wegbeschreibung
+documents|documents_contract|tr|-|Kredi Kartı Sözleşmesi⏎Madde 4 - Tarafların hak ve yükümlülükleri⏎Müşteri imzası
+shopping|shopping_product|tr|-|iPhone 17 Kılıf Şeffaf⏎%40 249,90 TL⏎Kuponlu ürün⏎Yarın kargoda⏎Şimdi Al
+health|health_fitness|tr|-|Antrenman özeti⏎Koşu 6,2 km⏎Ortalama tempo 5:48 /km⏎Yakılan kalori 440

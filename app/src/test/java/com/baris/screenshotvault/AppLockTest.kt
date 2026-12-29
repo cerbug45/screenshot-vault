@@ -160,4 +160,18 @@ class AppLockTest {
         assertFalse(lock.locked)
         assertFalse(settings.lockEnabled)
     }
+
+    @Test
+    fun anActionOfTheOwnerRunsOnceAndOnlyAfterSuccess() {
+        val lock = lock(Settings())
+        var runs = 0
+        lock.request(LockAction.Run { runs++ })
+        lock.authFailed(null)
+        lock.authSucceeded()
+        assertEquals(0, runs)
+        lock.request(LockAction.Run { runs++ })
+        lock.authSucceeded()
+        lock.authSucceeded()
+        assertEquals(1, runs)
+    }
 }

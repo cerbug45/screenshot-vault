@@ -12,6 +12,8 @@ import com.baris.screenshotvault.core.database.TagOnImage
 import com.baris.screenshotvault.core.database.SearchMeta
 import com.baris.screenshotvault.core.database.VisualCounts
 import com.baris.screenshotvault.core.database.VisualResult
+import com.baris.screenshotvault.core.database.SeenLabels
+import com.baris.screenshotvault.core.database.FiledRow
 import com.baris.screenshotvault.core.database.TagEntity
 import com.baris.screenshotvault.core.database.ScreenshotTagEntity
 import com.baris.screenshotvault.domain.model.ContentFormat
@@ -20,6 +22,7 @@ import com.baris.screenshotvault.domain.model.TagSource
 import com.baris.screenshotvault.data.image.ImageInfo
 import com.baris.screenshotvault.data.image.ImageStore
 import com.baris.screenshotvault.data.image.ImageStoreException
+import com.baris.screenshotvault.data.image.Detail
 import com.baris.screenshotvault.data.image.ImageTile
 import com.baris.screenshotvault.data.image.StoredImage
 import com.baris.screenshotvault.core.database.ImportBatchEntity
@@ -115,6 +118,17 @@ class FakeDao : ScreenshotDao {
     override fun observeByIds(ids: List<Long>) = rows.map { list -> list.filter { it.id in ids } }
 
     override suspend fun setVisualLabels(id: Long, labels: String) = Unit
+    override suspend fun outdatedLabels(version: Int, limit: Int) = emptyList<SeenLabels>()
+
+    private fun ScreenshotEntity.filed(chars: Int) = FiledRow(id, displayName, extractedText.take(chars), categoryId, subcategoryId)
+
+    override fun observeFiledByHand(chars: Int, limit: Int) = rows.map { list ->
+        list.filter { it.categoryIsManual && it.categoryId != null }.sortedByDescending { it.id }.take(limit).map { it.filed(chars) }
+    }
+
+    override suspend fun filedAutomatically(after: Long, chars: Int, version: Int, limit: Int) = rows.value
+        .filter { it.id > after && !it.categoryIsManual && it.ocrStatus == "COMPLETED" && it.classifierVersion >= version }
+        .sortedBy { it.id }.take(limit).map { it.filed(chars) }
 
     override suspend fun forgetDocument(id: Long) = Unit
 
@@ -176,8 +190,20 @@ class FakeDao : ScreenshotDao {
 
     override suspend fun markCompleted(id: Long, text: String, now: Long): Int {
         if (findById(id) == null) return 0
-        update(id) { it.copy(extractedText = text, ocrStatus = "COMPLETED", ocrError = null, indexedAt = now) }
+        update(id) {
+            it.copy(
+                extractedText = text, ocrStatus = "COMPLETED", ocrError = null, indexedAt = now,
+                classifierVersion = if (it.extractedText == text) it.classifierVersion else 0,
+            )
+        }
         return 1
+    }
+
+    override suspend fun readAgain(uris: List<String>) = readAgain { it.ocrStatus == "COMPLETED" && it.uri in uris }
+    override suspend fun readAllAgain() = readAgain { it.ocrStatus == "COMPLETED" || it.ocrStatus == "FAILED" }
+
+    private fun readAgain(which: (ScreenshotEntity) -> Boolean) {
+        rows.value = rows.value.map { if (which(it)) it.copy(ocrStatus = "PENDING", ocrError = null, ocrAttempts = 0) else it }
     }
 
     override suspend fun insertIndex(id: Long, body: String) {
@@ -373,7 +399,7 @@ class FakeStore : ImageStore {
     override suspend fun isDurable(uri: String, storageType: String) = uri !in broken
     override suspend fun discard(uri: String, storageType: String) { discarded += uri }
     override suspend fun removeOrphans(knownUris: Set<String>) = Unit
-    override suspend fun forEachTile(uri: String, action: suspend (ImageTile) -> Unit) = Unit
+    override suspend fun forEachTile(uri: String, detail: Detail, action: suspend (ImageTile) -> Unit) = Unit
 }
 
 class FakeScheduler : OcrScheduler {
@@ -390,6 +416,9 @@ class FakeEngine : OcrEngine {
     var releases = 0
 
     var rests = 0
+
+    var worthRereading = emptyList<String>()
+    override fun takeWorthRereading() = worthRereading.also { worthRereading = emptyList() }
 
     override fun release() { releases++ }
 
@@ -595,7 +624,8 @@ class FakeFolderAccess : FolderAccess {
     override fun releaseAccess(treeUri: String) { granted -= treeUri }
     override fun hasAccess(treeUri: String) = treeUri in granted
     override suspend fun name(treeUri: String) = treeUri.substringAfterLast('/')
-    override suspend fun images(treeUri: String, includeSubfolders: Boolean) = emptyList<FolderImage>()
+    val images = mutableMapOf<String, List<FolderImage>>()
+    override suspend fun images(treeUri: String, includeSubfolders: Boolean) = images[treeUri].orEmpty()
 }
 
 /** Runs the queue at once, as the worker would. */

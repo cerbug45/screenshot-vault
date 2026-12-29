@@ -82,9 +82,35 @@ class NavigationTest {
     @Test
     fun homeSearchShortcutThenHomeTabReturnsHome() {
         home()
-        compose.onNode(hasContentDescription(text(R.string.home_search_hint))).performClick()
+        tap(R.string.home_search_hint)
         shows(R.string.empty_search)
         tap(R.string.nav_home)
         home()
+    }
+
+    @Test
+    fun aLockedToolSaysWhatPremiumIs() {
+        home()
+        setPremium(false)
+        tap(R.string.tools_title)
+        // The last of the list, which a small screen does not show at once.
+        compose.onNode(hasText(text(R.string.statistics_title)) and hasClickAction()).performScrollTo().performClick()
+        shows(R.string.premium_no_ads)
+        // Once it is there, the same place shows the tool itself.
+        setPremium(true)
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText(text(R.string.premium_no_ads))).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test
+    fun settingsAreOneListWithScreensBehindIt() {
+        home()
+        compose.onNode(hasContentDescription(text(R.string.settings))).performClick()
+        tap(R.string.analysis_title)
+        shows(R.string.visual_switch)
+        // What few people need is there, but not in the way.
+        compose.onNode(hasText(text(R.string.scripts_title))).assertDoesNotExist()
+        tap(R.string.advanced)
+        compose.onNode(hasText(text(R.string.scripts_title))).performScrollTo()
+        shows(R.string.scripts_title)
     }
 }

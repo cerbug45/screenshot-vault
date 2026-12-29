@@ -42,7 +42,7 @@ class VaultTransfer @Inject constructor(
     /** Imports the image like any other one, so that it is read and filed again, and then takes it out of the vault. */
     suspend fun putBack(entry: VaultEntry) = withContext(Dispatchers.IO) {
         val image = checkNotNull(entry.image)
-        val folder = File(context.cacheDir, "vault-out").apply { mkdirs() }
+        val folder = File(context.cacheDir, OUT).apply { mkdirs() }
         // The name it had, but nothing that could lead out of the folder.
         val file = File(folder, entry.title.substringAfterLast('/').ifBlank { "image" })
         try {
@@ -59,4 +59,13 @@ class VaultTransfer @Inject constructor(
 
     /** What an entry needs to find its image again, even after a restore has given it another id. */
     suspend fun withSource(entry: VaultEntry, item: Screenshot): VaultEntry = entry.copy(sourceId = item.id, sourceHash = dao.hashOf(item.id))
+
+    companion object {
+        private const val OUT = "vault-out"
+
+        /** An open image of the vault must not outlive a process that was killed while putting it back. Call at start. */
+        fun tidyUp(context: Context) {
+            File(context.cacheDir, OUT).deleteRecursively()
+        }
+    }
 }

@@ -1,62 +1,77 @@
 package com.baris.screenshotvault.feature.premium
 
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.res.painterResource
-import androidx.compose.material3.Icon
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.BorderStroke
-import com.baris.screenshotvault.feature.collections.Tool
-import com.baris.screenshotvault.core.designsystem.premiumBorder
-import androidx.compose.ui.Alignment
-import androidx.compose.runtime.key
-import androidx.compose.material3.OutlinedCard
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.baris.screenshotvault.BuildConfig
 import com.baris.screenshotvault.R
-import com.baris.screenshotvault.core.designsystem.Group
-import com.baris.screenshotvault.core.designsystem.GroupRow
-import com.baris.screenshotvault.core.designsystem.ScreenEdge
-import com.baris.screenshotvault.core.designsystem.ScreenHeader
-import com.google.android.gms.ads.AdRequest
-import com.google.android.gms.ads.AdSize
-import com.google.android.gms.ads.AdView
-import com.google.android.gms.ads.MobileAds
-import com.google.android.ump.ConsentInformation
-import com.google.android.ump.ConsentRequestParameters
-import com.google.android.ump.UserMessagingPlatform
+import com.baris.screenshotvault.core.premium.PremiumFeature
+import com.baris.screenshotvault.feature.collections.Tool
 
-private tailrec fun Context.activity(): Activity? = this as? Activity ?: (this as? ContextWrapper)?.baseContext?.activity()
+internal tailrec fun Context.activity(): Activity? = this as? Activity ?: (this as? ContextWrapper)?.baseContext?.activity()
+
+@get:StringRes
+val PremiumFeature.title: Int
+    get() = when (this) {
+        PremiumFeature.SAFE_SHARE -> R.string.share_safe
+        PremiumFeature.REPORT -> R.string.report_title
+        PremiumFeature.PDF -> R.string.share_pdf
+        PremiumFeature.WATCH -> R.string.albums_watch
+        PremiumFeature.FINANCE -> R.string.finance_title
+        PremiumFeature.PRODUCTS -> R.string.products_title
+        PremiumFeature.TRIPS -> R.string.trips_title
+        PremiumFeature.STATISTICS -> R.string.statistics_title
+    }
+
+@get:StringRes
+val PremiumFeature.text: Int
+    get() = when (this) {
+        PremiumFeature.SAFE_SHARE -> R.string.share_safe_text
+        PremiumFeature.REPORT -> R.string.report_text
+        PremiumFeature.PDF -> R.string.share_pdf_text
+        PremiumFeature.WATCH -> R.string.albums_watch_text
+        PremiumFeature.FINANCE -> R.string.tool_finance_text
+        PremiumFeature.PRODUCTS -> R.string.tool_products_text
+        PremiumFeature.TRIPS -> R.string.tool_trips_text
+        PremiumFeature.STATISTICS -> R.string.tool_statistics_text
+    }
+
+@get:DrawableRes
+val PremiumFeature.icon: Int
+    get() = when (this) {
+        PremiumFeature.SAFE_SHARE -> R.drawable.ic_shield
+        PremiumFeature.REPORT -> R.drawable.ic_receipt
+        PremiumFeature.PDF -> R.drawable.ic_copies
+        PremiumFeature.WATCH -> R.drawable.ic_folder
+        PremiumFeature.FINANCE -> R.drawable.ic_finance
+        PremiumFeature.PRODUCTS -> R.drawable.ic_product
+        PremiumFeature.TRIPS -> R.drawable.ic_trip
+        PremiumFeature.STATISTICS -> R.drawable.ic_chart
+    }
+
+/** What a tool needs, or null for those that are free. */
+val Tool.feature: PremiumFeature?
+    get() = when (this) {
+        Tool.FINANCE -> PremiumFeature.FINANCE
+        Tool.PRODUCTS -> PremiumFeature.PRODUCTS
+        Tool.TRIPS -> PremiumFeature.TRIPS
+        Tool.STATISTICS -> PremiumFeature.STATISTICS
+        else -> null
+    }
 
 @Composable
 fun isPremium(): Boolean {
@@ -69,102 +84,34 @@ fun isPremium(): Boolean {
     return active
 }
 
-val PremiumTools = setOf(Tool.FINANCE, Tool.PRODUCTS, Tool.TRIPS, Tool.STATISTICS)
-
-/** A way in that was not locked on the screen before ends here; a code is only asked for in Settings. */
+/** With premium, or for the day after a video. */
 @Composable
-fun PremiumOnly(onBack: () -> Unit, content: @Composable () -> Unit) {
-    if (isPremium()) return content()
-    Column(Modifier.fillMaxSize()) {
-        ScreenHeader(stringResource(R.string.premium_title), onBack)
-        Column(Modifier.fillMaxWidth().padding(ScreenEdge), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
-            Icon(painterResource(R.drawable.ic_lock), null, tint = MaterialTheme.colorScheme.primary)
-            Text(stringResource(R.string.premium_locked_hint))
-        }
-    }
+fun isUnlocked(feature: PremiumFeature): Boolean {
+    val open by Unlocks.until.collectAsStateWithLifecycle()
+    return isPremium() || Unlocks.isOpen(feature, open)
 }
 
-/** Store plans, as small as they can be while the terms stay in sight. */
+/** Opens the premium screen, saying what the user was about to do. */
+val LocalPremiumDoor = staticCompositionLocalOf<(PremiumFeature?) -> Unit> { {} }
+
+/** Runs what it is given if [feature] is open, and otherwise says how to get it. */
 @Composable
-fun Plans() {
-    val context = LocalContext.current
-    val premium = isPremium()
-    val plans by Premium.plans.collectAsStateWithLifecycle()
-    if (premium && Premium.subscribed(context)) {
-        Text(stringResource(R.string.premium_subscribed), color = MaterialTheme.colorScheme.primary)
-    } else if (plans.isNotEmpty()) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            plans.forEach { plan ->
-                val label = if (plan.id == "yearly") R.string.plan_yearly else R.string.plan_monthly
-                Button({ context.activity()?.let { Premium.buy(it, plan) } }, Modifier.weight(1f), shape = MaterialTheme.shapes.medium) {
-                    Text(stringResource(label, plan.price), textAlign = TextAlign.Center)
-                }
-            }
-        }
-        val month = plans.firstOrNull { it.id == "monthly" }?.micros ?: 0
-        val year = plans.firstOrNull { it.id == "yearly" }?.micros ?: 0
-        if (year in 1 until month * 12) {
-            Text(stringResource(R.string.plan_save, (100 - year * 100 / (month * 12)).toInt()), color = MaterialTheme.colorScheme.primary)
-        }
-        Text(stringResource(R.string.plan_terms), style = MaterialTheme.typography.bodySmall)
-    }
+fun premiumGate(feature: PremiumFeature): (() -> Unit) -> Unit {
+    val unlocked = isUnlocked(feature)
+    val door = LocalPremiumDoor.current
+    return { action -> if (unlocked) action() else door(feature) }
 }
 
-/** Asks for consent where the law wants it, and only then loads an ad. Premium sees neither. */
+/** Shows [content], or in its place what premium is. */
 @Composable
-fun AdBanner(modifier: Modifier = Modifier) {
-    if (isPremium()) return
-    val context = LocalContext.current
-    var ready by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        val activity = context.activity() ?: return@LaunchedEffect
-        val consent = UserMessagingPlatform.getConsentInformation(context)
-        fun start() {
-            if (!consent.canRequestAds()) return
-            MobileAds.initialize(context)
-            ready = true
-        }
-        consent.requestConsentInfoUpdate(
-            activity, ConsentRequestParameters.Builder().build(),
-            { UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { start() } },
-            { start() },
-        )
-        start()
-    }
-    if (!ready) return
-    // The ad is as wide as the inside of the card: screen edges and the card's padding are taken off.
-    val width = LocalConfiguration.current.screenWidthDp - 48
-    val view = remember(width) {
-        AdView(context).apply {
-            adUnitId = BuildConfig.ADMOB_BANNER_ID
-            setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, width))
-            loadAd(AdRequest.Builder().build())
-        }
-    }
-    DisposableEffect(view) { onDispose { view.destroy() } }
-    val rim = Brush.linearGradient(listOf(Color(0xB38B5CF6), Color(0x8022D3EE)))
-    OutlinedCard(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, rim)) {
-        Column(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 4.dp)) {
-            Text(
-                stringResource(R.string.ad_label),
-                Modifier.padding(start = 6.dp, top = 2.dp, bottom = 2.dp),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            key(view) { AndroidView({ view }, Modifier.align(Alignment.CenterHorizontally)) }
-        }
-    }
+fun PremiumOnly(feature: PremiumFeature, onBack: () -> Unit, content: @Composable () -> Unit) {
+    if (isUnlocked(feature)) content() else PremiumScreen(feature, onBack)
 }
 
+/** At the end of a row that needs premium. Takes no room once it is open. */
 @Composable
-fun AdPrivacyRow() {
-    val context = LocalContext.current
-    val required = UserMessagingPlatform.getConsentInformation(context).privacyOptionsRequirementStatus ==
-        ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
-    if (required) {
-        GroupRow(
-            stringResource(R.string.privacy_ads_choices),
-            Modifier.clickable { context.activity()?.let { UserMessagingPlatform.showPrivacyOptionsForm(it) {} } },
-        )
+fun PremiumMark(feature: PremiumFeature) {
+    if (!isUnlocked(feature)) {
+        Icon(painterResource(R.drawable.ic_lock), stringResource(R.string.premium_locked_hint), Modifier.size(18.dp), MaterialTheme.colorScheme.primary)
     }
 }

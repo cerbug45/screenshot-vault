@@ -16,8 +16,11 @@ interface AnalysisSettings {
     /** Keep working while the app is not open, with a notification that says so. */
     var inBackground: Boolean
 
-    /** The scripts to look for. Latin is always among them; each further one makes reading an image take longer. */
-    var scripts: Set<OcrScript>
+    /** The scripts the user wants looked for, always with Latin, or null to leave it to the app. */
+    var scripts: Set<OcrScript>?
+
+    /** The scripts that have turned up in the user's images by themselves. */
+    var seenScripts: Set<OcrScript>
 }
 
 class PrefsAnalysisSettings @Inject constructor(@ApplicationContext context: Context) : AnalysisSettings {
@@ -41,12 +44,18 @@ class PrefsAnalysisSettings @Inject constructor(@ApplicationContext context: Con
             store.edit().putBoolean("inBackground", value).commit()
         }
 
-    override var scripts: Set<OcrScript>
-        get() {
-            val stored = store.getString("scripts", null)?.split(',') ?: return OcrScript.entries.toSet()
-            return OcrScript.entries.filter { it == OcrScript.LATIN || it.name in stored }.toSet()
-        }
-        set(value) {
-            store.edit().putString("scripts", (value + OcrScript.LATIN).joinToString(",") { it.name }).commit()
-        }
+    override var scripts: Set<OcrScript>?
+        get() = stored("scripts")?.plus(OcrScript.LATIN)
+        set(value) = store("scripts", value?.plus(OcrScript.LATIN))
+
+    override var seenScripts: Set<OcrScript>
+        get() = stored("seenScripts").orEmpty()
+        set(value) = store("seenScripts", value)
+
+    private fun stored(key: String): Set<OcrScript>? =
+        store.getString(key, null)?.split(',')?.let { names -> OcrScript.entries.filter { it.name in names }.toSet() }
+
+    private fun store(key: String, scripts: Set<OcrScript>?) {
+        store.edit().putString(key, scripts?.joinToString(",") { it.name }).commit()
+    }
 }

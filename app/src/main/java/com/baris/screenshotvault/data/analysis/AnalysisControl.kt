@@ -8,7 +8,7 @@ import javax.inject.Singleton
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-data class AnalysisChoices(val pace: Pace, val paused: Boolean, val inBackground: Boolean, val scripts: Set<OcrScript>)
+data class AnalysisChoices(val pace: Pace, val paused: Boolean, val inBackground: Boolean, val scripts: Set<OcrScript>?)
 
 /** Where the user steers analysis. A change takes effect at once: running work stops and starts again with it. */
 @Singleton
@@ -38,8 +38,8 @@ class AnalysisControl @Inject constructor(
 
     fun setInBackground(value: Boolean) = change { inBackground = value }
 
-    /** Only counts for images that have not been read yet. */
-    fun setScripts(scripts: Set<OcrScript>) = change { this.scripts = scripts }
+    /** Only counts for images that have not been read yet. Null leaves it to the app. */
+    fun setScripts(scripts: Set<OcrScript>?) = change { this.scripts = scripts }
 
     private fun change(restart: Boolean = true, action: AnalysisSettings.() -> Unit) {
         settings.action()

@@ -12,6 +12,9 @@ import com.android.billingclient.api.ProductDetails
 import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
+import com.baris.screenshotvault.BuildConfig
+import com.baris.screenshotvault.core.premium.PremiumFeature
+import com.baris.screenshotvault.core.premium.PurchaseCheck
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -32,7 +35,20 @@ object Premium {
 
     fun subscribed(context: Context) = store(context).getBoolean("subscribed", false)
 
+    /** Until when a code has given premium, in seconds; 0 if none has. */
+    fun codeUntil(context: Context) = store(context).getLong("until", 0)
+
+    fun setCodeUntil(context: Context, until: Long) {
+        store(context).edit().putLong("until", until).apply()
+        reload(context)
+    }
+
+    /** Whether [feature] can be used, also by those who opened it for a day. */
+    fun has(feature: PremiumFeature) = state.value || Unlocks.isOpen(feature)
+
+    /** Reads what is stored. Called before the first screen, so that nothing is locked or advertised for a moment. */
     fun reload(context: Context) {
+        Unlocks.reload(context)
         state.value = subscribed(context) || store(context).getLong("until", 0) * 1000 > System.currentTimeMillis()
     }
 
@@ -72,7 +88,10 @@ object Premium {
     }
 
     private fun accept(context: Context, purchases: List<Purchase>) {
-        val owned = purchases.filter { PRODUCT in it.products && it.purchaseState == Purchase.PurchaseState.PURCHASED }
+        val owned = purchases.filter {
+            PRODUCT in it.products && it.purchaseState == Purchase.PurchaseState.PURCHASED &&
+                PurchaseCheck.isGenuine(BuildConfig.PLAY_LICENSE_KEY, it.originalJson, it.signature)
+        }
         owned.filterNot { it.isAcknowledged }.forEach {
             // Play refunds a purchase that is not acknowledged within three days.
             client?.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder().setPurchaseToken(it.purchaseToken).build()) { _ -> }

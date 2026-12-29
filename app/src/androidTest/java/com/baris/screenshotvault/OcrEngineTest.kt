@@ -1,6 +1,13 @@
 package com.baris.screenshotvault
 
 import com.baris.screenshotvault.data.ocr.OcrScript
+import com.baris.screenshotvault.data.ocr.ScriptPlan
+import android.graphics.BitmapFactory
+import android.net.Uri
+import com.google.android.gms.tasks.Tasks
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -22,7 +29,12 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class OcrEngineTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val engine = MlKitOcrEngine(AndroidImageStore(context), FixedAnalysis())
+
+    /** Without a choice of the user, on a device in English: every other script has to turn up by itself. */
+    private val settings = FixedAnalysis()
+    private val engine = engine(settings)
+
+    private fun engine(settings: FixedAnalysis) = MlKitOcrEngine(AndroidImageStore(context), ScriptPlan(settings, { listOf("en-US") }, NothingPostponed))
 
     private fun read(uri: String, label: String): String = runBlocking {
         val start = System.currentTimeMillis()
@@ -47,9 +59,7 @@ class OcrEngineTest {
         val images = listOf(
             listOf("Order number 48213", "Teşekkür ederiz"), listOf("今天北京天气很好"),
         ).mapIndexed { index, lines -> textImage(context, "several-$index.png", lines) }
-        engine.prepare(1)
         val alone = images.map { engine.recognize(it) }
-        engine.prepare(4)
         assertEquals(alone, images.map { async(Dispatchers.Default) { engine.recognize(it) } }.awaitAll())
         engine.release()
         // The recognizers come back by themselves.
@@ -58,10 +68,34 @@ class OcrEngineTest {
 
     @Test
     fun onlyTheChosenScriptsAreLookedFor() = runBlocking {
-        val latin = MlKitOcrEngine(AndroidImageStore(context), FixedAnalysis(setOf(OcrScript.LATIN)))
+        val latin = engine(FixedAnalysis(setOf(OcrScript.LATIN)))
         assertTrue("48213" in latin.recognize(textImage(context, "latin-only.png", listOf("Order number 48213"))))
         assertTrue(latin.recognize(textImage(context, "latin-only-ko.png", listOf("서울 날씨 정보"))).none { it in '가'..'힣' })
         latin.release()
+    }
+
+    @Test
+    fun aScriptThatTurnsUpIsLookedForFromThenOn() = runBlocking {
+        engine.recognize(textImage(context, "seen-latin.png", listOf("Order number 48213")))
+        assertEquals(emptySet<OcrScript>(), settings.seenScripts)
+        assertTrue("서울" in engine.recognize(textImage(context, "seen-ko.png", listOf("서울 날씨 정보", "감사합니다"))))
+        assertEquals(setOf(OcrScript.KOREAN), settings.seenScripts)
+    }
+
+    /** Printed for the report: how sure the Latin model is of its own letters and of others, which [ScriptPlan] goes by. */
+    @Test
+    fun howSureTheLatinModelIs() {
+        val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+        listOf(
+            listOf("Order number 48213", "Teşekkür ederiz"), listOf("今天北京天气很好", "请确认订单"), listOf("東京でコーヒーを飲みました"),
+            listOf("서울 날씨 정보", "감사합니다"), listOf("नमस्ते दुनिया", "आज का मौसम"), listOf("Meeting tomorrow", "北京天气", "서울 날씨"),
+            listOf("Привет мир", "Ваш заказ готов"),
+        ).forEachIndexed { index, lines ->
+            val bitmap = BitmapFactory.decodeFile(Uri.parse(textImage(context, "sure-$index.png", lines)).path)
+            val read = Tasks.await(recognizer.process(InputImage.fromBitmap(bitmap, 0))).textBlocks.flatMap { it.lines }
+            Log.i("OCRREPORT", "SURE ${lines.first()}: ${read.joinToString(" | ") { "${it.text} ${it.confidence}" }}")
+        }
+        recognizer.close()
     }
 
     @Test

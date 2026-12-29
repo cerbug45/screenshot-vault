@@ -1,5 +1,7 @@
 package com.baris.screenshotvault.di
 
+import com.baris.screenshotvault.core.category.TextJudge
+import com.baris.screenshotvault.data.category.Judge
 import com.baris.screenshotvault.data.analysis.AnalysisControl
 import com.baris.screenshotvault.data.analysis.AnalysisSettings
 import com.baris.screenshotvault.data.analysis.AnalysisWork
@@ -26,8 +28,12 @@ import com.baris.screenshotvault.data.vision.VisualSwitch
 import com.baris.screenshotvault.data.vision.PrefsVisualSwitch
 import com.baris.screenshotvault.data.vision.WorkManagerVisualScheduler
 import android.content.Context
+import android.os.LocaleList
 import androidx.room3.Room
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
 import com.baris.screenshotvault.core.database.BuiltInCategories
 import com.baris.screenshotvault.core.database.MIGRATION_1_2
 import com.baris.screenshotvault.core.database.MIGRATION_2_3
@@ -47,11 +53,21 @@ import com.baris.screenshotvault.data.insight.SearchHistory
 import com.baris.screenshotvault.data.insight.StoredSearchHistory
 import com.baris.screenshotvault.data.importing.FolderAccess
 import com.baris.screenshotvault.data.importing.FolderScanner
+import com.baris.screenshotvault.data.importing.FolderWatch
 import com.baris.screenshotvault.data.importing.ImportProcessor
+import com.baris.screenshotvault.data.importing.PreferencesWatchList
+import com.baris.screenshotvault.data.importing.WatchList
+import com.baris.screenshotvault.data.importing.WatchScheduler
+import com.baris.screenshotvault.data.importing.WorkManagerWatchScheduler
 import com.baris.screenshotvault.data.importing.ImportScheduler
 import com.baris.screenshotvault.data.importing.WorkManagerImportScheduler
+import com.baris.screenshotvault.core.premium.Entitlements
+import com.baris.screenshotvault.data.ocr.DeviceLanguages
+import com.baris.screenshotvault.feature.premium.Premium
 import com.baris.screenshotvault.data.ocr.MlKitOcrEngine
 import com.baris.screenshotvault.data.ocr.OcrEngine
+import com.baris.screenshotvault.data.ocr.PostponedFile
+import com.baris.screenshotvault.data.ocr.PostponedImages
 import com.baris.screenshotvault.data.ocr.OcrScheduler
 import com.baris.screenshotvault.data.ocr.WorkManagerOcrScheduler
 import com.baris.screenshotvault.data.repository.DefaultScreenshotRepository
@@ -72,6 +88,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
 
+/** Overwrites what is deleted, so that the text of a deleted image does not stay behind in the free pages of the file. */
+private class WipingDriver(private val driver: SQLiteDriver) : SQLiteDriver by driver {
+    override fun open(fileName: String): SQLiteConnection = driver.open(fileName).also { it.execSQL("PRAGMA secure_delete = ON") }
+}
+
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
@@ -79,7 +100,7 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): VaultDatabase =
         Room.databaseBuilder<VaultDatabase>(context, "vault.db")
-            .setDriver(BundledSQLiteDriver())
+            .setDriver(WipingDriver(BundledSQLiteDriver()))
             .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
             .addCallback(BuiltInCategories)
             .setQueryCoroutineContext(Dispatchers.IO)
@@ -130,7 +151,19 @@ abstract class RepositoryModule {
     abstract fun bindFolderAccess(impl: FolderScanner): FolderAccess
 
     @Binds
+    abstract fun bindPostponedImages(impl: PostponedFile): PostponedImages
+
+    @Binds
+    abstract fun bindWatchList(impl: PreferencesWatchList): WatchList
+
+    @Binds
+    abstract fun bindWatchScheduler(impl: WorkManagerWatchScheduler): WatchScheduler
+
+    @Binds
     abstract fun bindOcrEngine(impl: MlKitOcrEngine): OcrEngine
+
+    @Binds
+    abstract fun bindTextJudge(impl: Judge): TextJudge
 
     @Binds
     abstract fun bindVisualAnalyzer(impl: MlKitVisualAnalyzer): VisualAnalyzer
@@ -169,6 +202,19 @@ abstract class RepositoryModule {
     abstract fun bindOcrScheduler(impl: WorkManagerOcrScheduler): OcrScheduler
 }
 
+@Module
+@InstallIn(SingletonComponent::class)
+object DeviceModule {
+    @Provides
+    fun provideEntitlements(): Entitlements = Entitlements(Premium::has)
+
+    @Provides
+    fun provideDeviceLanguages(): DeviceLanguages = DeviceLanguages {
+        val all = LocaleList.getDefault()
+        (0 until all.size()).map { all[it].toLanguageTag() }
+    }
+}
+
 /** Lives as long as the process, so an import survives rotation and navigation. */
 @Qualifier
 annotation class ApplicationScope
@@ -204,6 +250,7 @@ interface AnalysisEntryPoint {
 @InstallIn(SingletonComponent::class)
 interface ImportEntryPoint {
     fun importProcessor(): ImportProcessor
+    fun folderWatch(): FolderWatch
     fun importScheduler(): ImportScheduler
     fun ocrScheduler(): OcrScheduler
 }

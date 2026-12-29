@@ -2,7 +2,9 @@ package com.baris.screenshotvault.data.category
 
 import com.baris.screenshotvault.core.category.CategoryClassifier
 import com.baris.screenshotvault.core.category.FormatDetector
+import com.baris.screenshotvault.core.category.TextJudge
 import com.baris.screenshotvault.core.database.AnalysisResult
+import com.baris.screenshotvault.core.database.ScreenshotEntity
 import com.baris.screenshotvault.core.database.TagOnImage
 import com.baris.screenshotvault.data.image.ImageStore
 import com.baris.screenshotvault.data.image.ImageStoreException
@@ -16,20 +18,14 @@ import com.baris.screenshotvault.domain.model.TagSource
  * If it cannot be opened for now, this throws [ImageStoreException]. With [imageOptional] the text is still analysed,
  * and the result has version 0 so that the image stays queued.
  */
-suspend fun analyse(
-    store: ImageStore,
-    uri: String,
-    displayName: String,
-    mimeType: String,
-    text: String,
-    imageOptional: Boolean = false,
-): AnalysisResult {
-    val found = CategoryClassifier.classify(text)
+suspend fun analyse(store: ImageStore, row: ScreenshotEntity, judge: TextJudge = TextJudge.Plain, imageOptional: Boolean = false): AnalysisResult {
+    val found = judge.judge(row.displayName, row.extractedText)
     var version = CategoryClassifier.VERSION
-    var format = FormatDetector.detect(displayName, mimeType, hasCameraExif = false)
-    if (format != ContentFormat.SCREENSHOT && format != ContentFormat.SCAN) {
+    var format = row.contentFormat
+    if (format == ContentFormat.UNKNOWN) format = FormatDetector.detect(row.displayName, row.mimeType, hasCameraExif = false)
+    if (format == ContentFormat.UNKNOWN || format == ContentFormat.GRAPHIC) {
         try {
-            format = FormatDetector.detect(displayName, mimeType, store.hasCameraExif(uri))
+            format = FormatDetector.detect(row.displayName, row.mimeType, store.hasCameraExif(row.uri), width = row.width, height = row.height)
         } catch (e: ImageStoreException) {
             if (!imageOptional) throw e
             format = ContentFormat.UNKNOWN
@@ -37,11 +33,12 @@ suspend fun analyse(
         }
     }
     return AnalysisResult(
-        categoryId = found.category?.id,
-        subcategoryId = found.subcategory?.id,
-        confidence = found.confidence,
+        categoryId = found.category.categoryId,
+        subcategoryId = found.category.subcategoryId,
+        confidence = found.category.confidence,
         format = format,
         tags = found.tags.map { TagOnImage(it.key, null, it.kind, TagSource.AUTO, it.confidence, false) },
         version = version,
+        isLearned = found.isLearned,
     )
 }

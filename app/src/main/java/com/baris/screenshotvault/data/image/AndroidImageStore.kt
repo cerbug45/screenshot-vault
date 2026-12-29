@@ -52,8 +52,6 @@ internal fun canDecode(type: String, sdk: Int): Boolean = when (type) {
 // one, which would break an earlier import.
 internal val GRANT_LIMIT get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) 512 else 128
 
-/** About 24 MB as a bitmap, and more than any phone screen. */
-private const val MAX_PIXELS = 6_000_000L
 private const val TILE_SIDE = 2048
 private const val TILE_OVERLAP = 256
 private val REGION_TYPES = setOf("image/png", "image/jpeg", "image/webp")
@@ -145,7 +143,7 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
         }
     }
 
-    override suspend fun forEachTile(uri: String, action: suspend (ImageTile) -> Unit) = withContext(Dispatchers.IO) {
+    override suspend fun forEachTile(uri: String, detail: Detail, action: suspend (ImageTile) -> Unit) = withContext(Dispatchers.IO) {
         val source = Uri.parse(uri)
         try {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -157,10 +155,10 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
                 orientation == ExifInterface.ORIENTATION_UNDEFINED
             // Scrolling screenshots: shrinking them to fit would make the letters unreadable, so cut them up instead.
             val tall = upright && bounds.outHeight > bounds.outWidth * 2L &&
-                bounds.outWidth.toLong() * bounds.outHeight > MAX_PIXELS &&
+                bounds.outWidth.toLong() * bounds.outHeight > Detail.TEXT.pixels &&
                 bounds.outMimeType in REGION_TYPES
-            if (tall) decodeTiles(source, bounds.outWidth, bounds.outHeight, action)
-            else decodeWhole(source, bounds.outWidth, bounds.outHeight, orientation, action)
+            if (tall) decodeTiles(source, bounds.outWidth, bounds.outHeight, detail, action)
+            else decodeWhole(source, bounds.outWidth, bounds.outHeight, orientation, detail, action)
         } catch (e: SecurityException) {
             throw ImageStoreException(ImportError.INACCESSIBLE, cause = e)
         } catch (e: IOException) {
@@ -173,10 +171,11 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
         width: Int,
         height: Int,
         orientation: Int,
+        detail: Detail,
         action: suspend (ImageTile) -> Unit,
     ) {
         var sample = 1
-        while ((width / sample).toLong() * (height / sample) > MAX_PIXELS) sample *= 2
+        while ((width / sample).toLong() * (height / sample) > detail.pixels) sample *= 2
         val options = BitmapFactory.Options().apply {
             inSampleSize = sample
             inPreferredConfig = Bitmap.Config.ARGB_8888
@@ -197,11 +196,15 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
         }
     }
 
-    private suspend fun decodeTiles(source: Uri, width: Int, height: Int, action: suspend (ImageTile) -> Unit) {
-        var sample = 1
-        while (width / sample > TILE_SIDE) sample *= 2
-        val tileHeight = TILE_SIDE * sample
-        val overlap = TILE_OVERLAP * sample
+    private suspend fun decodeTiles(source: Uri, width: Int, height: Int, detail: Detail, action: suspend (ImageTile) -> Unit) {
+        var fit = 1
+        while (width / fit > TILE_SIDE) fit *= 2
+        // The same parts of the image, however small they are decoded.
+        val tileHeight = TILE_SIDE * fit
+        val overlap = TILE_OVERLAP * fit
+        var sample = fit
+        while ((width / sample).toLong() * (tileHeight / sample) > detail.pixels) sample *= 2
+        val margin = overlap / sample / 2
         val options = BitmapFactory.Options().apply {
             inSampleSize = sample
             inPreferredConfig = Bitmap.Config.ARGB_8888
@@ -218,8 +221,8 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
                         ?: throw ImageStoreException(ImportError.CORRUPT)
                     val last = bottom == height
                     try {
-                        val keepFrom = if (top == 0) 0 else TILE_OVERLAP / 2
-                        val keepUntil = if (last) Int.MAX_VALUE else bitmap.height - TILE_OVERLAP / 2
+                        val keepFrom = if (top == 0) 0 else margin
+                        val keepUntil = if (last) Int.MAX_VALUE else bitmap.height - margin
                         action(ImageTile(bitmap, keepFrom, keepUntil, last))
                     } finally {
                         bitmap.recycle()
@@ -230,6 +233,38 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
             } finally {
                 decoder.recycle()
             }
+        }
+    }
+
+    override suspend fun picture(uri: String, pixels: Long): Bitmap = withContext(Dispatchers.IO) {
+        val source = Uri.parse(uri)
+        try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            open(source).use { BitmapFactory.decodeStream(it, null, bounds) }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw ImageStoreException(ImportError.CORRUPT)
+            val orientation = open(source).use { ExifInterface(it) }
+                .getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+            val size = bounds.outWidth.toLong() * bounds.outHeight
+            // Halved as often as leaves enough, and then brought to size: half as wide as needed would be hard to read.
+            var sample = 1
+            while (size / (sample * 2L * sample * 2L) >= pixels) sample *= 2
+            val options = BitmapFactory.Options().apply {
+                inSampleSize = sample
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+                inMutable = true
+            }
+            val decoded = open(source).use { BitmapFactory.decodeStream(it, null, options) } ?: throw ImageStoreException(ImportError.CORRUPT)
+            val matrix = orientationMatrix(orientation)
+            val scale = kotlin.math.sqrt(pixels.toDouble() / (decoded.width.toLong() * decoded.height)).toFloat()
+            if (scale < 1f) matrix.postScale(scale, scale)
+            if (matrix.isIdentity) return@withContext decoded
+            val turned = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+            if (turned !== decoded) decoded.recycle()
+            if (turned.isMutable) turned else turned.copy(Bitmap.Config.ARGB_8888, true).also { turned.recycle() }
+        } catch (e: SecurityException) {
+            throw ImageStoreException(ImportError.INACCESSIBLE, cause = e)
+        } catch (e: IOException) {
+            throw ImageStoreException(ImportError.INACCESSIBLE, cause = e)
         }
     }
 

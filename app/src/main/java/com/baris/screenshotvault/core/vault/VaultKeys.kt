@@ -24,6 +24,32 @@ enum class SecretKind {
     PIN, PASSWORD;
 
     fun accepts(secret: String) = if (this == PIN) secret.length in 6..12 && secret.all { it in '0'..'9' } else secret.length in 8..128
+
+    /** What anyone would try first. Only asked when a secret is chosen: an old one must go on opening its vault. */
+    fun isWeak(secret: String): Boolean {
+        val plain = secret.lowercase()
+        if (plain.toSet().size <= 2) return true
+        // 123456, 654321, 2468.. and abcdefgh: always the same step to the next.
+        if (plain.zipWithNext { a, b -> b - a }.toSet().size == 1) return true
+        // 121212, 123123, abcabcabc.
+        if ((1..plain.length / 2).any { plain.length % it == 0 && plain == plain.take(it).repeat(plain.length / it) }) return true
+        return if (this == PIN) isDate(plain) else common.any { plain.startsWith(it) && plain.length - it.length <= 4 }
+    }
+
+    private fun isDate(digits: String): Boolean {
+        fun day(at: Int) = digits.substring(at, at + 2).toInt() in 1..31
+        fun month(at: Int) = digits.substring(at, at + 2).toInt() in 1..12
+        fun year(at: Int) = digits.substring(at, at + 4).toInt() in 1900..2099
+        return when (digits.length) {
+            6 -> day(0) && month(2) || month(0) && day(2) || month(2) && day(4)
+            8 -> (day(0) && month(2) || month(0) && day(2)) && year(4) || year(0) && month(4) && day(6)
+            else -> false
+        }
+    }
+
+    private companion object {
+        val common = listOf("password", "passwort", "motdepasse", "contraseña", "senha", "parola", "sifre", "şifre", "qwerty", "qwertz", "azerty", "iloveyou", "welcome", "admin", "letmein", "12345678")
+    }
 }
 
 /** How the vault's key is locked away. Everything here may be read by anyone without giving anything away. */

@@ -8,6 +8,7 @@ import com.baris.screenshotvault.data.image.AndroidImageStore
 import com.baris.screenshotvault.data.ocr.MlKitOcrEngine
 import com.baris.screenshotvault.data.ocr.OcrProcessor
 import com.baris.screenshotvault.data.ocr.OcrScript
+import com.baris.screenshotvault.data.ocr.ScriptPlan
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import android.graphics.Bitmap
@@ -84,11 +85,11 @@ class OcrBenchmarkTest {
         val images = (1..IMAGES).map { index ->
             textImage(context, "bench-queue-$index.png", (1..8).map { "Fatura no ${index * 1000 + it} toplam ${it * 37},50 TL" }, height = 2340)
         }
-        for ((name, scripts) in listOf("all scripts" to OcrScript.entries.toSet(), "latin only" to setOf(OcrScript.LATIN))) {
+        for ((name, scripts) in listOf("all scripts" to OcrScript.entries.toSet(), "automatic" to null)) {
             for (workers in 1..2) {
                 val database = Room.inMemoryDatabaseBuilder<VaultDatabase>(context).setDriver(BundledSQLiteDriver()).build()
                 images.forEach { database.screenshotDao().insert(imageRow("bench", 1).copy(uri = it)) }
-                val engine = MlKitOcrEngine(AndroidImageStore(context), FixedAnalysis(scripts))
+                val engine = MlKitOcrEngine(AndroidImageStore(context), ScriptPlan(FixedAnalysis(scripts), { listOf("tr-TR") }, NothingPostponed))
                 // Loading the models is measured above.
                 engine.recognize(images[0])
                 val start = System.currentTimeMillis()

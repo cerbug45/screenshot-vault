@@ -3,6 +3,8 @@ package com.baris.screenshotvault.core.database
 import com.baris.screenshotvault.domain.model.ImageTag
 import com.baris.screenshotvault.core.category.AnalysisFusion
 import com.baris.screenshotvault.core.category.CategoryClassifier
+import com.baris.screenshotvault.core.category.FiledImage
+import com.baris.screenshotvault.core.category.TextJudge
 import com.baris.screenshotvault.core.category.FusedCategory
 import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.ContentFormat
@@ -106,11 +108,11 @@ interface ScreenshotDao {
         val visual = visualResult(id)
         // Looking at the picture may have shown more than its name does: a screenshot stays one.
         val format = if (row.contentFormat == ContentFormat.UNKNOWN) result.format else row.contentFormat
-        val fused = AnalysisFusion.fuse(
-            FusedCategory(result.categoryId, result.subcategoryId, result.confidence),
-            visual?.subcategoryId, visual?.confidence, format,
-        )
+        val found = FusedCategory(result.categoryId, result.subcategoryId, result.confidence)
+        val fused = if (result.isLearned) found else AnalysisFusion.fuse(found, visual?.subcategoryId, visual?.confidence, format)
         writeAutomaticResult(id, fused.categoryId, fused.subcategoryId, fused.confidence)
+        // How a text is read as a document depends on what the image was filed under, and that may only be known now.
+        if (!row.categoryIsManual && fused.subcategoryId != row.subcategoryId) readAgain(id)
         fillContentFormat(id, result.format)
         deleteAutomaticTags(id)
         mergeTags(id, result.tags)
@@ -167,6 +169,20 @@ interface ScreenshotDao {
             "categoryId = :categoryId, categoryIsManual = :manual WHERE id = :id",
     )
     suspend fun writeCategory(id: Long, categoryId: Long?, manual: Boolean)
+
+    /** What the user has filed by hand, the latest first. [chars] is how much of the text is wanted. */
+    @Query(
+        "SELECT id, displayName, substr(extractedText, 1, :chars) AS head, categoryId, subcategoryId FROM screenshot " +
+            "WHERE categoryIsManual = 1 AND categoryId IS NOT NULL ORDER BY id DESC LIMIT :limit",
+    )
+    fun observeFiledByHand(chars: Int, limit: Int): Flow<List<FiledRow>>
+
+    /** The images analysis has filed or left alone, by id. */
+    @Query(
+        "SELECT id, displayName, substr(extractedText, 1, :chars) AS head, categoryId, subcategoryId FROM screenshot " +
+            "WHERE id > :after AND categoryIsManual = 0 AND ocrStatus = 'COMPLETED' AND classifierVersion >= :version ORDER BY id LIMIT :limit",
+    )
+    suspend fun filedAutomatically(after: Long, chars: Int, version: Int, limit: Int): List<FiledRow>
 
     // Subcategories. Callers use the two set functions: they take the category from the subcategory itself.
 
@@ -265,9 +281,17 @@ interface ScreenshotDao {
     @Query("UPDATE screenshot SET ocrStatus = 'PENDING', ocrError = NULL, ocrAttempts = 0 WHERE ocrStatus = 'FAILED'")
     suspend fun retryAllFailed()
 
+    @Query("UPDATE screenshot SET ocrStatus = 'PENDING', ocrAttempts = 0 WHERE ocrStatus = 'COMPLETED' AND uri IN (:uris)")
+    suspend fun readAgain(uris: List<String>)
+
+    /** What is known of an image stays until it has been read again. */
+    @Query("UPDATE screenshot SET ocrStatus = 'PENDING', ocrError = NULL, ocrAttempts = 0 WHERE ocrStatus IN ('COMPLETED', 'FAILED')")
+    suspend fun readAllAgain()
+
+    /** A text that has changed is looked at for its category again. */
     @Query(
-        "UPDATE screenshot SET extractedText = :text, ocrStatus = 'COMPLETED', ocrError = NULL, indexedAt = :now " +
-            "WHERE id = :id",
+        "UPDATE screenshot SET classifierVersion = CASE WHEN extractedText = :text THEN classifierVersion ELSE 0 END, " +
+            "extractedText = :text, ocrStatus = 'COMPLETED', ocrError = NULL, indexedAt = :now WHERE id = :id",
     )
     suspend fun markCompleted(id: Long, text: String, now: Long): Int
 
@@ -393,6 +417,10 @@ interface ScreenshotDao {
     )
     suspend fun finishVisual(id: Long, version: Int, subcategoryId: Long?, confidence: Float?)
 
+    /** What an earlier version made of labels that are still there. The images need not be opened again for them. */
+    @Query("SELECT screenshotId AS id, labels FROM visual_analysis WHERE state = 'DONE' AND version < :version AND labels IS NOT NULL LIMIT :limit")
+    suspend fun outdatedLabels(version: Int, limit: Int): List<SeenLabels>
+
     @Query("UPDATE visual_analysis SET labels = :labels WHERE screenshotId = :id")
     suspend fun setVisualLabels(id: Long, labels: String)
 
@@ -407,7 +435,9 @@ interface ScreenshotDao {
      * not been classified yet, the category is left to that step, which reads this result.
      */
     @Transaction
-    suspend fun saveVisual(id: Long, version: Int, subcategoryId: Long?, confidence: Float?, tags: List<TagOnImage>) {
+    suspend fun saveVisual(
+        id: Long, version: Int, subcategoryId: Long?, confidence: Float?, tags: List<TagOnImage>, judge: TextJudge = TextJudge.Plain,
+    ) {
         val row = findById(id) ?: return
         val before = visualResult(id)
         finishVisual(id, version, subcategoryId, confidence)
@@ -415,11 +445,9 @@ interface ScreenshotDao {
         mergeTags(id, tags)
         val read = row.ocrStatus == "COMPLETED"
         if (read && row.classifierVersion < CategoryClassifier.VERSION) return
-        val found = if (read) CategoryClassifier.classify(row.extractedText) else null
-        val fused = AnalysisFusion.fuse(
-            FusedCategory(found?.category?.id, found?.subcategory?.id, found?.confidence),
-            subcategoryId, confidence, row.contentFormat,
-        )
+        val found = if (read) judge.judge(row.displayName, row.extractedText) else null
+        val fused = if (found?.isLearned == true) found.category
+        else AnalysisFusion.fuse(found?.category ?: FusedCategory(null, null, null), subcategoryId, confidence, row.contentFormat)
         // Without a category to give, only one that came from an earlier look at the image is taken back.
         val wasVisual = before?.subcategoryId != null && before.subcategoryId == row.subcategoryId
         if (fused.categoryId != null || wasVisual) writeAutomaticResult(id, fused.categoryId, fused.subcategoryId, fused.confidence)
@@ -628,7 +656,17 @@ data class AnalysisResult(
     val format: ContentFormat,
     val tags: List<TagOnImage>,
     val version: Int,
+    /** From what the user has filed by hand, which what the image shows does not overrule. */
+    val isLearned: Boolean = false,
 )
+
+data class SeenLabels(val id: Long, val labels: String)
+
+/** An image with the beginning of its text and where it is filed. */
+data class FiledRow(val id: Long, val displayName: String, val head: String, val categoryId: Long?, val subcategoryId: Long?) {
+    /** Only for one that is filed. */
+    fun toFiledImage() = FiledImage(displayName, head, checkNotNull(categoryId), subcategoryId)
+}
 
 data class CategoryCount(val categoryId: Long, val count: Int)
 

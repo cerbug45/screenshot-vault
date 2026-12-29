@@ -2,11 +2,15 @@ package com.baris.screenshotvault
 
 import com.baris.screenshotvault.data.category.Categorizer
 import android.app.Application
+import com.baris.screenshotvault.core.share.Outbox
+import com.baris.screenshotvault.data.vault.VaultTransfer
 import com.baris.screenshotvault.di.ApplicationScope
+import com.baris.screenshotvault.feature.premium.Premium
 import com.baris.screenshotvault.domain.repository.ScreenshotRepository
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 @HiltAndroidApp
@@ -15,6 +19,8 @@ class ScreenshotVaultApp : Application() {
     @Inject @ApplicationScope lateinit var scope: CoroutineScope
 
     @Inject lateinit var categorizer: Categorizer
+
+    @Inject lateinit var judge: com.baris.screenshotvault.data.category.Judge
 
     @Inject lateinit var insights: com.baris.screenshotvault.data.insight.InsightRunner
 
@@ -34,10 +40,19 @@ class ScreenshotVaultApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        Premium.reload(this)
+        scope.launch(Dispatchers.IO) {
+            runCatching {
+                VaultTransfer.tidyUp(this@ScreenshotVaultApp)
+                Outbox.clear(this@ScreenshotVaultApp)
+            }
+        }
         // Reads screenshots from earlier versions and anything interrupted by the last shutdown.
         scope.launch { runCatching { repository.resumeOcr() } }
         // A database error must not take the app down; the next start picks the work up again.
         scope.launch { runCatching { categorizer.run() } }
+        // Learns from what the user files by hand, and files the like the same way.
+        scope.launch { runCatching { judge.learn() } }
         scope.launch { runCatching { insights.run() } }
         scope.launch { runCatching { relations.run() } }
         scope.launch { runCatching { trips.run() } }

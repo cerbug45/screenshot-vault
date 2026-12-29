@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -30,6 +29,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -42,6 +42,8 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -73,7 +75,8 @@ import com.baris.screenshotvault.core.insight.SensitiveKind
 import com.baris.screenshotvault.core.insight.SensitiveScanner
 import com.baris.screenshotvault.core.security.BiometricGate
 import com.baris.screenshotvault.core.security.SecureScreen
-import com.baris.screenshotvault.core.security.copySensitive
+import com.baris.screenshotvault.core.security.NothingLearned
+import com.baris.screenshotvault.core.security.copySecret
 import com.baris.screenshotvault.core.vault.SecretKind
 import com.baris.screenshotvault.core.vault.VaultEntry
 import com.baris.screenshotvault.core.vault.VaultImage
@@ -90,6 +93,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -229,11 +233,14 @@ fun VaultRoute(onBack: () -> Unit, onOpen: (Long) -> Unit, onFound: (SensitiveKi
     }
 }
 
+private const val IDLE_MS = 3 * 60_000L
+
 @Composable
 private fun OpenVault(onBack: () -> Unit, onOpen: (Long) -> Unit, onFound: (SensitiveKind) -> Unit, viewModel: VaultViewModel) {
     val entries by viewModel.entries.collectAsStateWithLifecycle()
     val found by viewModel.found.collectAsStateWithLifecycle()
     val biometrics = LocalLockController.current.biometrics
+    val owner = LocalLockController.current.authenticator
     var shownId by rememberSaveable { mutableStateOf<Long?>(null) }
     var editing by remember { mutableStateOf<VaultEntry?>(null) }
     var changing by rememberSaveable { mutableStateOf(false) }
@@ -241,11 +248,21 @@ private fun OpenVault(onBack: () -> Unit, onOpen: (Long) -> Unit, onFound: (Sens
     val all = entries
     LaunchedEffect(all != null) { if (all != null) viewModel.tidyUp() }
     val shown = all?.firstOrNull { it.id == shownId }
+    // A vault left open on a table closes by itself, but not under someone who is typing.
+    var touches by remember { mutableIntStateOf(0) }
+    val isTyping = editing != null || changing
+    LaunchedEffect(touches, isTyping, shownId) {
+        delay(IDLE_MS)
+        if (!isTyping) viewModel.lock()
+    }
+    val watched = Modifier.fillMaxSize().pointerInput(Unit) {
+        awaitPointerEventScope { while (true) if (awaitPointerEvent(PointerEventPass.Initial).type == PointerEventType.Press) touches++ }
+    }
     if (shown?.image != null) {
-        return PictureScreen(shown, shown.image, { shownId = null }, viewModel)
+        return Box(watched) { PictureScreen(shown, shown.image, { shownId = null }, viewModel) }
     }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(watched) {
         ScreenHeader(stringResource(R.string.vault_title), onBack) {
             IconButton(viewModel::lock) { Icon(painterResource(R.drawable.ic_lock), stringResource(R.string.vault_lock)) }
             val title = stringResource(R.string.vault_open_biometric)
@@ -299,7 +316,7 @@ private fun OpenVault(onBack: () -> Unit, onOpen: (Long) -> Unit, onFound: (Sens
     if (changing) SecretEditor(viewModel.secretKind, { changing = false }) { old, new, kind -> changing = false; viewModel.changeSecret(old, new, kind) }
     if (destroying) {
         ConfirmDialog(
-            stringResource(R.string.vault_destroy), stringResource(R.string.vault_destroy_text), stringResource(R.string.delete), { destroying = false }, viewModel::destroy,
+            stringResource(R.string.vault_destroy), stringResource(R.string.vault_destroy_text), stringResource(R.string.delete), { destroying = false }, { owner.confirm(viewModel::destroy) },
         )
     }
 }
@@ -311,10 +328,10 @@ private fun EntryDialog(entry: VaultEntry, viewModel: VaultViewModel, onDismiss:
     var deleting by rememberSaveable { mutableStateOf(false) }
     EditDialog(entry.title, onDismiss, onEdit, confirm = stringResource(R.string.edit)) {
         Text(stringResource(entry.kind.label), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        SelectionContainer { Text(entry.value, style = MaterialTheme.typography.titleMedium) }
+        Text(entry.value, style = MaterialTheme.typography.titleMedium)
         if (entry.note.isNotBlank()) Text(entry.note)
         Column {
-            TextButton({ copySensitive(context, entry.title, entry.value) }) { Text(stringResource(R.string.vault_copy)) }
+            TextButton({ copySecret(context, entry.title, entry.value) }) { Text(stringResource(R.string.vault_copy)) }
             source?.let { id -> TextButton({ onOpen(id) }) { Text(stringResource(R.string.vault_source)) } }
             TextButton({ deleting = true }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
         }
@@ -340,9 +357,13 @@ fun EntryEditor(entry: VaultEntry, onDismiss: () -> Unit, onSave: (VaultEntry) -
         { onSave(entry.copy(kind = kind, title = title.trim(), value = value.trim(), note = note.trim())) }, title.isNotBlank() && value.isNotBlank(),
     ) {
         ChoiceField(stringResource(R.string.vault_kind), kind, SensitiveKind.entries, { stringResource(it.label) }) { kind = it }
-        TextFieldRow(stringResource(R.string.vault_entry_title), title, { title = it })
-        TextFieldRow(stringResource(R.string.vault_entry_value), value, { value = it }, maxLength = 500)
-        TextFieldRow(stringResource(R.string.vault_entry_note), note, { note = it }, maxLength = 500)
+        NothingLearned {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                TextFieldRow(stringResource(R.string.vault_entry_title), title, { title = it })
+                TextFieldRow(stringResource(R.string.vault_entry_value), value, { value = it }, maxLength = 500)
+                TextFieldRow(stringResource(R.string.vault_entry_note), note, { note = it }, maxLength = 500)
+            }
+        }
     }
 }
 
@@ -352,10 +373,10 @@ private fun SecretEditor(current: SecretKind, onDismiss: () -> Unit, onSave: (St
     var old by remember { mutableStateOf("") }
     var new by remember { mutableStateOf("") }
     var again by remember { mutableStateOf("") }
-    EditDialog(stringResource(R.string.vault_change_secret), onDismiss, { onSave(old, new, kind) }, current.accepts(old) && kind.accepts(new) && new == again) {
+    EditDialog(stringResource(R.string.vault_change_secret), onDismiss, { onSave(old, new, kind) }, current.accepts(old) && kind.allows(new) && new == again) {
         SecretField(stringResource(R.string.vault_old_secret), old, current, { old = it }, null)
         ChoiceField(stringResource(R.string.vault_kind), kind, SecretKind.entries, { stringResource(it.label) }) { kind = it; new = ""; again = "" }
-        SecretField(stringResource(kind.label), new, kind, { new = it }, stringResource(kind.rule))
+        SecretField(stringResource(kind.label), new, kind, { new = it }, ruleFor(kind, new))
         SecretField(
             stringResource(R.string.vault_repeat), again, kind, { again = it },
             if (again.length >= new.length && again != new) stringResource(R.string.vault_different) else null,

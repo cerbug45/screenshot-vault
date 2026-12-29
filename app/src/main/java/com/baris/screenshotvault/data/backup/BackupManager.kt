@@ -201,6 +201,7 @@ class BackupManager @Inject constructor(
                 val output = context.contentResolver.openOutputStream(target, "wt") ?: throw IOException()
                 output.use { out -> work.inputStream().use { it.copyTo(out) } }
                 done = true
+                BackupLog.done(context)
                 result.summary
             }
         } finally {
@@ -305,6 +306,7 @@ class BackupManager @Inject constructor(
         withWorkFile { work ->
             progress(BackupStep.READING)
             val input = context.contentResolver.openInputStream(source) ?: throw FileNotFoundException()
+            var isSealed = false
             try {
                 input.buffered().use { from ->
                     from.mark(SealedBackup.headBytes)
@@ -312,11 +314,12 @@ class BackupManager @Inject constructor(
                     var count = 0
                     while (count < head.size) count += from.read(head, count, head.size - count).takeIf { it > 0 } ?: break
                     from.reset()
-                    val plain = if (!SealedBackup.isSealed(head)) from
+                    isSealed = SealedBackup.isSealed(head)
+                    val plain = if (!isSealed) from
                     else SealedBackup.opening(from, password ?: throw BackupException(BackupError.PASSWORD))
                     work.outputStream().use { plain.copyTo(it) }
                 }
-                ZipFile(work).use { restoreFrom(it, choice) }
+                ZipFile(work).use { restoreFrom(it, isSealed, choice) }
             } catch (e: ZipException) {
                 throw BackupException(BackupError.INVALID)
             } catch (e: JSONException) {
@@ -327,7 +330,7 @@ class BackupManager @Inject constructor(
         }
     }
 
-    private suspend fun restoreFrom(zip: ZipFile, choice: VaultChoice): BackupState.Imported {
+    private suspend fun restoreFrom(zip: ZipFile, isSealed: Boolean, choice: VaultChoice): BackupState.Imported {
         // The whole file is checked first, so a damaged backup changes nothing.
         verify(zip)
         val manifest = JSONObject(zip.readText(MANIFEST, MAX_MANIFEST))
@@ -350,6 +353,8 @@ class BackupManager @Inject constructor(
             Parsed(id, image, extension, textEntry != null, details)
         }
         val more = if (version >= BACKUP_V4) readExtras(manifest.getJSONObject("extras")) else Extras()
+        // The app only writes a vault into an encrypted file. One in an open file was put there by someone else.
+        if (manifest.has("vault") && !isSealed) throw BackupException(BackupError.INVALID)
         val vaultCopy = manifest.optJSONObject("vault")?.let { chosenVault(readVault(it), choice) }
         val entries = parsed.map { (id, image, extension, hasText, saved) ->
             val temp = File(context.cacheDir, "$WORK_DIR/restore.$extension")

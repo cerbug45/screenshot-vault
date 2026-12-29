@@ -1,8 +1,9 @@
 package com.baris.screenshotvault.feature.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,59 +32,91 @@ import com.baris.screenshotvault.core.designsystem.ScreenEdge
 import com.baris.screenshotvault.core.designsystem.ScreenHeader
 import com.baris.screenshotvault.core.designsystem.SectionTitle
 import com.baris.screenshotvault.core.settings.AppPrefs
-import com.baris.screenshotvault.feature.premium.PremiumSection
-import com.baris.screenshotvault.feature.premium.AdPrivacyRow
 import com.baris.screenshotvault.core.settings.ThemeMode
+import com.baris.screenshotvault.data.backup.BackupLog
+import com.baris.screenshotvault.feature.lock.LocalLockController
+import com.baris.screenshotvault.feature.premium.AdPrivacyRow
+import com.baris.screenshotvault.feature.premium.isPremium
+import com.baris.screenshotvault.feature.premium.openPrivacyPolicy
+import java.text.DateFormat
+import java.util.Date
 
+/** The parts of the settings that have a screen of their own, besides backup and premium. */
+enum class SettingsPage(@StringRes val title: Int) {
+    LOCK(R.string.lock_title), ANALYSIS(R.string.analysis_title), PRIVACY(R.string.settings_privacy)
+}
+
+/** One short list. What is behind a row is only seen by who is looking for it. */
 @Composable
-fun SettingsScreen(prefs: AppPrefs, onBack: () -> Unit) {
+fun SettingsScreen(prefs: AppPrefs, onBack: () -> Unit, onPremium: () -> Unit, onBackup: () -> Unit, onPage: (SettingsPage) -> Unit) {
     val context = LocalContext.current
     val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
-    Column(Modifier.fillMaxSize()) {
-        ScreenHeader(stringResource(R.string.settings), onBack)
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(start = ScreenEdge, end = ScreenEdge, bottom = 24.dp),
-        ) {
-            SettingsTitle(stringResource(R.string.premium_title))
-            PremiumSection()
-            SettingsTitle(stringResource(R.string.settings_theme))
-            ThemeChoice(prefs.theme) { prefs.theme = it }
-            SettingsTitle(stringResource(R.string.lock_title))
-            AppLockSection()
-            SettingsTitle(stringResource(R.string.analysis_title))
-            AnalysisSection()
-            SettingsTitle(stringResource(R.string.backup_title))
-            BackupSection()
-            SettingsTitle(stringResource(R.string.settings_privacy))
+    val lock = LocalLockController.current.appLock
+    Page(stringResource(R.string.settings), onBack) {
+        Group {
+            GroupRow(
+                stringResource(R.string.premium_title), Modifier.clickable(onClick = onPremium), R.drawable.ic_star,
+                stringResource(if (isPremium()) R.string.premium_on else R.string.premium_subtitle),
+            ) { Chevron() }
+        }
+        SettingsTitle(stringResource(R.string.settings_theme))
+        ThemeChoice(prefs.theme) { prefs.theme = it }
+        Group(Modifier.padding(top = 20.dp)) {
+            GroupRow(
+                stringResource(R.string.lock_title), Modifier.clickable { onPage(SettingsPage.LOCK) }, R.drawable.ic_lock,
+                stringResource(if (lock.enabled) R.string.state_on else R.string.state_off),
+            ) { Chevron() }
+            GroupRow(
+                stringResource(R.string.analysis_title), Modifier.clickable { onPage(SettingsPage.ANALYSIS) }, R.drawable.ic_text,
+                stringResource(R.string.settings_analysis_text),
+            ) { Chevron() }
+            GroupRow(
+                stringResource(R.string.backup_title), Modifier.clickable(onClick = onBackup), R.drawable.ic_backup,
+                BackupLog.last(context).takeIf { it > 0 }?.let { stringResource(R.string.backup_last, DateFormat.getDateInstance().format(Date(it))) }
+                    ?: stringResource(R.string.backup_never),
+            ) { Chevron() }
+            GroupRow(
+                stringResource(R.string.settings_privacy), Modifier.clickable { onPage(SettingsPage.PRIVACY) }, R.drawable.ic_shield,
+                stringResource(R.string.settings_privacy_short),
+            ) { Chevron() }
+        }
+        Text(
+            stringResource(R.string.settings_version, version),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+        )
+    }
+}
+
+@Composable
+fun SettingsPageScreen(page: SettingsPage, prefs: AppPrefs, onBack: () -> Unit) = Page(stringResource(page.title), onBack) {
+    when (page) {
+        SettingsPage.LOCK -> AppLockSection()
+        SettingsPage.ANALYSIS -> AnalysisSection()
+        SettingsPage.PRIVACY -> {
+            val context = LocalContext.current
             Group {
                 GroupRow(stringResource(R.string.settings_privacy_text), icon = R.drawable.ic_shield)
                 AdPrivacyRow()
-                GroupRow(
-                    stringResource(R.string.settings_intro),
-                    Modifier.clickable { prefs.onboardingDone = false },
-                    icon = R.drawable.ic_info,
-                ) { Chevron() }
+                GroupRow(stringResource(R.string.privacy_policy), Modifier.clickable { context.openPrivacyPolicy() }, R.drawable.ic_info) { Chevron() }
+                GroupRow(stringResource(R.string.settings_intro), Modifier.clickable { prefs.onboardingDone = false }, R.drawable.ic_bulb) { Chevron() }
             }
-            Text(
-                stringResource(R.string.settings_version, version),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
-            )
         }
     }
 }
 
-/** The backup settings on their own, for the card on Home. */
 @Composable
-fun BackupScreen(onBack: () -> Unit) {
+fun BackupScreen(onBack: () -> Unit) = Page(stringResource(R.string.backup_title), onBack) { BackupSection() }
+
+@Composable
+private fun Page(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(stringResource(R.string.backup_title), onBack)
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = ScreenEdge, end = ScreenEdge, bottom = 24.dp)) {
-            BackupSection()
-        }
+        ScreenHeader(title, onBack)
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = ScreenEdge, end = ScreenEdge, bottom = 24.dp), content = content,
+        )
     }
 }
 

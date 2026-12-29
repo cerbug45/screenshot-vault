@@ -172,11 +172,8 @@ class Vault internal constructor(
     suspend fun changeSecret(old: CharArray, new: CharArray, kind: SecretKind): Boolean = withContext(Dispatchers.Default) {
         lock.withLock {
             val header = checkNotNull(store.header)
-            val found = try {
-                keyFor(header, old)
-            } catch (_: WrongKeyException) {
-                return@withContext false
-            }
+            // Counts like any other attempt, or an open vault would be a place to try secrets out.
+            val found = attempt(old) ?: return@withContext false
             val fresh = header(new, kind, found)
             store.header = VaultHeader(fresh.kind, fresh.iterations, fresh.salt, fresh.wrapped, header.biometricIv, header.biometricKey)
             true

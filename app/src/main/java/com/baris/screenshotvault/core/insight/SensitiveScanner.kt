@@ -10,6 +10,9 @@ data class SensitiveFound(val kind: SensitiveKind, val value: String) {
     override fun toString() = "SensitiveFound($kind)"
 }
 
+/** Where something of [kind] stands in a text. */
+data class SensitivePlace(val kind: SensitiveKind, val range: IntRange)
+
 /**
  * Finds sensitive information in recognised text. Numbers with a check digit have to pass it, others need a word next to
  * them that says what they are, so that an order number is not taken for a card.
@@ -31,17 +34,46 @@ object SensitiveScanner {
     private val street = Words("mah,mahallesi,cad,caddesi,cd,sok,sokak,sokağı,sk,bulvarı,blv,apt,apartmanı,daire,street,avenue,ave,road,boulevard,lane,rue,allée,calle,avenida,plaza,rua,travessa,alameda,jalan,jl")
     private val streetEnd = listOf("strasse", "platz", "allee")
 
+    /** Like [String.uppercase], but every letter stays in its place. */
+    private fun String.raised() = String(CharArray(length) { this[it].uppercaseChar() })
+
+    private val nearlyIban = Regex("""(?<![A-Z\d])([A-Z]{2}) ?[\dOILSB]{2}(?:[ .-]?[A-Z]{4})?(?:[ .-]?[\dOILSB][\dA-Z]{0,3}){3,9}(?![A-Z\d])""")
+    private val afterIban = Regex("""IBAN[^\n\d]{0,12}([A-Z]{0,2}\d[\dA-Z .-]*[\dA-Z])""")
+    private val nearlyCard = Regex("""(?<!\d)\d{4}[ .-]?\d{4}[ .-]?\d{4}[ .-]?\d{1,7}(?!\d)""")
+
+    /**
+     * Everything in [text] that could be blacked out. A number that was read with a mistake or is cut off at the edge no
+     * longer passes its check digits but can still give someone away, so here looking like one is enough: a mask too many
+     * is taken off with a touch.
+     */
+    fun places(text: String): List<SensitivePlace> {
+        val places = mutableListOf<SensitivePlace>()
+        scan(text, places = places)
+        fun add(kind: SensitiveKind, range: IntRange) {
+            if (places.none { it.range.first <= range.last && range.first <= it.range.last }) places += SensitivePlace(kind, range)
+        }
+        val upper = text.raised()
+        nearlyIban.findAll(upper).filter { match -> match.groupValues[1] in ibanLengths && match.value.count { it.isDigit() } >= 8 }
+            .forEach { add(SensitiveKind.IBAN, it.range) }
+        afterIban.findAll(upper).mapNotNull { it.groups[1] }.filter { group -> group.value.count { it.isDigit() } >= 4 }.forEach { add(SensitiveKind.IBAN, it.range) }
+        nearlyCard.findAll(text).forEach { add(SensitiveKind.CARD, it.range) }
+        return places
+    }
+
     /** [type] and [isChat] are what analysis made of the image as a whole. */
-    fun scan(text: String, type: DocumentType = DocumentType.NONE, isChat: Boolean = false): List<SensitiveFound> {
+    fun scan(text: String, type: DocumentType = DocumentType.NONE, isChat: Boolean = false): List<SensitiveFound> = scan(text, type, isChat, mutableListOf())
+
+    private fun scan(text: String, type: DocumentType = DocumentType.NONE, isChat: Boolean = false, places: MutableList<SensitivePlace>): List<SensitiveFound> {
         val found = mutableListOf<SensitiveFound>()
         val taken = mutableListOf<IntRange>()
         fun free(range: IntRange) = taken.none { it.first <= range.last && range.first <= it.last }
         fun take(kind: SensitiveKind, range: IntRange, value: String) {
             taken += range
+            places += SensitivePlace(kind, range)
             found += SensitiveFound(kind, value.trim())
         }
 
-        val upper = text.uppercase(java.util.Locale.ROOT)
+        val upper = text.raised()
         machineReadable.findAll(upper).forEach { take(SensitiveKind.PASSPORT, it.range, it.value) }
         iban.findAll(upper).forEach { match -> ibanIn(match.value)?.let { take(SensitiveKind.IBAN, match.range.first until match.range.first + it.length, it) } }
         digits.findAll(text).filter { free(it.range) }.forEach { match ->
@@ -66,7 +98,7 @@ object SensitiveScanner {
             val near = tokens[index] + tokens.getOrNull(index - 1).orEmpty()
             fun numberFor(kind: SensitiveKind, word: Words, pattern: Regex, least: Int) {
                 if (!word.isIn(near)) return
-                pattern.findAll(line.uppercase(java.util.Locale.ROOT)).forEach { match ->
+                pattern.findAll(line.raised()).forEach { match ->
                     val range = from + match.range.first..from + match.range.last
                     if (free(range) && match.value.count { it.isDigit() } >= least) take(kind, range, match.value)
                 }
@@ -85,7 +117,10 @@ object SensitiveScanner {
             // A single such word is not enough: "Sokak lezzetleri" is no address.
             val number = tokens[index].any { token -> token.length <= 5 && token.first().isDigit() }
             val written = Regex("""(?i)(\bno\s*[:.]|\b\d{5}\b|,)""").containsMatchIn(line)
-            if (names >= 2 && number || names == 1 && number && written) found += SensitiveFound(SensitiveKind.ADDRESS, line.trim())
+            if (names >= 2 && number || names == 1 && number && written) {
+                places += SensitivePlace(SensitiveKind.ADDRESS, from until from + line.length)
+                found += SensitiveFound(SensitiveKind.ADDRESS, line.trim())
+            }
         }
         val whole = when (type) {
             DocumentType.INVOICE -> SensitiveKind.INVOICE

@@ -61,13 +61,19 @@ import com.baris.screenshotvault.core.designsystem.Group
 import com.baris.screenshotvault.core.designsystem.GroupRow
 import com.baris.screenshotvault.core.designsystem.ScreenEdge
 import com.baris.screenshotvault.core.designsystem.ScreenHeader
+import com.baris.screenshotvault.core.premium.PremiumFeature
 import com.baris.screenshotvault.feature.lock.LocalLockController
+import com.baris.screenshotvault.feature.premium.PremiumMark
+import com.baris.screenshotvault.feature.premium.isUnlocked
+import com.baris.screenshotvault.feature.premium.premiumGate
 
 /** Folders as albums. [onImportStarted] returns to the gallery, where progress is shown. */
 @Composable
 fun AlbumImportRoute(onBack: () -> Unit, onImportStarted: () -> Unit, viewModel: AlbumImportViewModel = hiltViewModel()) {
     val folders by viewModel.folders.collectAsStateWithLifecycle()
     val open by viewModel.open.collectAsStateWithLifecycle()
+    val watched by viewModel.watched.collectAsStateWithLifecycle()
+    val gate = premiumGate(PremiumFeature.WATCH)
     val context = LocalContext.current
     // Kept across recreation, as the system may destroy the screen while its folder picker is open.
     var reconnecting by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -97,6 +103,7 @@ fun AlbumImportRoute(onBack: () -> Unit, onImportStarted: () -> Unit, viewModel:
                 viewModel.rescan(it)
                 onImportStarted()
             },
+            watched = watched.keys, onWatch = { row, on -> gate { viewModel.setWatched(row.id, on) } },
         )
     } else {
         BackHandler(onBack = viewModel::close)
@@ -112,6 +119,8 @@ internal fun Folders(
     onOpen: (FolderRow) -> Unit,
     onRemove: (Long) -> Unit,
     onRescan: (FolderRow) -> Unit = {},
+    watched: Set<Long> = emptySet(),
+    onWatch: (FolderRow, Boolean) -> Unit = { _, _ -> },
 ) {
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(stringResource(R.string.albums_title), onBack) {
@@ -133,13 +142,15 @@ internal fun Folders(
             contentPadding = PaddingValues(start = ScreenEdge, top = 4.dp, end = ScreenEdge, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(folders, key = { it.id }) { Folder(it, { onChoose(it.id) }, { onOpen(it) }, { onRemove(it.id) }, { onRescan(it) }) }
+            items(folders, key = { it.id }) {
+                Folder(it, it.id in watched, { on -> onWatch(it, on) }, { onChoose(it.id) }, { onOpen(it) }, { onRemove(it.id) }, { onRescan(it) })
+            }
         }
     }
 }
 
 @Composable
-private fun Folder(row: FolderRow, onReconnect: () -> Unit, onOpen: () -> Unit, onRemove: () -> Unit, onRescan: () -> Unit) {
+private fun Folder(row: FolderRow, watched: Boolean, onWatch: (Boolean) -> Unit, onReconnect: () -> Unit, onOpen: () -> Unit, onRemove: () -> Unit, onRescan: () -> Unit) {
     val count = row.count
     Group {
         GroupRow(
@@ -154,6 +165,16 @@ private fun Folder(row: FolderRow, onReconnect: () -> Unit, onOpen: () -> Unit, 
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
+        }
+        if (count != null) {
+            val isOn = watched && isUnlocked(PremiumFeature.WATCH)
+            GroupRow(
+                stringResource(R.string.albums_watch), Modifier.toggleable(isOn, role = Role.Switch, onValueChange = onWatch),
+                text = stringResource(R.string.albums_watch_text),
+            ) {
+                PremiumMark(PremiumFeature.WATCH)
+                Switch(isOn, onCheckedChange = null)
+            }
         }
         Row(Modifier.padding(horizontal = 8.dp)) {
             if (count == null) TextButton(onClick = onReconnect) { Text(stringResource(R.string.albums_reconnect)) }

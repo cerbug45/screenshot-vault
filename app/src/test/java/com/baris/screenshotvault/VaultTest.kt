@@ -246,4 +246,23 @@ class VaultTest {
         assertFalse(SecretKind.PASSWORD.accepts("kisa"))
         assertTrue(SecretKind.PASSWORD.accepts("uzun parola"))
     }
+
+    @Test
+    fun guessingTheOldSecretOfAnOpenVaultIsSlowedDownToo() = runBlocking {
+        val vault = vault()
+        vault.create("246813".toCharArray(), SecretKind.PIN)
+        repeat(5) { assertFalse(vault.changeSecret("999999".toCharArray(), "135790".toCharArray(), SecretKind.PIN)) }
+        assertFalse("the right one has to wait as well", vault.changeSecret("246813".toCharArray(), "135790".toCharArray(), SecretKind.PIN))
+        assertTrue(vault.waitLeft() > 0)
+    }
+
+    @Test
+    fun whatAnyoneWouldTryFirstCannotBeChosen() {
+        listOf("111111", "123456", "987654", "121212", "123123", "010203", "311299", "19991231", "24122026").forEach {
+            assertTrue(it, SecretKind.PIN.isWeak(it))
+        }
+        listOf("482915", "739164", "80417395").forEach { assertFalse(it, SecretKind.PIN.isWeak(it)) }
+        listOf("password1", "Passwort12", "abcdefgh", "aaaaaaaa", "abcabcabc", "qwerty123").forEach { assertTrue(it, SecretKind.PASSWORD.isWeak(it)) }
+        listOf("mavi kapı 7 kedi", "Tr0mbone-lake", "yeni parola").forEach { assertFalse(it, SecretKind.PASSWORD.isWeak(it)) }
+    }
 }

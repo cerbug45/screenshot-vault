@@ -20,6 +20,7 @@ import com.baris.screenshotvault.data.vault.VaultCopy
 import com.baris.screenshotvault.domain.model.Subcategory
 import com.baris.screenshotvault.domain.model.TagKind
 import com.baris.screenshotvault.domain.model.TagSource
+import java.time.LocalDate
 import java.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
@@ -61,8 +62,8 @@ internal fun Extras.toJson(): JSONObject = JSONObject()
 internal fun readExtras(json: JSONObject) = Extras(
     documents = json.rows("documents") {
         DocumentEntity(
-            getLong("image"), 0, known<DocumentType>("type").name, getDouble("confidence").toFloat(), text("merchant"), long("day"), int("minute"),
-            long("endDay"), long("total"), text("currency"), long("tax"), text("reference"), text("place"), text("items"),
+            getLong("image"), 0, known<DocumentType>("type").name, getDouble("confidence").toFloat(), text("merchant"), day("day"), int("minute")?.takeIf { it in 0 until 24 * 60 },
+            day("endDay"), long("total"), text("currency"), long("tax"), text("reference"), text("place"), text("items"),
             if (has("spending")) known<Spending>("spending").name else null, isEdited = true,
         )
     },
@@ -78,18 +79,18 @@ internal fun readExtras(json: JSONObject) = Extras(
     },
     products = json.rows("products") {
         ProductEntity(
-            getLong("id"), getString("name"), text("brand"), text("model"), long("image"), long("day"), long("price"), text("currency"),
-            int("warranty"), long("target"), getLong("created"),
+            getLong("id"), getString("name"), text("brand"), text("model"), long("image"), day("day"), long("price"), text("currency"),
+            int("warranty")?.takeIf { it in 0..MAX_MONTHS }, long("target"), getLong("created"),
         )
     },
     prices = json.rows("prices") {
-        PriceEntryEntity(productId = getLong("product"), day = getLong("day"), amountMinor = getLong("amount"), currency = getString("currency"), screenshotId = long("image"))
+        PriceEntryEntity(productId = getLong("product"), day = getLong("day").coerceIn(DAYS), amountMinor = getLong("amount"), currency = getString("currency"), screenshotId = long("image"))
     },
-    trips = json.rows("trips") { TripEntity(getLong("id"), getString("name"), getLong("start"), getLong("end"), getBoolean("edited")) },
+    trips = json.rows("trips") { TripEntity(getLong("id"), getString("name"), getLong("start").coerceIn(DAYS), getLong("end").coerceIn(DAYS), getBoolean("edited")) },
     tripItems = json.rows("tripItems") { TripItemEntity(getLong("trip"), getLong("image"), known<TagSource>("source"), getBoolean("removed")) },
     reminders = json.rows("reminders") {
         ReminderEntity(
-            title = getString("title"), dueAt = getLong("due"), repeatRule = known<RepeatRule>("repeat").name, screenshotId = long("image"),
+            title = getString("title"), dueAt = getLong("due").coerceIn(TIMES), repeatRule = known<RepeatRule>("repeat").name, screenshotId = long("image"),
             productId = long("product"), doneAt = long("done"), createdAt = getLong("created"),
         )
     },
@@ -124,6 +125,15 @@ private fun <T> List<T>.json(write: JSONObject.(T) -> Unit) = JSONArray().also {
 private fun <T> JSONObject.rows(name: String, read: JSONObject.() -> T): List<T> =
     getJSONArray(name).let { array -> (0 until array.length()).map { array.getJSONObject(it).read() } }
 
+/**
+ * A file can say anything. A day no calendar has would stop the screens that show it, at every start of the app, so days are
+ * left out or brought back into the range the app itself can write.
+ */
+private val DAYS = LocalDate.of(1900, 1, 1).toEpochDay()..LocalDate.of(2199, 12, 31).toEpochDay()
+private val TIMES = DAYS.first * 86_400_000L..DAYS.last * 86_400_000L
+private const val MAX_MONTHS = 1_200
+
+private fun JSONObject.day(name: String) = long(name)?.takeIf { it in DAYS }
 private fun JSONObject.text(name: String) = if (has(name)) getString(name) else null
 private fun JSONObject.long(name: String) = if (has(name)) getLong(name) else null
 private fun JSONObject.int(name: String) = if (has(name)) getInt(name) else null

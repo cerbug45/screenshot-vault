@@ -17,6 +17,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -40,13 +41,15 @@ internal fun TagSection(
     var adding by rememberSaveable { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("") }
     val (removed, active) = tags.partition { it.isRemoved }
+    // A touch on a tag removes it, which happens by mistake too.
+    var last by remember { mutableStateOf<ImageTag?>(null) }
 
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         active.forEach { tag ->
             val label = tagLabel(tag)
             InputChip(
                 selected = false,
-                onClick = { onRemove(tag.tagId) },
+                onClick = { last = tag; onRemove(tag.tagId) },
                 label = { Text(label) },
                 shape = CircleShape,
                 trailingIcon = {
@@ -60,6 +63,13 @@ internal fun TagSection(
             shape = CircleShape,
             leadingIcon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null, Modifier.size(18.dp)) },
         )
+    }
+    last?.takeIf { tag -> active.none { it.tagId == tag.tagId } }?.let { tag ->
+        TextButton({
+            // A tag of the app stays on the list of removed ones; one of the user's own is simply gone.
+            if (removed.any { it.tagId == tag.tagId }) onRestore(tag.tagId) else tag.customName?.let(onAdd)
+            last = null
+        }) { Text(stringResource(R.string.tag_undo, tagLabel(tag))) }
     }
 
     if (adding) {
@@ -124,6 +134,11 @@ internal fun tagLabelResource(key: String): Int? = when (key) {
     "visual_product" -> R.string.tag_visual_product
     "visual_vehicle" -> R.string.tag_visual_vehicle
     "visual_building" -> R.string.tag_visual_building
+    "visual_celebration" -> R.string.tag_visual_celebration
+    "visual_landmark" -> R.string.tag_visual_landmark
+    "visual_sport" -> R.string.tag_visual_sport
+    "visual_music" -> R.string.tag_visual_music
+    "visual_board" -> R.string.tag_visual_board
     "has_link" -> R.string.tag_has_link
     "has_email" -> R.string.tag_has_email
     "has_iban" -> R.string.tag_has_iban

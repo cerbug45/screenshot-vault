@@ -38,7 +38,6 @@ class OcrProcessor @Inject constructor(
             val left = AtomicInteger(limit)
             val together = gate.Shared()
             val count = workers().coerceAtLeast(1)
-            engine.prepare(parallel = if (count == 1) MODELS_FOR_ONE else count * MODELS_PER_WORKER)
             coroutineScope {
                 repeat(count) { index ->
                     launch {
@@ -89,7 +88,10 @@ class OcrProcessor @Inject constructor(
     private suspend fun read(id: Long, uri: String, onRead: (String) -> Unit) {
         try {
             val text = engine.recognize(uri, onRead)
-            withContext(NonCancellable) { save(id, text) }
+            withContext(NonCancellable) {
+                save(id, text)
+                engine.takeWorthRereading().chunked(REREAD_CHUNK).forEach { dao.readAgain(it) }
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: ImageStoreException) {
@@ -113,8 +115,7 @@ class OcrProcessor @Inject constructor(
     private companion object {
         const val MAX_ATTEMPTS = 3
 
-        /** Of the five models, how many may work at the same moment. They mostly wait for the same few fast cores. */
-        const val MODELS_FOR_ONE = 2
-        const val MODELS_PER_WORKER = 2
+        /** SQLite takes a limited number of values in one statement. */
+        const val REREAD_CHUNK = 500
     }
 }

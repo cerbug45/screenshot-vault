@@ -55,6 +55,12 @@ class DeviceAuthenticator(
 
     fun refreshDeviceSecurity() = appLock.onDeviceSecurity(keyguard.isDeviceSecure)
 
+    /** Runs [action] once the person has shown to be the owner. Without a screen lock there is nobody to tell apart. */
+    fun confirm(action: () -> Unit) {
+        refreshDeviceSecurity()
+        if (keyguard.isDeviceSecure) authenticate(LockAction.Run(action)) else action()
+    }
+
     fun authenticate(action: LockAction) {
         refreshDeviceSecurity()
         if (!keyguard.isDeviceSecure) return

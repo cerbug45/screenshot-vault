@@ -19,13 +19,22 @@ android {
         versionName = "0.3.0"
         // Google's test ids unless real ones are given in gradle.properties.
         manifestPlaceholders["admobAppId"] = providers.gradleProperty("admobAppId").getOrElse("ca-app-pub-3940256099942544~3347511713")
-        buildConfigField("String", "ADMOB_BANNER_ID", "\"${providers.gradleProperty("admobBannerId").getOrElse("ca-app-pub-3940256099942544/9214589741")}\"")
+        // Empty without ids of one's own: a release build then has no ads rather than Google's test ads, see debug.
+        buildConfigField("String", "ADMOB_BANNER_ID", "\"${providers.gradleProperty("admobBannerId").getOrElse("")}\"")
+        buildConfigField("String", "ADMOB_REWARDED_ID", "\"${providers.gradleProperty("admobRewardedId").getOrElse("")}\"")
+        // The licence key from the Play Console. With it, a purchase only counts if Google has signed it.
+        buildConfigField("String", "PLAY_LICENSE_KEY", "\"${providers.gradleProperty("playLicenseKey").getOrElse("")}\"")
         // Address of the premium Worker, without a trailing slash.
         buildConfigField("String", "PREMIUM_API_URL", "\"${providers.gradleProperty("premiumApiUrl").getOrElse("")}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
+        debug {
+            // Google's test ads, so that a build for trying things out never shows or counts real ones by mistake.
+            buildConfigField("String", "ADMOB_BANNER_ID", "\"${providers.gradleProperty("admobBannerId").getOrElse("ca-app-pub-3940256099942544/9214589741")}\"")
+            buildConfigField("String", "ADMOB_REWARDED_ID", "\"${providers.gradleProperty("admobRewardedId").getOrElse("ca-app-pub-3940256099942544/5224354917")}\"")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

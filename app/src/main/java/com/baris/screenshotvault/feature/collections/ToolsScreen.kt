@@ -1,17 +1,6 @@
 package com.baris.screenshotvault.feature.collections
 
-import com.baris.screenshotvault.feature.premium.isPremium
-import com.baris.screenshotvault.feature.premium.PremiumTools
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.Alignment
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Icon
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Box
-import android.widget.Toast
-import com.baris.screenshotvault.feature.premium.AdBanner
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -22,35 +11,44 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.baris.screenshotvault.R
+import com.baris.screenshotvault.core.designsystem.Chevron
+import com.baris.screenshotvault.core.designsystem.Group
+import com.baris.screenshotvault.core.designsystem.GroupRow
 import com.baris.screenshotvault.core.designsystem.ScreenEdge
 import com.baris.screenshotvault.core.designsystem.ScreenHeader
-import com.baris.screenshotvault.feature.category.Tile
-import com.baris.screenshotvault.feature.category.TileGrid
+import com.baris.screenshotvault.core.designsystem.SectionTitle
+import com.baris.screenshotvault.core.premium.AdPlacement
+import com.baris.screenshotvault.feature.premium.AdBanner
+import com.baris.screenshotvault.feature.premium.PremiumMark
+import com.baris.screenshotvault.feature.premium.feature
+import com.baris.screenshotvault.feature.premium.isUnlocked
 
-/** The tools tab. The vault is left out, as it has a tab of its own next to this one. */
+/**
+ * The tools tab: what everyone has, and what comes with premium. A locked tool opens as well and then says what it is and
+ * how to get it. The vault is left out, as it has a tab of its own next to this one.
+ */
 @Composable
 fun ToolsScreen(onTool: (Tool) -> Unit) {
+    val (free, premium) = (Tool.entries - Tool.VAULT).partition { it.feature == null }
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(stringResource(R.string.tools_title))
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(start = ScreenEdge, end = ScreenEdge, bottom = 24.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = ScreenEdge, end = ScreenEdge, bottom = 24.dp),
         ) {
-            val premium = isPremium()
-            val context = LocalContext.current
-            val hint = stringResource(R.string.premium_locked_hint)
-            TileGrid(Tool.entries - Tool.VAULT, {
-                if (premium || it !in PremiumTools) onTool(it) else Toast.makeText(context, hint, Toast.LENGTH_SHORT).show()
-            }) { tool ->
-                val locked = !premium && tool in PremiumTools
-                Box(propagateMinConstraints = true) {
-                    Box(Modifier.alpha(if (locked) 0.45f else 1f), propagateMinConstraints = true) { Tile(tool.icon, stringResource(tool.label)) }
-                    if (locked) Box(Modifier.matchParentSize().padding(10.dp), Alignment.TopEnd) {
-                        Icon(painterResource(R.drawable.ic_lock), hint, Modifier.size(18.dp), MaterialTheme.colorScheme.primary)
-                    }
-                }
-            }
-            AdBanner(Modifier.padding(top = 20.dp))
+            Tools(free, onTool)
+            SectionTitle(stringResource(R.string.premium_title), Modifier.padding(start = 4.dp, top = 12.dp))
+            Tools(premium, onTool)
+            AdBanner(AdPlacement.TOOLS, Modifier.padding(top = 28.dp))
+        }
+    }
+}
+
+@Composable
+private fun Tools(tools: List<Tool>, onTool: (Tool) -> Unit) = Group {
+    tools.forEach { tool ->
+        GroupRow(stringResource(tool.label), Modifier.clickable { onTool(tool) }, tool.icon, stringResource(tool.text)) {
+            val feature = tool.feature
+            if (feature == null || isUnlocked(feature)) Chevron() else PremiumMark(feature)
         }
     }
 }

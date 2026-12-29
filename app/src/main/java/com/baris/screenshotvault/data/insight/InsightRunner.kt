@@ -16,6 +16,7 @@ import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
@@ -30,6 +31,8 @@ class InsightRunner @Inject constructor(private val dao: InsightDao) {
     suspend fun run(dispatcher: CoroutineDispatcher = Dispatchers.Default): Unit = withContext(dispatcher) {
         dao.observeUnreadCount(DocumentReader.VERSION).distinctUntilChanged().conflate().collect { waiting ->
             if (waiting > 0) readAll()
+            // Images are read one by one. Their texts are cheaper to go through a few at a time.
+            delay(PAUSE_MS)
         }
     }
 
@@ -61,6 +64,7 @@ class InsightRunner @Inject constructor(private val dao: InsightDao) {
 
     private companion object {
         const val BATCH = 100
+        const val PAUSE_MS = 1_000L
     }
 }
 

@@ -52,7 +52,8 @@ import com.baris.screenshotvault.data.vault.Vault
 import com.baris.screenshotvault.feature.lock.LocalLockController
 import com.baris.screenshotvault.feature.vault.SecretField
 import com.baris.screenshotvault.feature.vault.label
-import com.baris.screenshotvault.feature.vault.rule
+import com.baris.screenshotvault.feature.vault.allows
+import com.baris.screenshotvault.feature.vault.ruleFor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import javax.inject.Inject
@@ -161,7 +162,7 @@ private fun ExportDialog(step: BackupViewModel.Step, vaultKind: SecretKind?, onD
     var again by remember { mutableStateOf("") }
     var secret by remember { mutableStateOf("") }
     val takesVault = encrypt && withVault && vaultKind != null
-    val ready = !encrypt || SecretKind.PASSWORD.accepts(password) && password == again && (!takesVault || vaultKind.accepts(secret))
+    val ready = !encrypt || SecretKind.PASSWORD.allows(password) && password == again && (!takesVault || vaultKind.accepts(secret))
     EditDialog(
         stringResource(R.string.backup_export), onDismiss, { onDone(password.takeIf { encrypt }, secret.takeIf { takesVault }) },
         ready && step != BackupViewModel.Step.BUSY, stringResource(R.string.backup_choose_file),
@@ -170,7 +171,7 @@ private fun ExportDialog(step: BackupViewModel.Step, vaultKind: SecretKind?, onD
         if (!encrypt) {
             Text(stringResource(R.string.backup_open_note), color = MaterialTheme.colorScheme.error)
         } else {
-            SecretField(stringResource(R.string.backup_password), password, SecretKind.PASSWORD, { password = it }, stringResource(SecretKind.PASSWORD.rule))
+            SecretField(stringResource(R.string.backup_password), password, SecretKind.PASSWORD, { password = it }, ruleFor(SecretKind.PASSWORD, password))
             SecretField(
                 stringResource(R.string.vault_repeat), again, SecretKind.PASSWORD, { again = it },
                 if (again.length >= password.length && again != password) stringResource(R.string.vault_different) else null,

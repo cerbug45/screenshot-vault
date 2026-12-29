@@ -10,8 +10,11 @@ interface OcrEngine {
      */
     suspend fun recognize(uri: String, onRead: (String) -> Unit = {}): String
 
-    /** How many readings of one part of an image with one model may run at once. */
-    fun prepare(parallel: Int) = Unit
+    /** The words in [picture] line by line, with where they stand. */
+    suspend fun words(picture: android.graphics.Bitmap): List<List<com.baris.screenshotvault.core.insight.WordBox>> = emptyList()
+
+    /** Images that were read before and are worth another look now, because a script has turned up that was not looked for. */
+    fun takeWorthRereading(): List<String> = emptyList()
 
     /** Frees what [recognize] keeps between images. */
     fun release() = Unit

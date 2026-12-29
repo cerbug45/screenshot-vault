@@ -2,11 +2,15 @@ package com.baris.screenshotvault.data.vision
 
 import android.util.Log
 import com.baris.screenshotvault.core.category.FormatDetector
+import com.baris.screenshotvault.core.category.TextJudge
+import com.baris.screenshotvault.core.category.VisualFinding
 import com.baris.screenshotvault.core.category.VisualMapper
 import com.baris.screenshotvault.core.database.ScreenshotDao
+import com.baris.screenshotvault.core.database.ScreenshotEntity
 import com.baris.screenshotvault.core.vision.StoredLabels
 import com.baris.screenshotvault.core.database.TagOnImage
 import com.baris.screenshotvault.data.HeavyWorkGate
+import com.baris.screenshotvault.data.image.Detail
 import com.baris.screenshotvault.data.image.ImageStore
 import com.baris.screenshotvault.data.image.ImageStoreException
 import com.baris.screenshotvault.domain.model.ContentFormat
@@ -33,6 +37,7 @@ class VisualProcessor @Inject constructor(
     private val gate: HeavyWorkGate,
     private val switch: VisualSwitch,
     private val prints: PrintProcessor,
+    private val judge: TextJudge = TextJudge.Plain,
 ) {
     private val running = Mutex()
     private var resumed = false
@@ -56,6 +61,7 @@ class VisualProcessor @Inject constructor(
         // Images that were out of reach get one new chance after each start of the app.
         if (!resumed) dao.resumeDeferredVisual()
         resumed = true
+        understandAnew()
         val queue = dao.visualQueue(VisualMapper.VERSION, MAX_ATTEMPTS, limit)
         val next = AtomicInteger()
         val stopped = AtomicBoolean()
@@ -79,6 +85,25 @@ class VisualProcessor @Inject constructor(
         return prints.run(limit * PRINTS_PER_IMAGE, workers, shouldPause)
     }
 
+    /** With new rules, what the model has seen in an image before is still known: only what it means is worked out again. */
+    private suspend fun understandAnew() {
+        while (switch.enabled) {
+            val seen = dao.outdatedLabels(VisualMapper.VERSION, BATCH)
+            if (seen.isEmpty()) return
+            seen.forEach { image ->
+                val row = dao.findById(image.id) ?: return@forEach
+                save(row, VisualMapper.map(StoredLabels.read(image.labels).map { (label, percent) -> label to percent / 100f }), row.contentFormat)
+            }
+        }
+    }
+
+    private suspend fun save(row: ScreenshotEntity, found: VisualFinding, format: ContentFormat) {
+        // What may be a picture of a screen is not filed by what that screen happens to show.
+        val subcategory = found.subcategory.takeUnless { format == ContentFormat.UNKNOWN && found.screenshot > 0f }
+        val tags = found.tags.map { TagOnImage(it.key, null, it.kind, TagSource.AUTO, it.confidence, false) }
+        dao.saveVisual(row.id, VisualMapper.VERSION, subcategory?.id, subcategory?.let { found.confidence }, tags, judge)
+    }
+
     private suspend fun process(id: Long) {
         val row = dao.findById(id) ?: return
         dao.claimVisual(id, VisualMapper.VERSION)
@@ -86,7 +111,7 @@ class VisualProcessor @Inject constructor(
             val labels = mutableListOf<Pair<String, Float>>()
             var tiles = 0
             try {
-                store.forEachTile(row.uri) { tile ->
+                store.forEachTile(row.uri, Detail.SUBJECT) { tile ->
                     // The whole image is in memory anyway, which saves opening it again for its print.
                     if (tiles == 0 && tile.isLast) prints.save(id, tile.bitmap)
                     analyzer.analyze(tile.bitmap).forEach { labels += it.label to it.confidence }
@@ -100,15 +125,12 @@ class VisualProcessor @Inject constructor(
             if (format == ContentFormat.UNKNOWN) {
                 format = FormatDetector.detect(
                     row.displayName, row.mimeType, store.hasCameraExif(row.uri),
-                    looksLikeScreen = found.screenshot >= VisualMapper.SCREENSHOT_MIN,
+                    looksLikeScreen = found.screenshot >= VisualMapper.SCREENSHOT_MIN, width = row.width, height = row.height,
                 )
                 dao.fillContentFormat(id, format)
             }
-            // What may be a picture of a screen is not filed by what that screen happens to show.
-            val subcategory = found.subcategory.takeUnless { format == ContentFormat.UNKNOWN && found.screenshot > 0f }
-            val tags = found.tags.map { TagOnImage(it.key, null, it.kind, TagSource.AUTO, it.confidence, false) }
             dao.setVisualLabels(id, StoredLabels.write(labels))
-            dao.saveVisual(id, VisualMapper.VERSION, subcategory?.id, subcategory?.let { found.confidence }, tags)
+            save(row, found, format)
         } catch (e: CancellationException) {
             withContext(NonCancellable) { dao.releaseVisual(id) }
             throw e
@@ -134,6 +156,7 @@ class VisualProcessor @Inject constructor(
     companion object {
         const val MAX_ATTEMPTS = 3
         private const val MAX_TILES = 3
+        private const val BATCH = 200
 
         /** Taking a print costs a fraction of looking at an image. */
         private const val PRINTS_PER_IMAGE = 4
