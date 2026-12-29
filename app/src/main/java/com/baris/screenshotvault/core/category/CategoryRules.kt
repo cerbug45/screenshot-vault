@@ -46,7 +46,9 @@ internal object CategoryRules {
         rule(
             CatalogCategory.SHOPPING,
             terms(
-                medium = "indirim*, discount*, rabatt*, réduction, descuento*, desconto*, diskon",
+                key = "shopping list, grocery list, groceries list, alışveriş listesi, market listesi, einkaufsliste, einkaufszettel, " +
+                    "liste de courses, lista de la compra, lista del súper, lista de compras, daftar belanja",
+                medium = "groceries, indirim*, discount*, rabatt*, réduction, descuento*, desconto*, diskon",
                 weak = "fiyat, fiyatı, price, preis, prix, precio, preço, harga, satıcı, seller, verkäufer, vendeur, vendedor, penjual, " +
                     "stok, stokta, stokta var, in stock, auf lager, en stock, em estoque, stok tersedia, beden, größe, taille, talla, " +
                     "tamanho, ukuran, değerlendirme, ratings, terjual, taksit, sem juros, sale, soldes, rebajas, promoção, alışveriş*, " +
@@ -132,11 +134,11 @@ internal object CategoryRules {
                     "cartão, adet, debit, approved, amex, maestro, saldo dibayar, bayar, kasa, kasse, pos, tarih, saat",
             ),
             Subcategory.RECEIPTS_MARKET_RECEIPT to terms(
-                key = "satış fişi, ödeme fişi, yazar kasa, yazarkasa, bilgi fişi, para üstü, payment receipt, kassenbon, kassenzettel, " +
+                key = "guest check, cash sale, cash sales, cash bill, official receipt, satış fişi, ödeme fişi, yazar kasa, yazarkasa, bilgi fişi, para üstü, payment receipt, kassenbon, kassenzettel, " +
                     "bon nr, rückgeld, ticket de caisse, factura simplificada, ticket de compra, cupom fiscal, struk belanja, change due, " +
                     "customer copy, sale transaction, balance to pay, müşteri nüshası, işyeri nüshası, kundenbeleg, exemplaire client, " +
                     "copia cliente, via cliente, nfc e, danfe, ekü no, mali değeri yoktur",
-                strong = "fiş no, toplam kdv, kasiyer, cashier, troco, thank you for your purchase, vielen dank für ihren einkauf, " +
+                strong = "slip no, gst reg no, gst id, vat reg no, inv no, rounding adj, rounding adjustment, fiş no, toplam kdv, kasiyer, cashier, troco, thank you for your purchase, vielen dank für ihren einkauf, " +
                     "merci de votre visite, gracias por su compra, obrigado pela preferência, bizi tercih ettiğiniz, amount tendered, " +
                     "items in transaction, kembalian, auth code, onay kodu, terminal id, işyeri no, z no, ekü, kassierer, caissier, " +
                     "cajero, kasir, ppn, items sold, number of items, anzahl artikel, artikelanzahl, bon no",
@@ -253,7 +255,9 @@ internal object CategoryRules {
                     "blablacar, grab, gojek, uber, bolt, bitaksi, ouigo, eurostar, traveloka, tiket com, kai access",
             ),
             Subcategory.TRAVEL_MAP_LOCATION to terms(
-                key = "yol tarifi, get directions, google maps, wegbeschreibung, route starten, cómo llegar, como chegar, petunjuk arah, " +
+                key = "route to, route from, search here, burada ara, hier suchen, rechercher ici, buscar aquí, busca aquí, busque aqui, " +
+                    "pesquise aqui, telusuri di sini, nearby stations, yakındaki duraklar, saved places, kayıtlı yerler, " +
+                    "yol tarifi, get directions, google maps, wegbeschreibung, route starten, cómo llegar, como chegar, petunjuk arah, " +
                     "rotayı başlat, start navigation, navigation starten, démarrer la navigation, iniciar ruta, iniciar rota, " +
                     "mulai navigasi, eta, varış saati tahmini, yakınımda",
                 strong = "en hızlı rota, fastest route, schnellste route, itinéraire, ruta más rápida, haritalar, trafik yoğunluğu, " +
@@ -352,7 +356,8 @@ internal object CategoryRules {
                     "view replies, view more comments, yanıtları gör, write a comment, bir yorum yaz, kommentieren, commenter, comentar, " +
                     "adicionar comentário, tulis komentar, repostlayan, reposted, alıntıladı, quote tweet, most relevant comments, " +
                     "top comments, sponsorlu, sponsored, gesponsert, sponsorisé, patrocinado, bersponsor",
-                strong = "retweet, upvotes, upvote, bookmarks, görüntüleme sayısı, impressions, crosspost, share your thoughts, " +
+                strong = "boosted, what's happening, neler oluyor, was gibt's neues, quoi de neuf, qué está pasando, " +
+                    "o que está acontecendo, apa yang sedang terjadi, retweet, upvotes, upvote, bookmarks, görüntüleme sayısı, impressions, crosspost, share your thoughts, " +
                     "ne düşünüyorsun, what's on your mind, was machst du gerade, beğenen, dilike, disukai, balasan",
                 weak = "senin için, thread",
             ),
@@ -365,8 +370,10 @@ internal object CategoryRules {
                     "sesli mesaj, voice message, sprachnachricht, message vocal, mensaje de voz, mensagem de voz, cevapsız arama, " +
                     "missed call, cevapsız sesli arama, verpasster anruf, appel manqué, llamada perdida, chamada perdida, " +
                     "panggilan tak terjawab, gruptan ayrıldı, gruba katıldı, joined the group, text message",
-                medium = "nachricht schreiben, écrire un message, escribe un mensaje, çevrimiçi, yazıyor, typing, en ligne, en línea, " +
-                    "schreibt, dibaca, balas, haha, ahaha, lol, wkwk, kkk, hahaha, jaja, mdr",
+                medium = "all chats, chats, sohbetler, unterhaltungen, conversaciones, conversas, obrolan, enter a message, " +
+                    "nachricht schreiben, écrire un message, escribe un mensaje, çevrimiçi, yazıyor, typing, en ligne, en línea, " +
+                    "sms, new conversation, yeni sohbet, neue unterhaltung, nouvelle conversation, nueva conversación, nova conversa, conversation, " +
+                    "messenger, mensajería, mensageiro, schreibt, dibaca, balas, haha, ahaha, lol, wkwk, kkk, hahaha, jaja, mdr",
                 weak = "online, mesaj, mesajlar*, message, messages, nachricht, mensaje, mensagem, pesan, delivered, iletildi, bugün, " +
                     "dün, today, yesterday, heute, gestern, aujourd'hui, hier, hoy, ayer, hoje, ontem, hari ini, kemarin, audio, read, " +
                     "lu, visto, lido, sms, gelesen",
@@ -398,7 +405,7 @@ internal object CategoryRules {
                 medium = "üniversite*, university, universität, université, universidad, universidade, universitas, deadline, proje, " +
                     "projesi, project, semester, sömestr, semestre, dönem, fakülte*, faculty, fakultät, faculté, facultad, faculdade, " +
                     "mahasiswa, akademik, academic, campus, kampüs, staj, internship, praktikum, stage, estágio, magang, görev, task, " +
-                    "tasks, aufgabe, aufgaben, sprint, roadmap, kpi, müşteri toplantısı, okr, bütçe, budget",
+                    "tasks, aufgabe, aufgaben, sprint, roadmap, kpi, müşteri toplantısı, okr",
                 weak = "okul*, school, schule, école, escuela, escola, sekolah, öğrenci*, student, students, rapor, raporu, report, ofis, " +
                     "office, course, kurs, sınıf, class, kelas, professor, professeur, öğretim, öğretmen, hoca, hocam, teacher, lehrer, " +
                     "maestro, profesor, guru, dosen, siswa, schüler, élève, alumno, aluno, colleague, meslektaş, ekip, team, department, " +
@@ -426,10 +433,12 @@ internal object CategoryRules {
                     "konu özeti, konu anlatımı, catatan kuliah, örnek soru, çözümlü örnek, teorem, theorem, beweis, " +
                     "zusammenfassung kapitel, résumé du cours, resumen del tema, resumo da aula, rangkuman materi, materi kuliah, unit 1, " +
                     "unit 2, unit 3, 1 ünite, 2 ünite, 3 ünite, ders kitabı, textbook, lehrbuch",
-                strong = "vorlesung, ünitesi, exercise 1, müfredat, curriculum, bölüm özeti, hipotez, hypothesis, newton, kuvvet, " +
+                strong = "flashcard*, flaş kart*, karteikarte*, class notes, sınıf notları, vorlesung, ünitesi, exercise 1, müfredat, curriculum, bölüm özeti, hipotez, hypothesis, newton, kuvvet, " +
                     "denklem, equation, gleichung, équation, ecuación, equação, persamaan, türev, derivative, osmanlı, savaşı, hücre, " +
                     "atom, molekül",
-                medium = "ders, dersi, dersler*, lecture, lectures, kapitel, chapitre, chapter, ünite, cours, notlar, notlarım, notizen, " +
+                medium = "biology, biyoloji, biologie, biología, biologia, geography, coğrafya, erdkunde, geografie, géographie, geografía, " +
+                    "geografia, chemistry, kimya, chemie, chimie, química, kimia, physics, fizik, physik, física, fisika, mathematics, " +
+                    "matematik, mathematik, mathématiques, matemáticas, matemática, matematika, ders, dersi, dersler*, lecture, lectures, kapitel, chapitre, chapter, ünite, cours, notlar, notlarım, notizen, " +
                     "anotações, catatan, módulo, modül, lesson, lektion, leçon, lección, lição, pelajaran, clase, vocabulary, vokabeln, " +
                     "vocabulaire, grammar, grammatik, tanım, definition, formula, formül, örnek",
                 weak = "konu, example, beispiel, exemple, ejemplo, exemplo, contoh, integral, notes, notas, module, modul, tema, aula, bab",
@@ -564,10 +573,10 @@ internal object CategoryRules {
         rule(
             CatalogCategory.TECHNOLOGY,
             terms(
-                medium = "github, android, linux, windows, macos, ios, windows 11, windows 10, ubuntu, chrome, firefox, safari, iphone, " +
+                medium = "url, dns, proxy, firewall, github, android, linux, windows, macos, ios, windows 11, windows 10, ubuntu, chrome, firefox, safari, iphone, " +
                     "ipad, samsung galaxy, router, modem, vpn, ip address, ip adresi, firmware, chatgpt, claude, gemini, yapay zeka, " +
                     "artificial intelligence",
-                weak = "update, güncelle*, app, apps, uygulama*, software, yazılım*, sürüm, sürümü, version, cihaz, device, devices, " +
+                weak = "oled, gpu, cpu, processor, işlemci, monitor, update, güncelle*, app, apps, uygulama*, software, yazılım*, sürüm, sürümü, version, cihaz, device, devices, " +
                     "internet, network, ağ, netzwerk, réseau, red, rede, jaringan, pc, laptop, bilgisayar, computer, ordinateur, " +
                     "ordenador, computador, komputer, telefon, phone, smartphone, restart, yeniden başlat, neustart, redémarrer, " +
                     "reiniciar, mulai ulang, file, dosya, datei, fichier, archivo, arquivo, berkas, download, indir, upload, yükle",
@@ -598,7 +607,7 @@ internal object CategoryRules {
                     "visual studio code, android studio, stack overflow, npm run, yarn add, commits, merge branch, pull requests, " +
                     "readme md, repository, sudo apt, select from, console log, public static void, def init, tests passed, build failed, " +
                     "docker compose, kubectl",
-                strong = "gradle, derleme başarılı, build successful, compile, compiler, syntax, terminal, bash, powershell, regex, " +
+                strong = "opened issue, commented on issue, closed issue, gradle, derleme başarılı, build successful, compile, compiler, syntax, terminal, bash, powershell, regex, " +
                     "algorithm, endpoint, localhost",
                 medium = "python, kotlin, javascript, typescript, api, json, sql, html, terminal, localhost, java, php, css, golang, " +
                     "flutter, django, docker, aws, veritabanı",
@@ -651,10 +660,13 @@ internal object CategoryRules {
             CatalogCategory.FINANCE,
             terms(
                 medium = "banka, bankası, bankacılık*, bank, bakiye, bakiyesi, balance, saldo, solde, rekening, banco, banque, şube, " +
-                    "iban no, hesap adı, account name, müşteri limiti, para, geld, argent, dinero, dinheiro, uang, tl hesabı, usd hesabı, " +
+                    "budget, bütçe, my wallet, cüzdanım, geldtasche, porte monnaie, minha carteira, mi cartera, dompet saya, payee, opening balance, " +
+                    "current balance, add transaction, edit transaction, new transaction, scheduled transactions, accounts, hesaplar, konten, " +
+                    "comptes, cuentas, contas, iban no, hesap adı, account name, müşteri limiti, para, geld, argent, dinero, dinheiro, uang, tl hesabı, usd hesabı, " +
                     "money",
                 weak = "faiz, faizi, kredi, loan, zinsen, hesap, hesabı, account, konto, compte, cuenta, conta, alış, satış, transfer, " +
                     "işlem, transaction, transactions, transaktion, opération, operación, transação, transaksi, harcama, spending, " +
+                    "expense, expenses, giderler, gelirler, einnahmen, dépense, receitas, despesas, pemasukan, " +
                     "ausgaben, dépenses, gastos, pengeluaran, gelir, income, einkommen, revenus, ingresos, renda, pendapatan, gider, " +
                     "tasarruf, savings, sparen, épargne, ahorro, poupança, tabungan, amount, usd, eur, gbp",
                 names = "garanti bbva, akbank, yapı kredi, iş bankası, ziraat, papara, paypal, revolut, n26, nubank, mandiri, sparkasse, " +
@@ -719,7 +731,7 @@ internal object CategoryRules {
                 strong = "bitcoin, ethereum, btc, usdt, solana, dogecoin, ripple, xrp, bnb, avax, cardano, tether, usdc, satoshi, " +
                     "altcoin, kaldıraç, limit emir, market emir",
                 medium = "eth, kripto*, crypto*, binance, market cap, buy sell, al sat, your wallet, cüzdan, token, futures, stake, " +
-                    "staking, leverage",
+                    "staking, leverage, wallet, wallets",
             ),
             Subcategory.FINANCE_TAX to terms(
                 key = "vergi beyannamesi, gelir vergisi, tax return, income tax, steuererklärung, impôt sur le revenu, " +
@@ -757,7 +769,8 @@ internal object CategoryRules {
                     "posología, posologia, tropfen, gouttes, gotas, tetes, merhem, ointment, pomada, salep, şurup, sirop, jarabe, xarope, " +
                     "antibiyotik, antibiotic, antibiotikum, antibiotique, antibiótico, antibiotik, paracetamol, ibuprofen, aspirin, " +
                     "20 tablet, 30 tablet, 28 tablet, filmtabletten, eczacı, pharmacist",
-                medium = "ilaç, ilaçlar*, eczane, eczanesi, pharmacy, apotheke, pharmacie, farmacia, farmácia, apotek, dosage, kapsül, " +
+                medium = "medicine, medicines, medikament*, médicament*, medicamento*, medicación, medicação, dosierung, dozaj, dosagem, " +
+                    "ilacı, ilaçlarım, supplement*, takviye*, nahrungsergänzung, ilaç, ilaçlar*, eczane, eczanesi, pharmacy, apotheke, pharmacie, farmacia, farmácia, apotek, dosage, kapsül, " +
                     "capsule, capsules, comprimé, comprimés, comprimido, comprimidos, medication, rx, rezept, drops, damla, salbe, crème, " +
                     "syrup, sirup, dose, bula",
                 weak = "tablet, tabletten",
@@ -807,10 +820,10 @@ internal object CategoryRules {
                     "kalori açığı, calories burned, kalorien verbrannt, calories brûlées, calorías quemadas, calorias queimadas, " +
                     "kalori terbakar, su takibi, water intake, macros, protein karbonhidrat, period tracker, regl takvimi, cycle day, " +
                     "kilo takibi, weight tracker",
-                strong = "workout, workouts, antrenman, antrenmanı, pace, elevation, cadence, kadans, running, laufen, course à pied, " +
+                strong = "cardio, kardiyo, workout, workouts, antrenman, antrenmanı, pace, elevation, cadence, kadans, running, laufen, course à pied, " +
                     "corrida, lari, bisiklet, cycling, radfahren, yoga, pilates, fitness, gym, spor salonu, treino, entrenamiento, " +
                     "entraînement, latihan, meditasyon, meditation",
-                medium = "egzersiz*, exercise, exercises, nabız, adım, steps, schritte, pasos, passos, langkah, bpm, kcal, kkal, uyku, " +
+                medium = "body fat, vücut yağı, körperfett, masse grasse, grasa corporal, gordura corporal, lemak tubuh, bmi, vki, egzersiz*, exercise, exercises, nabız, adım, steps, schritte, pasos, passos, langkah, bpm, kcal, kkal, uyku, " +
                     "sleep, koşu",
                 weak = "distance, mesafe, distanz, distancia, distância, jarak, duration, süre, dauer, durée, duración, duração, durasi, " +
                     "tempo, correr, training",
@@ -918,7 +931,7 @@ internal object CategoryRules {
                 strong = "bande annonce, trailers, película, bioskop, kino, cinéma, cine, reparto, elenco, oyuncular, besetzung, pemeran, " +
                     "starring, screenplay, senaryo, dublaj, altyazılı, subtitles, untertitel, sous titres, subtítulos, legendas, " +
                     "sulih suara, documentary, belgesel, dokumentation, anime",
-                medium = "fragman, fragmanı, trailer, sinema, sinemalar*, cinema, episode, episodes, sezon, sezonu, bölüm, bölümler, " +
+                medium = "watch history, izleme geçmişi, live tv, canlı tv, play all, play queue, genres, director, fragman, fragmanı, trailer, sinema, sinemalar*, cinema, episode, episodes, sezon, sezonu, bölüm, bölümler, " +
                     "staffel, saison, épisode, temporada, season, cuplikan, musim, film, filmi, filmler, movie, movies, dizi, dizisi, " +
                     "series, serie, série, comedy, komedi, horror, thriller, cast",
                 weak = "salon, studio, drama, credits, distribution",
@@ -935,9 +948,9 @@ internal object CategoryRules {
                     "chords, akorlar, akkorde, tuning, karaoke, sheet music, line up",
                 strong = "playlist, lyrics, songtext, canción, canciones, remix, live at, vinyl, podcast, bölümü dinle, grup konseri, " +
                     "orkestra, orchestra, reproducciones, reproduções, dinlenme, wiedergaben, écoutes",
-                medium = "albüm, albümü, album, şarkı, şarkısı, song, songs, konser, konseri, concert, sözler, letra, paroles, music, " +
+                medium = "latest release, monthly audience, monthly listeners, aylık dinleyici, albums, albümler, artists, sanatçılar, playlists, shuffle, karışık çal, recently played, son çalınanlar, albüm, albümü, album, şarkı, şarkısı, song, songs, konser, konseri, concert, sözler, letra, paroles, music, " +
                     "müzik, musik, musique, música, músicas, lagu, parça",
-                weak = "artist, artista, künstler, track, tracks, titel, titre, single, band, ep, streams, plays, sıra no, blok, feat",
+                weak = "queue, up next, oynatma sırası, warteschlange, file d'attente, cola de reproducción, fila de reprodução, antrean putar, radio, radyo, artist, artista, künstler, track, tracks, titel, titre, single, band, ep, streams, plays, sıra no, blok, feat",
                 names = "spotify, apple music, youtube music, deezer, fizy, soundcloud, shazam",
             ),
             Subcategory.ENTERTAINMENT_GAME to terms(
@@ -950,7 +963,8 @@ internal object CategoryRules {
                     "görev tamamlandı, season recap, guild, lonca, headshot, xp kazandın, k d, checkmate, şah mat, chess com, wordle, " +
                     "sudoku, candy crush, pubg, valorant, fortnite, brawl stars, clash royale, clash of clans, league of legends, " +
                     "mobile legends, free fire, genshin",
-                strong = "gamer, spieler, joueur, jugador, jogador, pemain, multiplayer, çok oyunculu, ranked, peringkat, altın paran, " +
+                strong = "new game, continue game, yeni oyun, oyuna devam et, neues spiel, spiel fortsetzen, nouvelle partie, nueva partida, novo jogo, " +
+                    "permainan baru, gamer, spieler, joueur, jugador, jogador, pemain, multiplayer, çok oyunculu, ranked, peringkat, altın paran, " +
                     "elmas, münzen, pièces, monedas, moedas, koin, canlar, moves left, kalan hamle, silah, waffe, senjata",
                 medium = "level, seviye, achievement*, can kaldı, lives left, game, games, oyun, oyunu, oyunlar, spiel, spiele, jeu, " +
                     "juego, jogo, permainan, player, players, oyuncu, rank, rang, rango, sıralama, xp, gems, lives, weapon, inventory, " +
@@ -989,7 +1003,7 @@ internal object CategoryRules {
                     "buku audio, bestseller, çok satanlar, bestsellerliste, book club, kitap kulübü, first edition, birinci baskı, " +
                     "gebundene ausgabe, couverture rigide, tapa dura, capa dura, capa comum, sampul keras, epub, manga chapter, " +
                     "chapter summary novel",
-                strong = "kindle, yayınları, yayınevi, livre de poche, bücher, livres, novela, verlag, éditeur, penerbit, autora, auteur, " +
+                strong = "continue listening, dinlemeye devam et, weiterhören, kindle, yayınları, yayınevi, livre de poche, bücher, livres, novela, verlag, éditeur, penerbit, autora, auteur, " +
                     "penulis, autorin, okur puanı, sayfa sayısı, page count, seitenzahl, basım, baskı",
                 medium = "kitap, kitabı, kitaplar*, roman, romanı, novel, libro, author, book, books, buch, livre, livro, libros, livros, " +
                     "buku, publisher",

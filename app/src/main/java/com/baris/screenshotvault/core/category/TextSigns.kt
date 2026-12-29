@@ -1,6 +1,7 @@
 package com.baris.screenshotvault.core.category
 
 import com.baris.screenshotvault.core.text.SearchText
+import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.Subcategory
 
 /**
@@ -8,13 +9,15 @@ import com.baris.screenshotvault.domain.model.Subcategory
  * a score between two names. [points] are of the same kind as those of the words in [CategoryRules].
  */
 internal object TextSigns {
-    class Sign(val subcategory: Subcategory, val points: Int)
+    class Sign(val category: CatalogCategory, val subcategory: Subcategory?, val points: Int) {
+        constructor(subcategory: Subcategory, points: Int) : this(subcategory.category, subcategory, points)
+    }
 
     private val clock = Regex("""(?<![\d:.])([01]?\d|2[0-3])[:.][0-5]\d(?:\s?[AaPp]\.?[Mm]\.?)?(?![\d:])""")
     private val clockAtEnd = Regex("""(?<![\d:.])([01]?\d|2[0-3])[:.][0-5]\d(?:\s?[AaPp]\.?[Mm]\.?)?\s*[✓✔]*\s*$""")
     private val priceAtEnd = Regex("""\p{L}.*?(?:^|[\s*%x₺€$£])\d{1,3}(?:[.,]\d{3})*[.,]\d{2,3}\s?(?:TL|TRY|EUR|USD|€|₺|\$|A|B)?\s*$""")
     private val totalLine = Regex("""(?i)^\W*(?:genel |ara |grand |sub|estimated |order )?(?:toplam|total|summe|gesamt\p{L}*|jumlah|balance|ödenecek|tutar|à payer|a pagar|zu zahlen|bayar)\b.*\d""")
-    private val signedAmount = Regex("""(?<![\d\p{L}])[-+−–]\s?[₺$€£]?\s?\d[\d.,]*[.,]\d{2}(?!\s?%)""")
+    private val signedAmount = Regex("""(?<![\d\p{L}])(?:[-+−–]\s?[₺$€£]?|[₺$€£]\s?[-−–])\s?\d[\d.,]*[.,]\d{2}(?![\d%]|\s%)""")
     private val change = Regex("""[+-−]?\s?%\s?\d{1,3}[.,]\d{1,2}(?!\d)|[+−-]\s?\d{1,3}[.,]\d{1,2}\s?%""")
     private val quantity = Regex(
         """(?i)^\W*(?:\d+(?:[.,/]\d+)?|½|¼)\s*(?:g|gr|kg|ml|cl|dl|l|cups?|tbsp|tsp|oz|el|tl|sdm|sdt|siung|su bardağı|çay bardağı|yemek kaşığı|çay kaşığı|cloves?|pinch|œufs?|eier|eggs?|huevos?|ovos?|yumurta|adet|xícaras?|cucharadas?|c\. à (?:s|c)|piring|butir)\b(?!\s*[x*×]).*\p{L}""",
@@ -39,7 +42,7 @@ internal object TextSigns {
     private val percentOff = Regex("""(?i)%\s?\d{1,2}(?:['’]?\p{L}{0,3})?\s*(?:indirim|rabatt|de descuento|de desconto)|\d{1,2}\s?%\s*(?:off|rabatt|indirim|de réduction|de descuento|de desconto)|^\W*%\s?\d{1,2}\s+\d""")
     private val speaker = Regex("""^([\p{L}][\p{L} .~]{0,18}): \p{L}.{2,}""")
     private val presence = spelled("çevrimiçi, online, active now, şu an aktif, yazıyor, typing, en ligne, en línea, écrit, schreibt, sedang mengetik, digitando, escribiendo")
-    private val writing = spelled("mesaj, message, nachricht, mensaje, mensagem, pesan, mesaj yaz, type a message, imessage")
+    private val writing = spelled("mesaj, message, nachricht, mensaje, mensagem, pesan, mesaj yaz, type a message, enter a message, imessage")
 
     private fun spelled(list: String): Set<String> = list.split(',').map { SearchText.tokenize(it).joinToString(" ") }.toSet()
 
@@ -47,8 +50,10 @@ internal object TextSigns {
 
     private fun words(text: String) = text.split(' ').count { word -> word.any(Char::isLetter) }
 
-    /** [lines] without the clock and the battery at the top of a screenshot. */
-    fun of(lines: List<String>): List<Sign> = buildList {
+    /** [all]: the lines without the clock and the battery at the top of a screenshot. */
+    fun of(all: List<String>): List<Sign> = buildList {
+        // Many of the patterns look for what a line ends with from every place in it, which takes seconds on an endless one.
+        val lines = all.map { it.take(LONGEST_LINE) }
         val text = lines.joinToString("\n")
         fun count(pattern: Regex) = lines.count { pattern.containsMatchIn(it) }
         fun add(subcategory: Subcategory, points: Int) = add(Sign(subcategory, points))
@@ -75,7 +80,7 @@ internal object TextSigns {
         if (speakers.size >= 3 && names.size >= 2 && isGroup) add(Subcategory.SOCIAL_CHAT, 4)
 
         val signed = signedAmount.findAll(text).count()
-        if (signed >= 2) add(Subcategory.FINANCE_BANK_RECEIPT, 4)
+        if (signed >= 2) add(Subcategory.FINANCE_BANK_RECEIPT, if (signed >= 4) 5 else 4)
         else if (priced >= 3 && count(totalLine) >= 1) add(Subcategory.RECEIPTS_MARKET_RECEIPT, 4)
         else if (priced >= 2 && count(totalLine) >= 1) add(Subcategory.RECEIPTS_MARKET_RECEIPT, 2)
         if (change.findAll(text).count() >= 2 && signed < 2) add(Subcategory.FINANCE_INVESTMENT, 3)
@@ -97,7 +102,9 @@ internal object TextSigns {
         if (mark.containsMatchIn(text)) add(Subcategory.SOCIAL_POST, 1)
 
         if (exception.containsMatchIn(text) || errorNumber.containsMatchIn(text)) add(Subcategory.TECHNOLOGY_ERROR_SCREEN, 4)
-        val programmed = count(code)
+        // Drawings and icons are read as brackets and arrows, so those on their own only count beside a real line of code.
+        val (programmedLines, brackets) = lines.filter { code.containsMatchIn(it) }.partition { line -> line.count(Char::isLetter) >= 3 }
+        val programmed = if (programmedLines.isEmpty()) 0 else programmedLines.size + brackets.size
         if (programmed >= 2) add(Subcategory.TECHNOLOGY_CODE, if (programmed >= 3) 5 else 4) else if (programmed == 1) add(Subcategory.TECHNOLOGY_CODE, 1)
 
         if (unitOfBlood.containsMatchIn(text)) add(Subcategory.HEALTH_LAB_RESULT, 3)
@@ -107,6 +114,7 @@ internal object TextSigns {
 
         if (readable.containsMatchIn(text)) add(Subcategory.DOCUMENTS_IDENTITY, 5)
         if (percentOff.containsMatchIn(text)) add(Subcategory.SHOPPING_COUPON_DEAL, 2)
+        addAll(ScreenSigns.of(lines))
     }
 
     /** Whether this is something written to be read, in which words stand for themselves and not for what the picture is. */
@@ -117,6 +125,8 @@ internal object TextSigns {
     }
 
     private val oneLetterWords = setOf("o", "O", "a", "A", "I", "y", "e", "à", "é")
+
+    private const val LONGEST_LINE = 300
 
     /** Buttons, headings and rows of a table are shorter than this. */
     private const val SENTENCE = 7

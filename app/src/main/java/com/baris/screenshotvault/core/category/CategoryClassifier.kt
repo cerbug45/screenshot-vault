@@ -26,7 +26,7 @@ data class TextClassification(
  */
 object CategoryClassifier {
     /** Raise this whenever results can change, so that stored screenshots are analysed again. */
-    const val VERSION = 2
+    const val VERSION = 3
     const val MIN_SCORE = 5
     const val MIN_MARGIN = 2
     private const val MAX_CHARS = 20_000
@@ -66,7 +66,7 @@ object CategoryClassifier {
         val isChat = chat >= CHATTING
         val prose = !isChat && TextSigns.isProse(lines)
         val scores = CategoryRules.all.map { rule ->
-            val formal = signs.filter { it.subcategory.category == rule.category }.sumOf { it.points }
+            val formal = signs.filter { it.category == rule.category }.sumOf { it.points }
             val named = if (app?.category == rule.category) APP_POINTS else 0
             val sum = index.score(rule.all, prose) + formal + named
             rule to if (isChat && rule.category != CatalogCategory.SOCIAL) sum / 2 else sum
@@ -76,8 +76,10 @@ object CategoryClassifier {
         val topics = scores.filter { it.second >= MIN_SCORE }
             .map { AutoTag("topic_${it.first.category.key}", TagKind.TOPIC, ratio(it.second, 0)) }
         val tags = found + topics
-        val needed = if (prose) MIN_SCORE + 2 else MIN_SCORE
-        if (best < needed || best - second < MIN_MARGIN || (best < CERTAIN && index.score(CategoryRules.nothing, prose) > 0)) {
+        // A feed is full of sentences too. What it looks like speaks for it then, not the words in it.
+        val isFormed = signs.filter { it.category == rule.category }.sumOf { it.points } >= MIN_SCORE
+        val needed = if (prose && !isFormed) MIN_SCORE + 2 else MIN_SCORE
+        if (best < needed || best - second < MIN_MARGIN || (best < CERTAIN && (index.score(CategoryRules.nothing, prose) > 0 || ScreenSigns.isAgenda(lines)))) {
             return TextClassification(null, null, null, tags)
         }
 

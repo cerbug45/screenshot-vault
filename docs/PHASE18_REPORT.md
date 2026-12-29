@@ -34,15 +34,42 @@ Emülatör telefondan çok yavaştır; oran anlamlıdır, saniyeler değil.
 - Görsel tanımaya kutlama, ünlü yer, spor, müzik ve tahta eklendi; iki zayıf işaret birbirini destekleyebilir.
 - Düzeltilen hata: kategorileme kuyruğu, eklenen her görselde baştan başlayabiliyordu.
 
-Ölçüm, kuralları görmemiş biri tarafından yazılan 220 metinle (175'i kategorili, 45'i kategorisiz kalması gereken) yapıldı:
+- Uygulama ekranları yapısından tanınır (`ScreenSigns`): ayar listeleri, kalkış tabloları, haritadaki sokak ve yer adları, koşu kayıtları, ilaç hatırlatıcıları, gelir ve gider, sosyal akışlar, sohbet ve video listeleri, müzik, dosyalar, komut satırı. Takvim günleri bilerek kategorisiz kalır.
+
+### Gerçek görsellerle ölçüm
+
+Metinler Tesseract ile okundu (ML Kit bilgisayarda çalışmaz), görsel tanıma katılmadı. Görseller depoya konmadı.
+
+**626 gerçek fiş taraması** (herkese açık SROIE veri seti):
+
+| | Bulunan | Yanlış |
+| --- | --- | --- |
+| Faz 18 öncesi | %81,3 | 5 |
+| Şimdi | %95,4 | 1 |
+
+Bulunamayanların çoğunda okuma, fişin yazısını tanınmaz hâle getirmiş.
+
+**Gerçek uygulama ekranları.** Açık kaynaklı uygulamaların kendi yayımladığı ekran görüntüleri; her set başka uygulamalardan. Etiketler, sınıflandırıcı çalıştırılmadan önce görsele bakılarak verildi; birden çok kategori uygunsa hepsi kabul edildi. "Bulunan", mutlaka bir kategorisi olması gereken görseller içindir.
+
+| Set | Faz 18 öncesi | Ekran işaretlerinden önce | İlk kez görüldüğünde | Şimdi |
+| --- | --- | --- | --- | --- |
+| A, 191 görsel | %5,8 | %29,5 | geliştirmede kullanıldı | %69,8 |
+| B, 149 görsel | %7,8 | %22,1 | %28,6 | %61,0 |
+| C, 99 görsel | %17,6 | %36,8 | **%47,1** | %55,9 |
+
+Yeni bir uygulamanın ekranı için dürüst beklenti kalın sayıdır: yaklaşık yarısı. Verilen kararlarda ise hata azdır: üç sette toplam 198 kararın 3'ü yanlış (%98,5 doğru). Kalanlar kategorisiz bırakılır ve "Emin olunmayanlar" ekranında sorulur. Bu setler kişisel bir arşive benzemez; tanıtım yazıları, oynatıcı ve oyun ekranları gibi az metinli görselleri çoktur.
+
+### Uydurma metinlerle ölçüm
+
+Kuralları görmemiş biri tarafından yazılan 220 metinle (175'i kategorili, 45'i kategorisiz kalması gereken):
 
 | | Doğru çıkan (verdiği kategoriler içinde) | Bulunan (olması gerekenler içinde) |
 | --- | --- | --- |
 | Önce | %82,2 | %21,1 |
-| Sonra | %98,7 | %86,9 |
+| Sonra | %98,7 | %87,4 |
 | Sonra, geliştirirken hiç bakılmayan yarı | %97,1 | %75,9 |
 
-Dürüst sayı son satırdır. Bunlar uydurma metinlerdir; **gerçek görsellerdeki doğruluk ölçülmedi.** Hatasız sınıflandırma sözü verilemez: uygulama emin olmadığında kategori vermez ve "Emin olunmayanlar" ekranında sorar. Eşikler `CategoryCorpusTest` ile korunur.
+Bu metinler gerçek ekranlardan kolaydır; yukarıdaki ölçüm daha anlamlıdır. Hatasız sınıflandırma sözü verilemez: uygulama emin olmadığında kategori vermez ve "Emin olunmayanlar" ekranında sorar. Eşikler `CategoryCorpusTest` ile korunur.
 
 ## 3. Güvenlik
 
@@ -93,7 +120,7 @@ Kurallar tek yerdedir (`AdPolicy`) ve sınanır:
 ## 7. Ölçülemeyenler ve kalanlar
 
 - Gerçek telefonda süre, bellek, pil ve ısı ölçülmedi; süreler GitHub emülatöründendir.
-- Gerçek bir arşivle kategori doğruluğu ölçülmedi.
+- Kategori doğruluğu kişisel bir arşivle ve ML Kit'in kendi okumasıyla ölçülmedi.
 - Satın alma, ödüllü reklam ve onay formu yalnız Play Console ve AdMob hesabı bağlandıktan sonra denenebilir.
 - Yeni metinlerin ES, PT, DE, FR ve ID çevirileri ana dili konuşan biri tarafından kontrol edilmedi.
 - Güvenli paylaşım, okunamayan (el yazısı, çok küçük) bir numarayı bulamaz; ekranda bu yüzden kontrol istenir.
