@@ -31,6 +31,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -249,8 +250,10 @@ private fun Covered(picture: Bitmap, viewModel: SafeShareViewModel, modifier: Mo
         val scale = scaleFor(size)
         val start = startFor(size)
         drawImage(image, dstOffset = IntOffset(start.x.toInt(), start.y.toInt()), dstSize = IntSize((picture.width * scale).toInt(), (picture.height * scale).toInt()))
-        areas.forEach {
-            drawRect(Color.Black, start + Offset(it.left * scale, it.top * scale), Size((it.right - it.left) * scale, (it.bottom - it.top) * scale))
+        clipRect(start.x, start.y, start.x + picture.width * scale, start.y + picture.height * scale) {
+            areas.forEach {
+                drawRect(Color.Black, start + Offset(it.left * scale, it.top * scale), Size((it.right - it.left) * scale, (it.bottom - it.top) * scale))
+            }
         }
         from?.let { drawRect(Color.Black.copy(alpha = 0.6f), Offset(minOf(it.x, to.x), minOf(it.y, to.y)), Size(Math.abs(to.x - it.x), Math.abs(to.y - it.y))) }
     }

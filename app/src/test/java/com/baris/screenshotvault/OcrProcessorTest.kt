@@ -238,14 +238,14 @@ class OcrProcessorTest {
     }
 
     @Test
-    fun imagesWithoutTextAreReadAgainOnceANewScriptTurnsUp() = runTest {
+    fun whatWasPostponedIsReadAgainOnceANewScriptTurnsUp() = runTest {
         repository.importImage(URI)
         processor.run(10)
         assertEquals("", row().extractedText)
         repository.importImage("content://second")
         engine.texts["content://second"] = "서울 날씨"
         engine.texts[URI] = "감사합니다"
-        engine.newScript = true
+        engine.worthRereading = listOf(URI)
         assertFalse(processor.run(10))
         assertEquals(setOf("서울 날씨", "감사합니다"), dao.rows.value.map { it.extractedText }.toSet())
     }

@@ -199,7 +199,7 @@ class FakeDao : ScreenshotDao {
         return 1
     }
 
-    override suspend fun readTextlessAgain() = readAgain { it.ocrStatus == "COMPLETED" && it.extractedText.isEmpty() }
+    override suspend fun readAgain(uris: List<String>) = readAgain { it.ocrStatus == "COMPLETED" && it.uri in uris }
     override suspend fun readAllAgain() = readAgain { it.ocrStatus == "COMPLETED" || it.ocrStatus == "FAILED" }
 
     private fun readAgain(which: (ScreenshotEntity) -> Boolean) {
@@ -417,8 +417,8 @@ class FakeEngine : OcrEngine {
 
     var rests = 0
 
-    var newScript = false
-    override fun hasFoundNewScript() = newScript.also { newScript = false }
+    var worthRereading = emptyList<String>()
+    override fun takeWorthRereading() = worthRereading.also { worthRereading = emptyList() }
 
     override fun release() { releases++ }
 

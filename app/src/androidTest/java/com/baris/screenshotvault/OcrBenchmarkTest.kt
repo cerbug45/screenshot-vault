@@ -89,7 +89,7 @@ class OcrBenchmarkTest {
             for (workers in 1..2) {
                 val database = Room.inMemoryDatabaseBuilder<VaultDatabase>(context).setDriver(BundledSQLiteDriver()).build()
                 images.forEach { database.screenshotDao().insert(imageRow("bench", 1).copy(uri = it)) }
-                val engine = MlKitOcrEngine(AndroidImageStore(context), ScriptPlan(FixedAnalysis(scripts)) { listOf("tr-TR") })
+                val engine = MlKitOcrEngine(AndroidImageStore(context), ScriptPlan(FixedAnalysis(scripts), { listOf("tr-TR") }, NothingPostponed))
                 // Loading the models is measured above.
                 engine.recognize(images[0])
                 val start = System.currentTimeMillis()

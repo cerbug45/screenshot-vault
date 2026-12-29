@@ -1,6 +1,10 @@
 package com.baris.screenshotvault.data.ocr
 
+import android.content.Context
 import com.baris.screenshotvault.data.analysis.AnalysisSettings
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
+import java.io.IOException
 import java.lang.Character.UnicodeScript
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -12,14 +16,29 @@ fun interface DeviceLanguages {
     fun tags(): List<String>
 }
 
+/** The addresses of images that seem to hold more text than was read. */
+interface PostponedImages {
+    fun add(uri: String)
+    fun takeAll(): List<String>
+}
+
 /**
  * Decides which models look at an image. Every model searches the whole picture for itself, so five of them take five times
  * as long as one. Unless the user has chosen, Latin is read, the scripts of the device's languages, and any that have
- * turned up before. The other models are only tried where the result leaves a doubt.
+ * turned up before. The other models are only tried where something seems to be left unread.
  */
 @Singleton
-class ScriptPlan @Inject constructor(private val settings: AnalysisSettings, private val languages: DeviceLanguages) {
+class ScriptPlan @Inject constructor(
+    private val settings: AnalysisSettings,
+    private val languages: DeviceLanguages,
+    private val postponed: PostponedImages,
+) {
+    /** What the [standing] models leave open: [models] to try as well, or a doubt that has to wait. */
+    class Further(val models: Set<OcrScript>, val isPostponed: Boolean)
+
+    /** Tries in a row that have led to nothing, for images with something unread in them and for those without any text. */
     private val fruitless = AtomicInteger()
+    private val empty = AtomicInteger()
     private val found = AtomicBoolean()
 
     /** The models every image is read with. */
@@ -27,16 +46,19 @@ class ScriptPlan @Inject constructor(private val settings: AnalysisSettings, pri
         settings.scripts ?: (setOf(OcrScript.LATIN) + languages.tags().mapNotNull(::scriptOf) + settings.seenScripts)
 
     /**
-     * The models to try as well, after the [standing] ones have read [lines]. Pictures without any text are common, so once
-     * a few tries in a row have led to nothing, only some of them are tried.
+     * What to do after the [standing] models have read [lines]. [looksUnread] tells whether there seems to be text where
+     * none was read: a model says nothing about letters it does not know. Once a few tries in a row have led to nothing,
+     * as with a script that no model reads, only some images are tried and the others noted for later.
      */
-    fun further(lines: List<OcrLine>): Set<OcrScript> {
-        if (settings.scripts != null || !isDoubtful(lines)) return emptySet()
-        val rest = OcrScript.entries.toSet() - standing()
-        if (rest.isEmpty()) return rest
-        val tries = fruitless.getAndIncrement()
-        return if (tries < TRIES || tries % EVERY == 0) rest else emptySet()
+    fun further(lines: List<OcrLine>, looksUnread: () -> Boolean): Further {
+        val rest = if (settings.scripts == null) OcrScript.entries.toSet() - standing() else emptySet()
+        if (rest.isEmpty()) return nothing
+        if (isGuesswork(lines) || looksUnread()) return if (fruitless.isDue()) Further(rest, false) else Further(emptySet(), true)
+        // Most pictures without text really have none.
+        return if (lines.isEmpty() && empty.isDue()) Further(rest, false) else nothing
     }
+
+    private fun AtomicInteger.isDue(): Boolean = getAndIncrement().let { it < TRIES || it % EVERY == 0 }
 
     /** Takes note of what the [further] models have contributed to [lines]. */
     fun learn(lines: List<OcrLine>) {
@@ -48,16 +70,19 @@ class ScriptPlan @Inject constructor(private val settings: AnalysisSettings, pri
         found.set(true)
     }
 
-    /** True once after a new script has turned up: images in which no text was found may have some after all. */
-    fun takeFound(): Boolean = found.getAndSet(false)
+    fun postpone(uri: String) = postponed.add(uri)
+
+    /** Once a new script has turned up, the images that were postponed until then; at any other time none. */
+    fun takePostponed(): List<String> = if (found.getAndSet(false)) postponed.takeAll() else emptyList()
 
     private companion object {
+        val nothing = Further(emptySet(), false)
         const val TRIES = 8
         const val EVERY = 6
         const val SURE = 0.5f
         const val MIN_LETTERS = 4
-        const val DOUBT = 0.5f
-        const val DOUBTFUL_SHARE = 0.3f
+        const val GUESS = 0.5f
+        const val GUESSED_SHARE = 0.3f
 
         fun scriptOf(tag: String): OcrScript? = when (tag.substringBefore('-').substringBefore('_').lowercase()) {
             "zh", "yue" -> OcrScript.CHINESE
@@ -67,13 +92,38 @@ class ScriptPlan @Inject constructor(private val settings: AnalysisSettings, pri
             else -> null
         }
 
-        /** Nothing found, or a good part of it is what a model makes of letters it does not know. */
-        fun isDoubtful(lines: List<OcrLine>): Boolean {
+        /** A good part of it is what a model makes of letters it does not know. */
+        fun isGuesswork(lines: List<OcrLine>): Boolean {
             val all = lines.sumOf { it.text.length }
-            return all == 0 || lines.filter { it.confidence < DOUBT }.sumOf { it.text.length } >= all * DOUBTFUL_SHARE
+            return all > 0 && lines.filter { it.confidence < GUESS }.sumOf { it.text.length } >= all * GUESSED_SHARE
         }
     }
 }
 
 /** How many of its letters are in the script of the model that has read it. */
 internal fun OcrLine.ownLetters(): Int = text.codePoints().filter { Character.isLetter(it) && UnicodeScript.of(it) in script.scripts }.count().toInt()
+
+/** One address in each line of a file, so that adding one is cheap. */
+class PostponedFile @Inject constructor(@ApplicationContext context: Context) : PostponedImages {
+    private val file = File(context.filesDir, "postponed.txt")
+
+    @Synchronized
+    override fun add(uri: String) {
+        try {
+            if (file.length() < MOST_BYTES) file.appendText(uri + "\n")
+        } catch (_: IOException) {
+            // The image then only gets its second look when the user asks for one.
+        }
+    }
+
+    @Synchronized
+    override fun takeAll(): List<String> = try {
+        file.readLines().distinct().filter { it.isNotEmpty() }.also { file.delete() }
+    } catch (_: IOException) {
+        emptyList()
+    }
+
+    private companion object {
+        const val MOST_BYTES = 1_000_000L
+    }
+}

@@ -4,6 +4,8 @@ import android.util.Log
 import kotlin.coroutines.cancellation.CancellationException
 import android.graphics.Bitmap
 import com.baris.screenshotvault.core.insight.WordBox
+import com.baris.screenshotvault.core.vision.Area
+import com.baris.screenshotvault.core.vision.UnreadText
 import com.baris.screenshotvault.data.image.ImageStore
 import com.google.android.gms.tasks.Task
 import com.google.mlkit.vision.common.InputImage
@@ -37,24 +39,26 @@ class MlKitOcrEngine @Inject constructor(private val store: ImageStore, private 
     private var outdated = false
     private var idle: Job? = null
 
-    override fun hasFoundNewScript(): Boolean = plan.takeFound()
+    override fun takeWorthRereading(): List<String> = plan.takePostponed()
 
     override suspend fun recognize(uri: String, onRead: (String) -> Unit): String = withContext(Dispatchers.Default) {
         enter()
         var failed = true
         try {
             val lines = mutableListOf<OcrLine>()
+            var isPostponed = false
             fun text() = lines.joinToString("\n") { it.text }
             store.forEachTile(uri) { tile ->
                 // ML Kit rejects anything smaller, and nothing that small holds text.
                 if (tile.bitmap.width >= MIN_SIDE && tile.bitmap.height >= MIN_SIDE && !tile.bitmap.isBlank()) {
                     // Neighbouring tiles overlap; each line is taken from the tile whose own area holds its middle.
-                    lines += read(tile.bitmap)
+                    lines += read(tile.bitmap) { isPostponed = true }
                         .filter { (it.top + it.bottom) / 2 in tile.keepFrom until tile.keepUntil }
                 }
                 if (tile.isLast) onRead(text())
             }
             failed = false
+            if (isPostponed) plan.postpone(uri)
             text()
         } catch (e: CancellationException) {
             failed = false
@@ -100,12 +104,32 @@ class MlKitOcrEngine @Inject constructor(private val store: ImageStore, private 
     }
 
     /** The models take turns: they share one queue inside ML Kit, so asking them all at once would not be faster. */
-    private suspend fun read(bitmap: Bitmap): List<OcrLine> {
+    private suspend fun read(bitmap: Bitmap, onPostponed: () -> Unit = {}): List<OcrLine> {
         val results = plan.standing().associateWith { read(it, bitmap) }
         val lines = LineMerger.merge(results)
-        val further = plan.further(lines)
-        if (further.isEmpty()) return lines
-        return LineMerger.merge(results + further.associateWith { read(it, bitmap) }).also(plan::learn)
+        val further = plan.further(lines) { hasUnread(bitmap, lines) }
+        if (further.isPostponed) onPostponed()
+        if (further.models.isEmpty()) return lines
+        return LineMerger.merge(results + further.models.associateWith { read(it, bitmap) }).also(plan::learn)
+    }
+
+    /** Takes a few milliseconds, against seconds for the models it saves. */
+    private fun hasUnread(bitmap: Bitmap, lines: List<OcrLine>): Boolean {
+        val scale = minOf(1f, UnreadText.WIDTH.toFloat() / minOf(bitmap.width, bitmap.height))
+        val width = (bitmap.width * scale).toInt()
+        val height = (bitmap.height * scale).toInt()
+        val small = Bitmap.createScaledBitmap(bitmap, width, height, true)
+        val pixels = IntArray(width * height)
+        small.getPixels(pixels, 0, width, 0, 0, width, height)
+        if (small !== bitmap) small.recycle()
+        for (at in pixels.indices) {
+            val pixel = pixels[at]
+            pixels[at] = ((pixel shr 16 and 255) * 299 + (pixel shr 8 and 255) * 587 + (pixel and 255) * 114) / 1000
+        }
+        return UnreadText.isThere(
+            pixels, width, height,
+            lines.map { Area((it.left * scale).toInt(), (it.top * scale).toInt(), (it.right * scale).toInt() + 1, (it.bottom * scale).toInt() + 1) },
+        )
     }
 
     /** One colour all over. Most of these are the margins of long screenshots. */

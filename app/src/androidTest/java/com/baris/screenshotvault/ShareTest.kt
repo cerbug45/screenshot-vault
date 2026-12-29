@@ -35,7 +35,7 @@ import org.junit.runner.RunWith
 class ShareTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val store = AndroidImageStore(context)
-    private val engine = MlKitOcrEngine(store, ScriptPlan(FixedAnalysis()) { listOf("tr-TR") })
+    private val engine = MlKitOcrEngine(store, ScriptPlan(FixedAnalysis(), { listOf("tr-TR") }, NothingPostponed))
     private val database = Room.inMemoryDatabaseBuilder<VaultDatabase>(context).setDriver(BundledSQLiteDriver()).build()
     private val exporter = Exporter(context, store, database.screenshotDao())
 
@@ -52,7 +52,7 @@ class ShareTest {
 
     @Test
     fun whatIsCoveredCannotBeReadInTheSharedPicture() = runBlocking {
-        val uri = textImage(context, "safe.png", listOf("Order number 4821", "IBAN DE89 3704 0044 0532 0130 00", "Total 250,00"))
+        val uri = textImage(context, "safe.png", listOf("Order number 4821", "DE89 3704 0044 0532 0130 00", "Total 250,00"))
         val picture = store.picture(uri, 8_000_000)
         val lines = engine.words(picture)
         val found = Redactor.find(lines)

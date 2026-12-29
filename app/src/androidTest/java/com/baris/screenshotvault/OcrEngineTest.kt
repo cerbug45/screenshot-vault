@@ -34,7 +34,7 @@ class OcrEngineTest {
     private val settings = FixedAnalysis()
     private val engine = engine(settings)
 
-    private fun engine(settings: FixedAnalysis) = MlKitOcrEngine(AndroidImageStore(context), ScriptPlan(settings) { listOf("en-US") })
+    private fun engine(settings: FixedAnalysis) = MlKitOcrEngine(AndroidImageStore(context), ScriptPlan(settings, { listOf("en-US") }, NothingPostponed))
 
     private fun read(uri: String, label: String): String = runBlocking {
         val start = System.currentTimeMillis()
@@ -80,7 +80,6 @@ class OcrEngineTest {
         assertEquals(emptySet<OcrScript>(), settings.seenScripts)
         assertTrue("서울" in engine.recognize(textImage(context, "seen-ko.png", listOf("서울 날씨 정보", "감사합니다"))))
         assertEquals(setOf(OcrScript.KOREAN), settings.seenScripts)
-        assertTrue(engine.hasFoundNewScript())
     }
 
     /** Printed for the report: how sure the Latin model is of its own letters and of others, which [ScriptPlan] goes by. */

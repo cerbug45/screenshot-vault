@@ -13,8 +13,8 @@ interface OcrEngine {
     /** The words in [picture] line by line, with where they stand. */
     suspend fun words(picture: android.graphics.Bitmap): List<List<com.baris.screenshotvault.core.insight.WordBox>> = emptyList()
 
-    /** True once after a script turned up that had not been looked for: images without text deserve a second look. */
-    fun hasFoundNewScript(): Boolean = false
+    /** Images that were read before and are worth another look now, because a script has turned up that was not looked for. */
+    fun takeWorthRereading(): List<String> = emptyList()
 
     /** Frees what [recognize] keeps between images. */
     fun release() = Unit

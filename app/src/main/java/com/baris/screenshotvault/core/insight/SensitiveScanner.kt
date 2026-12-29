@@ -37,8 +37,28 @@ object SensitiveScanner {
     /** Like [String.uppercase], but every letter stays in its place. */
     private fun String.raised() = String(CharArray(length) { this[it].uppercaseChar() })
 
-    /** Everything in [text] that could be blacked out. */
-    fun places(text: String): List<SensitivePlace> = mutableListOf<SensitivePlace>().also { scan(text, places = it) }
+    private val nearlyIban = Regex("""(?<![A-Z\d])([A-Z]{2}) ?[\dOILSB]{2}(?:[ .-]?[A-Z]{4})?(?:[ .-]?[\dOILSB][\dA-Z]{0,3}){3,9}(?![A-Z\d])""")
+    private val afterIban = Regex("""IBAN[^\n\d]{0,12}([A-Z]{0,2}\d[\dA-Z .-]*[\dA-Z])""")
+    private val nearlyCard = Regex("""(?<!\d)\d{4}[ .-]?\d{4}[ .-]?\d{4}[ .-]?\d{1,7}(?!\d)""")
+
+    /**
+     * Everything in [text] that could be blacked out. A number that was read with a mistake or is cut off at the edge no
+     * longer passes its check digits but can still give someone away, so here looking like one is enough: a mask too many
+     * is taken off with a touch.
+     */
+    fun places(text: String): List<SensitivePlace> {
+        val places = mutableListOf<SensitivePlace>()
+        scan(text, places = places)
+        fun add(kind: SensitiveKind, range: IntRange) {
+            if (places.none { it.range.first <= range.last && range.first <= it.range.last }) places += SensitivePlace(kind, range)
+        }
+        val upper = text.raised()
+        nearlyIban.findAll(upper).filter { match -> match.groupValues[1] in ibanLengths && match.value.count { it.isDigit() } >= 8 }
+            .forEach { add(SensitiveKind.IBAN, it.range) }
+        afterIban.findAll(upper).mapNotNull { it.groups[1] }.filter { group -> group.value.count { it.isDigit() } >= 4 }.forEach { add(SensitiveKind.IBAN, it.range) }
+        nearlyCard.findAll(text).forEach { add(SensitiveKind.CARD, it.range) }
+        return places
+    }
 
     /** [type] and [isChat] are what analysis made of the image as a whole. */
     fun scan(text: String, type: DocumentType = DocumentType.NONE, isChat: Boolean = false): List<SensitiveFound> = scan(text, type, isChat, mutableListOf())

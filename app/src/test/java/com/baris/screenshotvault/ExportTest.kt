@@ -90,4 +90,15 @@ class ExportTest {
         assertEquals(8, entries.size)
         entries.forEachIndexed { index, entry -> assertTrue(entry, text.startsWith("${index + 1} 0 obj\n", entry.take(10).toInt())) }
     }
+
+    @Test
+    fun aNumberReadWithAMistakeIsCoveredToo() {
+        fun covered(vararg words: String) = Redactor.find(listOf(line(*words))).values.flatten().toSet()
+        assertEquals("cut off at the edge", (1..6).toSet(), covered("IBAN", "DE89", "3704", "0044", "0532", "0130", "0"))
+        assertEquals("a letter for a digit", (0..5).toSet(), covered("DE8B", "3704", "0O44", "0532", "0130", "00"))
+        assertEquals("after the word", (1..3).toSet(), covered("IBAN:", "TR3", "0006", "1005"))
+        assertEquals("a wrong digit in a card", (0..3).toSet(), covered("4242", "4242", "4242", "4241"))
+        assertTrue(covered("Sipariş", "48213", "Toplam", "1.250,00", "TL", "12.03.2026", "14:22").isEmpty())
+        assertTrue(covered("IBAN", "gönderir", "misin").isEmpty())
+    }
 }

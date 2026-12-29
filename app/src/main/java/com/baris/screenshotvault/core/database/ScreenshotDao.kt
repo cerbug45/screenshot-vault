@@ -281,8 +281,8 @@ interface ScreenshotDao {
     @Query("UPDATE screenshot SET ocrStatus = 'PENDING', ocrError = NULL, ocrAttempts = 0 WHERE ocrStatus = 'FAILED'")
     suspend fun retryAllFailed()
 
-    @Query("UPDATE screenshot SET ocrStatus = 'PENDING', ocrAttempts = 0 WHERE ocrStatus = 'COMPLETED' AND extractedText = ''")
-    suspend fun readTextlessAgain()
+    @Query("UPDATE screenshot SET ocrStatus = 'PENDING', ocrAttempts = 0 WHERE ocrStatus = 'COMPLETED' AND uri IN (:uris)")
+    suspend fun readAgain(uris: List<String>)
 
     /** What is known of an image stays until it has been read again. */
     @Query("UPDATE screenshot SET ocrStatus = 'PENDING', ocrError = NULL, ocrAttempts = 0 WHERE ocrStatus IN ('COMPLETED', 'FAILED')")

@@ -90,7 +90,7 @@ class OcrProcessor @Inject constructor(
             val text = engine.recognize(uri, onRead)
             withContext(NonCancellable) {
                 save(id, text)
-                if (engine.hasFoundNewScript()) dao.readTextlessAgain()
+                engine.takeWorthRereading().chunked(REREAD_CHUNK).forEach { dao.readAgain(it) }
             }
         } catch (e: CancellationException) {
             throw e
@@ -114,5 +114,8 @@ class OcrProcessor @Inject constructor(
 
     private companion object {
         const val MAX_ATTEMPTS = 3
+
+        /** SQLite takes a limited number of values in one statement. */
+        const val REREAD_CHUNK = 500
     }
 }

@@ -721,7 +721,7 @@
     <string name="zoom_close">Kapat</string>
     <string name="statistics_after_text">Görsel tanıma ve karşılaştırma, metin okuma bitince başlar.</string>
     <string name="nav_vault">Özel Kasa</string>
-    <string name="home_photos">Fotoğraf</string>
+    <string name="home_photos">Fotoğraflar</string>
     <string name="home_backup_title">Yedekle</string>
     <string name="home_backup_subtitle">Güvenle sakla</string>
     <string name="home_albums">Kategoriler</string>

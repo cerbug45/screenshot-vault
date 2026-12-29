@@ -93,7 +93,8 @@ class NavigationTest {
         home()
         setPremium(false)
         tap(R.string.tools_title)
-        tap(R.string.statistics_title)
+        // The last of the list, which a small screen does not show at once.
+        compose.onNode(hasText(text(R.string.statistics_title)) and hasClickAction()).performScrollTo().performClick()
         shows(R.string.premium_no_ads)
         // Once it is there, the same place shows the tool itself.
         setPremium(true)
