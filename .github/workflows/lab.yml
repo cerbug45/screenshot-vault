@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cores: [2, 4]
+        cores: [4]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6

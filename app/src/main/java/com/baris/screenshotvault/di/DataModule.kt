@@ -240,6 +240,8 @@ interface RepositoryEntryPoint {
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface AnalysisEntryPoint {
+    fun database(): com.baris.screenshotvault.core.database.VaultDatabase
+    fun gate(): com.baris.screenshotvault.data.HeavyWorkGate
     fun analysisWork(): AnalysisWork
     fun analysisControl(): AnalysisControl
     fun ocrScheduler(): OcrScheduler

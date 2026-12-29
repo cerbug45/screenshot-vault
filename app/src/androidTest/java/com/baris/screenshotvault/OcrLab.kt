@@ -1,33 +1,51 @@
 package com.baris.screenshotvault
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.os.Process
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.baris.screenshotvault.core.settings.AppPrefs
 import com.baris.screenshotvault.data.image.AndroidImageStore
-import com.baris.screenshotvault.data.ocr.MlKitOcrEngine
-import com.baris.screenshotvault.data.ocr.ScriptPlan
-import com.baris.screenshotvault.data.ocr.SharedOcrEngine
+import com.baris.screenshotvault.data.ocr.OcrEngine
+import com.baris.screenshotvault.data.ocr.OcrProcessor
+import com.baris.screenshotvault.di.AnalysisEntryPoint
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.TextRecognizer
+import com.google.mlkit.vision.text.TextRecognizerOptionsInterface
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import dagger.hilt.android.EntryPointAccessors
 import java.io.File
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicInteger
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
+import java.util.concurrent.Executor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.Dispatchers
 import org.junit.Test
 import org.junit.runner.RunWith
+
+private object Thin : TextRecognizerOptionsInterface {
+    override fun getLoggingEventId() = 24306
+    override fun getLoggingLanguageOption() = 1
+    override fun getConfigLabel() = "taser_tflite_gocrlatin_mbv2_scriptid_aksara_layout_gcn_mobile"
+    override fun getLanguageHint() = "en"
+    override fun getLoggingLibraryName() = "play-services-mlkit-text-recognition"
+    override fun getLoggingLibraryNameForOptionalModule() = "optional-module-text-latin"
+    override fun getModuleId() = "com.google.android.gms.vision.ocr"
+    override fun getExecutor(): Executor? = null
+    override fun getIsThickClient() = false
+}
 
 @RunWith(AndroidJUnit4::class)
 class OcrLab {
@@ -52,75 +70,71 @@ class OcrLab {
         }.getOrNull()
     }.toMap()
 
-    private fun pin(mask: String, pid: Int = Process.myPid()): String = runCatching {
-        val p = ProcessBuilder("taskset", "-ap", mask, "$pid").redirectErrorStream(true).start()
-        p.inputStream.bufferedReader().readText().lines().size.toString() + " exit " + p.waitFor()
-    }.getOrElse { it.toString() }
+    private fun used(before: Map<String, Pair<String, Long>>) = threads().map { (id, now) -> now.first to now.second - (before[id]?.second ?: 0) }
+        .groupBy({ it.first.trimEnd { c -> c.isDigit() || c == '-' } }, { it.second }).mapValues { it.value.sum() }.filterValues { it >= 30 }.entries.sortedByDescending { it.value }.take(12)
+
+    private val text = (0 until 40).joinToString("\n") { "Sipariş $it hazırlanıyor, toplam tutar ${it * 37},50 TL kargo takip no 48${it}213 teslimat 12.0${it % 9 + 1}.2026" }
+
+    /** What everything around recognition costs: an engine that takes no time, the app's own database, and the app open or not. */
+    @Test
+    fun pipeline(): Unit = runBlocking {
+        AppPrefs(context).onboardingDone = true
+        val entry = EntryPointAccessors.fromApplication(context.applicationContext, AnalysisEntryPoint::class.java)
+        val dao = entry.database().screenshotDao()
+        val uri = dense("pipe", 30, 36f)
+        suspend fun add(from: Int, count: Int, status: String) = repeat(count) {
+            dao.insert(imageRow("l", (from + it).toLong()).copy(id = 0, uri = "$uri?$from-$it", ocrStatus = status, extractedText = if (status == "COMPLETED") text else "", classifierVersion = if (status == "COMPLETED") 99 else 0))
+        }
+        val waits = AtomicLong(); val asked = AtomicLong()
+        val main = Handler(Looper.getMainLooper())
+        val instant = object : OcrEngine {
+            override suspend fun recognize(uri: String, onRead: (String) -> Unit): String {
+                val start = System.nanoTime()
+                main.post { waits.addAndGet(System.nanoTime() - start); asked.incrementAndGet() }
+                return text.also(onRead)
+            }
+        }
+        var next = 0
+        add(next, 2_000, "COMPLETED"); next += 2_000
+        for (open in listOf(false, true)) {
+            if (open) {
+                context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                delay(5_000)
+            }
+            add(next, 200, "PENDING"); next += 200
+            delay(3_000)
+            waits.set(0); asked.set(0)
+            val before = threads(); val cpu = Process.getElapsedCpuTime(); val start = System.nanoTime()
+            OcrProcessor(dao, instant, entry.gate()).run(200)
+            val wall = (System.nanoTime() - start) / 1_000_000
+            log("pipeline, app open=$open, 2000 images there: ${wall / 200.0} ms per image, cpu ${(Process.getElapsedCpuTime() - cpu) / 200.0} ms, main thread answers after ${waits.get() / 1_000_000.0 / asked.get().coerceAtLeast(1)} ms")
+            log("  threads (ms in all): ${used(before)}")
+            delay(4_000)
+            log("  and what went on for 4 s after it: ${used(before)}")
+        }
+    }
 
     @Test
-    fun lab(): Unit = runBlocking {
-        val cores = Runtime.getRuntime().availableProcessors()
-        log("cores=$cores api=${android.os.Build.VERSION.SDK_INT}")
-        val pictures = mapOf("8 lines" to dense("lab8", 8, 44f), "30 lines" to dense("lab30", 30, 36f), "60 lines" to dense("lab60", 60, 28f))
-        val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-        fun open(uri: String, scale: Float = 1f): Bitmap {
-            val b = BitmapFactory.decodeFile(Uri.parse(uri).path)
-            return if (scale == 1f) b else Bitmap.createScaledBitmap(b, (b.width * scale).toInt(), (b.height * scale).toInt(), true)
+    fun parts(): Unit = runBlocking {
+        val uri = dense("lab30", 30, 36f)
+        val store = AndroidImageStore(context)
+        repeat(3) { store.forEachTile(uri) { } }
+        val start = System.nanoTime(); repeat(10) { store.forEachTile(uri) { } }
+        log("opening an image: ${(System.nanoTime() - start) / 10_000_000} ms")
+        val b = BitmapFactory.decodeFile(Uri.parse(uri).path)
+        fun time(name: String, recognizer: TextRecognizer, times: Int = 5) {
+            fun once() = Tasks.await(recognizer.process(InputImage.fromBitmap(b, 0)), 120, TimeUnit.SECONDS)
+            val first = once()
+            val cpu = Process.getElapsedCpuTime(); val at = System.nanoTime()
+            repeat(times) { once() }
+            log("$name: wall ${(System.nanoTime() - at) / 1_000_000 / times} cpu ${(Process.getElapsedCpuTime() - cpu) / times} ms chars=${first.text.length}")
         }
-        fun once(b: Bitmap) = Tasks.await(recognizer.process(InputImage.fromBitmap(b, 0)))
-        once(open(pictures.getValue("8 lines")))
-        fun time(times: Int, b: Bitmap): String {
-            val cpu = Process.getElapsedCpuTime(); val start = System.nanoTime()
-            repeat(times) { once(b) }
-            val wall = (System.nanoTime() - start) / 1_000_000
-            return "wall ${wall / times} cpu ${(Process.getElapsedCpuTime() - cpu) / times} ms"
+        time("bundled", TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS))
+        val thin = TextRecognition.getClient(Thin)
+        var error = ""
+        for (i in 1..30) {
+            try { time("play services", thin); error = ""; break } catch (e: Throwable) { error = e.cause?.toString() ?: e.toString(); delay(6_000) }
         }
-        for ((name, uri) in pictures) {
-            val before = threads()
-            val b = open(uri)
-            log("one process, $name: ${time(6, b)} chars=${once(b).text.length}")
-            val used = threads().map { (id, now) -> now.first to now.second - (before[id]?.second ?: 0) }.filter { it.second >= 50 }.sortedByDescending { it.second }
-            log("threads of $name: ${used.take(14)}")
-            for (scale in listOf(0.75f, 0.6f, 0.5f)) { val s = open(uri, scale); log("scale $scale $name: ${time(4, s)} chars=${once(s).text.length}") }
-        }
-        val middle = open(pictures.getValue("30 lines"))
-        for (load in 1..cores) {
-            val stop = AtomicBoolean()
-            val busy = (1..load).map { Thread { var x = 0L; while (!stop.get()) x += System.nanoTime() % 7; if (x == 5L) log("x") }.apply { start() } }
-            log("with $load busy threads: ${time(4, middle)}")
-            stop.set(true); busy.forEach { it.join() }
-        }
-        for (load in 1..2) {
-            val stop = AtomicBoolean()
-            val busy = (1..load).map { Thread { Process.setThreadPriority(10); var x = 0L; while (!stop.get()) x += System.nanoTime() % 7; if (x == 5L) log("x") }.apply { start() } }
-            log("with $load busy background threads: ${time(4, middle)}")
-            stop.set(true); busy.forEach { it.join() }
-        }
-        for (mask in listOf("7", "3", "1", "f")) { log("pinned to $mask (${pin(mask)}): ${time(3, middle)}") }
-        recognizer.close()
-
-        // The app's own way, with 1 and 2 at once in one process, and in several.
-        val uri = pictures.getValue("30 lines")
-        val plan = ScriptPlan(FixedAnalysis(), { listOf("tr-TR") }, NothingPostponed)
-        val local = MlKitOcrEngine(AndroidImageStore(context), plan)
-        suspend fun run(name: String, workers: Int, read: suspend (String) -> String) {
-            repeat(workers) { read(uri) }
-            val left = AtomicInteger(8)
-            val start = System.nanoTime()
-            (1..workers).map { async(Dispatchers.Default) { while (left.getAndDecrement() > 0) read(uri) } }.awaitAll()
-            log("$name: ${(System.nanoTime() - start) / 8_000_000} ms per image")
-        }
-        run("in the app, 1 at once", 1) { local.recognize(it) }
-        run("in the app, 2 at once", 2) { local.recognize(it) }
-        local.release()
-        val shared = SharedOcrEngine(context, local, plan)
-        run("1 reader", 1) { shared.recognize(it) }
-        run("2 readers", 2) { shared.recognize(it) }
-        val readers = context.getSystemService(android.app.ActivityManager::class.java).runningAppProcesses.filter { ":reader" in it.processName }
-        if (cores >= 4) {
-            readers.forEachIndexed { index, it -> log("pin ${it.processName} ${pin(if (index == 0) "3" else "c", it.pid)}") }
-            run("2 readers on 2 cores each", 2) { shared.recognize(it) }
-        }
-        shared.release()
+        if (error.isNotEmpty()) log("play services: $error")
     }
 }
