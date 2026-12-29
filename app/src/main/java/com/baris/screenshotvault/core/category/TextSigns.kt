@@ -50,8 +50,10 @@ internal object TextSigns {
 
     private fun words(text: String) = text.split(' ').count { word -> word.any(Char::isLetter) }
 
-    /** [lines] without the clock and the battery at the top of a screenshot. */
-    fun of(lines: List<String>): List<Sign> = buildList {
+    /** [all]: the lines without the clock and the battery at the top of a screenshot. */
+    fun of(all: List<String>): List<Sign> = buildList {
+        // Many of the patterns look for what a line ends with from every place in it, which takes seconds on an endless one.
+        val lines = all.map { it.take(LONGEST_LINE) }
         val text = lines.joinToString("\n")
         fun count(pattern: Regex) = lines.count { pattern.containsMatchIn(it) }
         fun add(subcategory: Subcategory, points: Int) = add(Sign(subcategory, points))
@@ -123,6 +125,8 @@ internal object TextSigns {
     }
 
     private val oneLetterWords = setOf("o", "O", "a", "A", "I", "y", "e", "à", "é")
+
+    private const val LONGEST_LINE = 300
 
     /** Buttons, headings and rows of a table are shorter than this. */
     private const val SENTENCE = 7

@@ -56,7 +56,7 @@ class CategoryCorpusTest {
     }
 
     /** Text comes from anywhere, and no line of it may keep the queue waiting. */
-    @Test(timeout = 20_000)
+    @Test(timeout = 10_000)
     fun oneEndlessLineIsReadInTime() {
         listOf("a ".repeat(10_000), "12:30 ".repeat(3_400), "ab-1:2 ".repeat(2_900), "@a.b ".repeat(4_000), "1,5 km ".repeat(2_900), "%".repeat(20_000)).forEach {
             TextJudge.Plain.judge("Screenshot_1.png", it)
