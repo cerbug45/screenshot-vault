@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.baris.screenshotvault.BuildConfig
 import com.baris.screenshotvault.R
 import com.baris.screenshotvault.core.designsystem.Chevron
 import com.baris.screenshotvault.core.designsystem.Group
@@ -50,7 +51,7 @@ enum class SettingsPage(@StringRes val title: Int) {
 @Composable
 fun SettingsScreen(prefs: AppPrefs, onBack: () -> Unit, onPremium: () -> Unit, onBackup: () -> Unit, onPage: (SettingsPage) -> Unit) {
     val context = LocalContext.current
-    val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+    val version = BuildConfig.VERSION_NAME
     val lock = LocalLockController.current.appLock
     Page(stringResource(R.string.settings), onBack) {
         Group {

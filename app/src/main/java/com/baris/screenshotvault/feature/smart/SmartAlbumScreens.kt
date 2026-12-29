@@ -44,6 +44,7 @@ import com.baris.screenshotvault.R
 import com.baris.screenshotvault.core.database.OrganizerDao
 import com.baris.screenshotvault.core.database.SmartAlbumEntity
 import com.baris.screenshotvault.core.database.TagCount
+import com.baris.screenshotvault.core.designsystem.Loading
 import com.baris.screenshotvault.core.designsystem.ChoiceChip
 import com.baris.screenshotvault.core.designsystem.ChoiceField
 import com.baris.screenshotvault.core.designsystem.ConfirmDialog
@@ -162,7 +163,7 @@ fun SmartAlbumsRoute(onBack: () -> Unit, onAlbum: (Long) -> Unit, viewModel: Sma
     var adding by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(stringResource(R.string.smart_title), onBack)
-        val all = albums ?: return@Column
+        val all = albums ?: return@Column Loading()
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = ScreenEdge),
             verticalArrangement = Arrangement.spacedBy(8.dp),

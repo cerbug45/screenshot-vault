@@ -87,6 +87,8 @@ jobs:
           target: google_apis
           arch: x86_64
           emulator-boot-timeout: 900
+          # Without this an app gets 16 MB, far less than any phone gives it, and ML Kit's own models do not fit beside the tests.
+          heap-size: 256M
           script: .github/scripts/device-test.sh
       - name: Release smoke test
         if: matrix.api-level == 36
@@ -96,6 +98,7 @@ jobs:
           target: google_apis
           arch: x86_64
           emulator-boot-timeout: 900
+          heap-size: 256M
           script: .github/scripts/release-smoke.sh
       - uses: actions/upload-artifact@v7
         if: always()

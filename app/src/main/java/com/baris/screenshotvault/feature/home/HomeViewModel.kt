@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.onStart
 import com.baris.screenshotvault.domain.model.OcrProgress
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.baris.screenshotvault.data.analysis.AnalysisSettings
 import com.baris.screenshotvault.data.importing.ImportManager
 import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.LibraryStats
@@ -34,6 +35,7 @@ class HomeViewModel @Inject constructor(
     library: LibraryRepository,
     screenshots: ScreenshotRepository,
     val imports: ImportManager,
+    private val analysis: AnalysisSettings,
 ) : ViewModel() {
     /** Null until the database has answered, so the UI never shows a made-up zero. */
     val state: StateFlow<HomeState?> = combine(
@@ -43,6 +45,9 @@ class HomeViewModel @Inject constructor(
         screenshots.observeOcrProgress().onStart { emit(OcrProgress(0, 0, 0)) },
     ) { stats, recent, counts, progress -> HomeState(stats, recent, fullest(counts), progress.waiting) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Whether reading goes on while the app is closed. */
+    val readsInBackground: Boolean get() = analysis.inBackground
 
     private fun fullest(counts: Map<CatalogCategory, Int>) = CatalogCategory.sorted
         .map { it to (counts[it] ?: 0) }

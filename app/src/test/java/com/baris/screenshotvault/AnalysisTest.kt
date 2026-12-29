@@ -38,16 +38,8 @@ class AnalysisTest {
         assertEquals(2, workers(Pace.FAST, free = gigabyte / 2))
     }
 
-    private class Settings : AnalysisSettings {
-        override var pace = Pace.BALANCED
-        override var paused = false
-        override var inBackground = false
-        override var scripts: Set<OcrScript>? = null
-        override var seenScripts = emptySet<OcrScript>()
-    }
-
     private val calls = mutableListOf<String>()
-    private val settings = Settings()
+    private val settings = FakeAnalysisSettings()
     private val control = AnalysisControl(
         settings,
         object : OcrScheduler {
@@ -108,4 +100,12 @@ class AnalysisTest {
         assertEquals("free", events.last())
         assertFalse("never" in events)
     }
+}
+
+internal class FakeAnalysisSettings : AnalysisSettings {
+    override var pace = Pace.BALANCED
+    override var paused = false
+    override var inBackground = false
+    override var scripts: Set<OcrScript>? = null
+    override var seenScripts = emptySet<OcrScript>()
 }

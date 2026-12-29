@@ -796,4 +796,16 @@
     <string name="read_again_note">Membaca ulang semuanya perlu waktu. Pencarian tetap berfungsi sementara itu.</string>
     <string name="tag_undo">Urungkan penghapusan “%1$s”</string>
     <string name="image_select">Pilih</string>
+    <string name="restore_code">Pulihkan kode yang pernah dipakai</string>
+    <string name="restore_found">Premium aktif kembali.</string>
+    <string name="restore_nothing">Tidak ada langganan atau kode untuk akun ini.</string>
+    <string name="receive_label">Tambahkan ke Screenshot Vault</string>
+    <string name="receive_none">Gambar ini tidak dapat ditambahkan.</string>
+    <plurals name="receive_adding">
+        <item quantity="other">Menambahkan %d gambar…</item>
+    </plurals>
+    <plurals name="receive_added">
+        <item quantity="other">%d gambar sedang ditambahkan ke arsip</item>
+    </plurals>
+    <string name="progress_notice">Tampilkan kemajuan sebagai notifikasi</string>
 </resources>

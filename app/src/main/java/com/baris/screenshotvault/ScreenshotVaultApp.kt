@@ -41,6 +41,7 @@ class ScreenshotVaultApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Premium.reload(this)
+        scope.launch(Dispatchers.IO) { runCatching { Premium.renewCode(this@ScreenshotVaultApp) } }
         scope.launch(Dispatchers.IO) {
             runCatching {
                 VaultTransfer.tidyUp(this@ScreenshotVaultApp)

@@ -45,6 +45,7 @@ import com.baris.screenshotvault.core.database.DocumentEntity
 import com.baris.screenshotvault.core.database.LifeDao
 import com.baris.screenshotvault.core.database.PriceEntryEntity
 import com.baris.screenshotvault.core.database.ProductEntity
+import com.baris.screenshotvault.core.designsystem.Loading
 import com.baris.screenshotvault.core.designsystem.Chevron
 import com.baris.screenshotvault.core.designsystem.ConfirmDialog
 import com.baris.screenshotvault.core.designsystem.DayField
@@ -143,7 +144,7 @@ fun ProductsRoute(onBack: () -> Unit, onProduct: (Long) -> Unit, onOpen: (Long) 
     var adding by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(stringResource(R.string.products_title), onBack)
-        val current = state ?: return@Column
+        val current = state ?: return@Column Loading()
         if (current.products.isEmpty() && current.warranties.isEmpty()) {
             EmptyState(R.drawable.ic_product, stringResource(R.string.products_empty), Modifier.weight(1f))
         } else {

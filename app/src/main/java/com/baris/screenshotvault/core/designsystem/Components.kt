@@ -1,10 +1,13 @@
 package com.baris.screenshotvault.core.designsystem
 
+import kotlinx.coroutines.delay
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -160,6 +163,19 @@ fun IconBadge(@DrawableRes icon: Int, modifier: Modifier = Modifier, tint: Color
 }
 
 /** Says why a screen has nothing to show and, through [content], what can be done about it. */
+/** For a screen whose contents are still being read. What is there at once does not flash a wheel first. */
+@Composable
+fun Loading(modifier: Modifier = Modifier) {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(LOADING_MS)
+        visible = true
+    }
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { if (visible) CircularProgressIndicator() }
+}
+
+private const val LOADING_MS = 250L
+
 @Composable
 fun EmptyState(
     @DrawableRes icon: Int,

@@ -144,6 +144,9 @@ Gerçek kimlikler depoda durmaz; `~/.gradle/gradle.properties` içine veya derle
 | `admobBannerId`, `admobRewardedId` | reklam birimleri | debug: deneme reklamı; release: reklam yok |
 | `playLicenseKey` | satın alma imzasının denetimi | imza denetlenmez |
 | `premiumApiUrl` | premium kodu hizmeti | kod girişi kapalı |
+| `premiumPublicKey` | sunucunun imzaladığı premium süresinin denetimi | imzasız süre de kabul edilir |
+
+Premium kodu hizmeti bir Cloudflare Worker'ıdır; kaynağı bu depoda değildir. Uygulama ondan `POST /redeem`, `GET /premium` ve `DELETE /account` ister. Gizli imza anahtarı yalnız Worker'ın gizli değişkenindedir (`ENTITLEMENT_KEY`); yenilenirse `premiumPublicKey` de değişmelidir.
 
 Reklam kuralları `core/premium/AdPolicy.kt` içindedir ve `PremiumTest` ile sınanır.
 

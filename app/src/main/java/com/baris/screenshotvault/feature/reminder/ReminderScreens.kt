@@ -51,6 +51,7 @@ import com.baris.screenshotvault.core.database.LifeDao
 import com.baris.screenshotvault.core.database.OrganizerDao
 import com.baris.screenshotvault.core.database.ReminderDao
 import com.baris.screenshotvault.core.database.ReminderEntity
+import com.baris.screenshotvault.core.designsystem.Loading
 import com.baris.screenshotvault.core.designsystem.ChoiceField
 import com.baris.screenshotvault.core.designsystem.DayField
 import com.baris.screenshotvault.core.designsystem.EditDialog
@@ -185,7 +186,7 @@ fun RemindersRoute(onBack: () -> Unit, onOpen: (Long) -> Unit, viewModel: Remind
     var draft by remember { mutableStateOf<ReminderDraft?>(null) }
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(stringResource(R.string.reminders_title), onBack)
-        val current = state ?: return@Column
+        val current = state ?: return@Column Loading()
         if (current.open.isEmpty() && current.done.isEmpty() && current.ideas.isEmpty()) {
             EmptyState(R.drawable.ic_bell, stringResource(R.string.reminders_empty), Modifier.weight(1f))
         } else {

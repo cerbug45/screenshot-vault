@@ -39,6 +39,7 @@ import androidx.lifecycle.viewModelScope
 import com.baris.screenshotvault.R
 import com.baris.screenshotvault.core.database.Link
 import com.baris.screenshotvault.core.database.OrganizerDao
+import com.baris.screenshotvault.core.designsystem.Loading
 import com.baris.screenshotvault.core.designsystem.ChoiceField
 import com.baris.screenshotvault.core.designsystem.EmptyState
 import com.baris.screenshotvault.core.designsystem.ScreenEdge
@@ -156,7 +157,7 @@ fun RelationsRoute(onBack: () -> Unit, onOpen: (Long) -> Unit, onCenter: (Long) 
     val state by viewModel.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(stringResource(R.string.related_network), onBack)
-        val current = state ?: return@Column
+        val current = state ?: return@Column Loading()
         val image = current.image
         if (image == null || current.related.isEmpty()) return@Column EmptyState(R.drawable.ic_link, stringResource(R.string.related_none))
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = ScreenEdge, end = ScreenEdge, bottom = 24.dp)) {

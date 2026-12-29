@@ -2,6 +2,7 @@ package com.baris.screenshotvault
 
 import com.baris.screenshotvault.core.premium.AdPolicy
 import com.baris.screenshotvault.core.premium.AdSituation
+import com.baris.screenshotvault.core.premium.Entitlement
 import com.baris.screenshotvault.core.premium.PurchaseCheck
 import com.baris.screenshotvault.data.backup.BackupLog
 import java.security.KeyPairGenerator
@@ -9,6 +10,7 @@ import java.security.Signature
 import java.util.Base64
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -72,6 +74,30 @@ class PremiumTest {
         assertFalse(PurchaseCheck.isGenuine(key, purchase, "not base64!"))
         assertFalse(PurchaseCheck.isGenuine("wrong", purchase, signature))
         assertTrue("nothing to check against", PurchaseCheck.isGenuine("", purchase, signature))
+    }
+
+    /** Made once with the Worker's own code and a key of its own, so that both ends keep to the same form. */
+    @Test
+    fun onlyTimeSignedByTheServerCounts() {
+        val key = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvFcvVEID5W7ccEZKDzbfC/BOPpR+8wIdBXlAWu/F+DFW1vjI5vstTXlFotbdZTI/51L9aHJSElGZ/jXynp/zuryBh9rHsBwK2PxceT7xwa3QqsoGTEIIDtBnXhA8MXqzpwlgGrJrq3mj2AovGxiiymYsXnzUCEl3Db5P+/vPje7EvPHpkNBbDOXu/3ar5NXNjliEfJ5swrqcwScAp6eXPN5bC6EnVjhGCP+qzgqH80UjMKWsDePogEgpjH/TmfIfR8/+hGqg+0Y9rKOUoxRjVsa/9jetQsPvRw2s6LR1dt66j9r4vUoBCZ/kiQvpE2+uoF3fUl04fcyqEtjvj261ZwIDAQAB"
+        val token = "c3YxOmFiYzEyMzoxODAwMDg2NDAwOjE3OTk5OTAwMDA.QHp8mxrVbHz2-PesL7FaPD_UEOHgaVh-Nxdu0EZbjoTlQxHIUdLBGKpB05eqRvyNDs9FOW5a1nHCA8af8hKaVn7WF7dLsSV_88MmneV8ZDENx-8ZqZG3_e8uKp37ke9wsS0eiC8r7M6ZgwJ8Ll6d3c_AbEUx3daVN09yv_UajntLyosf7OxIBmtor9LazmqUVWkIDk1f5xii_nLQXqq4V_DyibJN5ZCCO5gdqUrMOj_gCJLXljbUl2gifLxdUIpKa2Kt-3lgYPpe7mrnL6IL33RqqZiJg7EsbxRlODCR5SespgaKoUovmGCc5qIBJGnjbiLoOMdFfqw3IKBpNJkoXg"
+        val given = checkNotNull(Entitlement.read(key, token))
+        assertEquals(Entitlement("abc123", until = 1_800_086_400, issued = 1_799_990_000), given)
+
+        val (payload, signature) = token.split('.')
+        val longer = Base64.getUrlEncoder().withoutPadding().encodeToString("sv1:abc123:1900000000:1799990000".toByteArray())
+        listOf("$longer.$signature", payload, "$payload.", "$payload.AAAA", "$payload.$signature.x", "", null).forEach { assertNull(it, Entitlement.read(key, it)) }
+        val other = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair().public.encoded
+        assertNull(Entitlement.read(Base64.getEncoder().encodeToString(other), token))
+        assertNull(Entitlement.read("not a key", token))
+    }
+
+    @Test
+    fun settingTheClockBackDoesNotMakeACodeLast() {
+        val given = Entitlement("abc123", until = 1_000, issued = 0)
+        assertTrue(given.isRunning(now = 999, latest = 0))
+        assertFalse(given.isRunning(now = 1_000, latest = 0))
+        assertFalse(given.isRunning(now = 10, latest = 1_500))
     }
 
     @Test

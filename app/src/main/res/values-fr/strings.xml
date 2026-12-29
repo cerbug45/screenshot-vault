@@ -826,4 +826,18 @@
     <string name="read_again_note">Tout relire prend du temps. La recherche continue de fonctionner.</string>
     <string name="tag_undo">Annuler la suppression de « %1$s »</string>
     <string name="image_select">Sélectionner</string>
+    <string name="restore_code">Récupérer un code déjà utilisé</string>
+    <string name="restore_found">Premium est de nouveau actif.</string>
+    <string name="restore_nothing">Aucun abonnement ni code trouvé pour ce compte.</string>
+    <string name="receive_label">Ajouter à Screenshot Vault</string>
+    <string name="receive_none">Impossible d’ajouter ces images.</string>
+    <plurals name="receive_adding">
+        <item quantity="one">Ajout de %d image…</item>
+        <item quantity="other">Ajout de %d images…</item>
+    </plurals>
+    <plurals name="receive_added">
+        <item quantity="one">%d image est ajoutée à l’archive</item>
+        <item quantity="other">%d images sont ajoutées à l’archive</item>
+    </plurals>
+    <string name="progress_notice">Afficher la progression en notification</string>
 </resources>

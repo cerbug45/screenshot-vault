@@ -32,6 +32,7 @@ import androidx.lifecycle.viewModelScope
 import com.baris.screenshotvault.R
 import com.baris.screenshotvault.core.database.DocumentEntity
 import com.baris.screenshotvault.core.database.LifeDao
+import com.baris.screenshotvault.core.designsystem.Loading
 import com.baris.screenshotvault.core.designsystem.Bar
 import com.baris.screenshotvault.core.designsystem.BarList
 import com.baris.screenshotvault.core.designsystem.ChoiceChip
@@ -113,7 +114,7 @@ fun FinanceRoute(onBack: () -> Unit, onOpen: (Long) -> Unit, viewModel: FinanceV
         ScreenHeader(stringResource(R.string.finance_title), onBack) {
             if (state?.report?.documents?.isNotEmpty() == true) TextButton({ gate { reporting = true } }) { Text(stringResource(R.string.report_make)) }
         }
-        val current = state ?: return@Column
+        val current = state ?: return@Column Loading()
         Row(Modifier.padding(horizontal = ScreenEdge), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             ChoiceChip(!current.wholeYear, { viewModel.showYear(false) }, stringResource(R.string.finance_month))
             ChoiceChip(current.wholeYear, { viewModel.showYear(true) }, stringResource(R.string.finance_year))

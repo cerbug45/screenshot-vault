@@ -87,7 +87,7 @@ fun HomeRoute(actions: HomeActions, viewModel: HomeViewModel = hiltViewModel()) 
     val state by viewModel.state.collectAsStateWithLifecycle()
     val importState by viewModel.imports.state.collectAsStateWithLifecycle()
     val pick = rememberImagePicker { viewModel.imports.import(it) }
-    HomeScreen(state, actions, onImport = pick, importing = importState is ImportState.Running || importState is ImportState.Paused, glance = { Glance(actions.onTool) }) {
+    HomeScreen(state, actions, onImport = pick, importing = importState is ImportState.Running || importState is ImportState.Paused, glance = { Glance(actions.onTool) }, progressNotice = { ProgressNotice(viewModel.readsInBackground) }) {
         ImportBanner(
             importState,
             onCancel = viewModel.imports::cancel,
@@ -107,6 +107,7 @@ internal fun HomeScreen(
     onImport: () -> Unit,
     importing: Boolean = false,
     glance: @Composable () -> Unit = {},
+    progressNotice: @Composable () -> Unit = {},
     importStatus: @Composable () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().testTag(TAG_HOME).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
@@ -118,7 +119,7 @@ internal fun HomeScreen(
         // Kept in an empty library too: it is the way to the screen that shows an import.
         Heading(stringResource(R.string.home_photos), state.stats.total, actions.onGallery)
         if (isEmpty) Welcome(onImport, actions.onAlbums) else Recent(state.recent, importing, actions.onOpen)
-        if (state.reading > 0) Reading(state.stats.total - state.reading, state.stats.total)
+        if (state.reading > 0) Reading(state.stats.total - state.reading, state.stats.total, progressNotice)
         if (!isEmpty) glance()
         SectionTitle(
             stringResource(R.string.home_albums), Modifier.padding(start = ScreenEdge, top = 12.dp, end = 8.dp),
@@ -189,13 +190,14 @@ private fun Recent(recent: List<Screenshot>, importing: Boolean, onOpen: (Long) 
 
 /** Only while there are texts left to read: until then search cannot find everything. */
 @Composable
-private fun Reading(done: Int, total: Int) {
+private fun Reading(done: Int, total: Int, notice: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(start = ScreenEdge, top = 16.dp, end = ScreenEdge), Arrangement.spacedBy(8.dp)) {
         Text(
             stringResource(R.string.ocr_progress, done.coerceAtLeast(0), total),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         LinearProgressIndicator({ done.coerceAtLeast(0).toFloat() / total }, Modifier.fillMaxWidth())
+        notice()
     }
 }
 

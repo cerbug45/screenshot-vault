@@ -26,6 +26,8 @@ android {
         buildConfigField("String", "PLAY_LICENSE_KEY", "\"${providers.gradleProperty("playLicenseKey").getOrElse("")}\"")
         // Address of the premium Worker, without a trailing slash.
         buildConfigField("String", "PREMIUM_API_URL", "\"${providers.gradleProperty("premiumApiUrl").getOrElse("")}\"")
+        // The public half of the key the Worker signs premium time with. With it, unsigned time does not count.
+        buildConfigField("String", "PREMIUM_PUBLIC_KEY", "\"${providers.gradleProperty("premiumPublicKey").getOrElse("")}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

@@ -26,6 +26,7 @@ import androidx.lifecycle.viewModelScope
 import com.baris.screenshotvault.R
 import com.baris.screenshotvault.core.database.OrganizerDao
 import com.baris.screenshotvault.core.database.TagCount
+import com.baris.screenshotvault.core.designsystem.Loading
 import com.baris.screenshotvault.core.designsystem.Chevron
 import com.baris.screenshotvault.core.designsystem.ConfirmDialog
 import com.baris.screenshotvault.core.designsystem.EditDialog
@@ -73,7 +74,7 @@ fun TagsRoute(onBack: () -> Unit, onTag: (Long) -> Unit, viewModel: TagsViewMode
     val tags by viewModel.tags.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(stringResource(R.string.tags_screen), onBack)
-        val all = tags ?: return@Column
+        val all = tags ?: return@Column Loading()
         if (all.isEmpty()) return@Column EmptyState(R.drawable.ic_tag, stringResource(R.string.tags_empty))
         val (own, found) = all.partition { it.key == null }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = ScreenEdge, end = ScreenEdge, bottom = 24.dp)) {
