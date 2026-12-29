@@ -101,7 +101,7 @@ fun ScreenshotThumbnail(
             // Most screenshots are white, or black, at the edges: without a line they would melt into the screen.
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
             .combinedClickable(
-                onLongClickLabel = if (onHold == null) null else stringResource(R.string.image_selected),
+                onLongClickLabel = if (onHold == null) null else stringResource(R.string.image_select),
                 onLongClick = onHold?.let { { it(item.id) } },
             ) { onOpen(item.id) }
             .semantics { if (onHold != null) this.selected = selected },

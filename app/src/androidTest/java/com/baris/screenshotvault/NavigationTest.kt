@@ -91,9 +91,13 @@ class NavigationTest {
     @Test
     fun aLockedToolSaysWhatPremiumIs() {
         home()
+        setPremium(false)
         tap(R.string.tools_title)
         tap(R.string.statistics_title)
         shows(R.string.premium_no_ads)
+        // Once it is there, the same place shows the tool itself.
+        setPremium(true)
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText(text(R.string.premium_no_ads))).fetchSemanticsNodes().isEmpty() }
     }
 
     @Test

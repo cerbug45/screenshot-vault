@@ -27,6 +27,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -176,13 +177,16 @@ private fun DayPass(feature: PremiumFeature) {
     if (BuildConfig.ADMOB_REWARDED_ID.isEmpty()) return
     val context = LocalContext.current
     var loading by remember { mutableStateOf(false) }
+    // Someone who has gone on to another screen meanwhile must not be surprised there.
+    val here = remember { booleanArrayOf(true) }
+    DisposableEffect(Unit) { onDispose { here[0] = false } }
     if (!Unlocks.mayWatch(context)) return
     val none = stringResource(R.string.premium_try_none)
     OutlinedButton(
         {
             val activity = context.activity() ?: return@OutlinedButton
             loading = true
-            Ads.showReward(activity) { outcome ->
+            Ads.showReward(activity, isWanted = { here[0] }) { outcome ->
                 loading = false
                 when (outcome) {
                     Ads.Outcome.EARNED -> Unlocks.open(context.applicationContext, feature)

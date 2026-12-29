@@ -11,10 +11,11 @@ import java.util.UUID
 
 /**
  * Copies on their way to another app. Each gets a folder of its own, so that a name can be used twice, and the other app may
- * read that one file only. What was shared before is removed when the app starts.
+ * read that one file only. Copies are removed after a day: the other app may take its time to send one.
  */
 object Outbox {
     private const val DIR = "outbox"
+    private const val DAY_MS = 86_400_000L
 
     /** An empty place for a file that will be called [name]. */
     fun newFile(context: Context, name: String): File =
@@ -43,7 +44,9 @@ object Outbox {
         }
     }
 
-    fun clear(context: Context) {
-        File(context.cacheDir, DIR).deleteRecursively()
+    /** Removes the copies that are older than [age]. */
+    fun clear(context: Context, age: Long = DAY_MS) {
+        val limit = System.currentTimeMillis() - age
+        File(context.cacheDir, DIR).listFiles().orEmpty().filter { it.lastModified() <= limit }.forEach { it.deleteRecursively() }
     }
 }

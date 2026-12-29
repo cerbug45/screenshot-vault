@@ -352,7 +352,6 @@
     <plurals name="selection_delete_title">
         <item quantity="other">Hapus %1$d gambar?</item>
     </plurals>
-    <string name="image_selected">Dipilih</string>
     <string name="more">Lainnya</string>
     <string name="edit">Edit</string>
     <plurals name="images_count">
@@ -798,4 +797,5 @@
     <string name="text_more">Tampilkan semua</string>
     <string name="text_less">Tampilkan lebih sedikit</string>
     <string name="tag_undo">Urungkan penghapusan “%1$s”</string>
+    <string name="image_select">Pilih</string>
 </resources>

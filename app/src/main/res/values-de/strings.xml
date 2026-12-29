@@ -362,7 +362,6 @@
         <item quantity="one">%1$d Bild entfernen?</item>
         <item quantity="other">%1$d Bilder entfernen?</item>
     </plurals>
-    <string name="image_selected">Ausgewählt</string>
     <string name="more">Mehr</string>
     <string name="edit">Bearbeiten</string>
     <plurals name="images_count">
@@ -821,4 +820,5 @@
     <string name="text_more">Alles anzeigen</string>
     <string name="text_less">Weniger anzeigen</string>
     <string name="tag_undo">Entfernen von „%1$s“ rückgängig machen</string>
+    <string name="image_select">Auswählen</string>
 </resources>

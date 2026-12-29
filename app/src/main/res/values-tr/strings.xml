@@ -361,7 +361,6 @@
         <item quantity="one">%1$d görsel kaldırılsın mı?</item>
         <item quantity="other">%1$d görsel kaldırılsın mı?</item>
     </plurals>
-    <string name="image_selected">Seçili</string>
     <string name="more">Diğer</string>
     <string name="edit">Düzenle</string>
     <plurals name="images_count">
@@ -820,4 +819,5 @@
     <string name="text_more">Tümünü göster</string>
     <string name="text_less">Daha az göster</string>
     <string name="tag_undo">“%1$s” etiketini geri al</string>
+    <string name="image_select">Seç</string>
 </resources>

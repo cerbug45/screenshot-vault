@@ -29,6 +29,8 @@ adb logcat -G 4M || true
 
 ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.offline=true --stacktrace
 status=$?
+# Pictures of the main screens, for looking at, see ScreensTest.
+adb pull /data/local/tmp/screens app/build/outputs/screens || true
 echo "===== Recognition output ====="
 adb logcat -d -s OCRREPORT:I || true
 echo "===== Instrumented test counts ====="

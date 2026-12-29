@@ -1,7 +1,6 @@
 package com.baris.screenshotvault
 
 import android.content.Context
-import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
@@ -44,7 +43,7 @@ class ShareTest {
     fun close() {
         engine.release()
         database.close()
-        Outbox.clear(context)
+        Outbox.clear(context, age = 0)
     }
 
     private fun add(uri: String, name: String, width: Int = 1080, height: Int = 600) = runBlocking {
@@ -118,7 +117,8 @@ class ShareTest {
         assertTrue(runCatching { Outbox.uriOf(context, outside) }.isFailure)
         outside.delete()
         Outbox.clear(context)
-        assertNull(BitmapFactory.decodeFile(file.path))
+        assertTrue("another app may still be sending it", file.exists())
+        Outbox.clear(context, age = 0)
         assertFalse(file.exists())
     }
 }

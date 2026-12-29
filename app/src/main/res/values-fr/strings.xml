@@ -369,7 +369,6 @@
         <item quantity="one">Retirer %1$d image ?</item>
         <item quantity="other">Retirer %1$d images ?</item>
     </plurals>
-    <string name="image_selected">Sélectionnée</string>
     <string name="more">Plus</string>
     <string name="edit">Modifier</string>
     <plurals name="images_count">
@@ -828,4 +827,5 @@
     <string name="text_more">Tout afficher</string>
     <string name="text_less">Afficher moins</string>
     <string name="tag_undo">Annuler la suppression de « %1$s »</string>
+    <string name="image_select">Sélectionner</string>
 </resources>

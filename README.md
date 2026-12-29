@@ -1,6 +1,6 @@
 # Screenshot Vault
 
-Durum: Faz 1–3C tamamlandı. Faz 4'ün bir bölümü (kategori düzeltmesi, ayarlar, tanıtım) tamamlandı; kalanı aşağıda. Faz 8 (görsel analiz ve akıllı arama) ve Faz 9 (belge okuma, kasa, harcama, seyahat, hatırlatıcı, şifreli yedek, performans) kodlandı; doğruluk, süre ve pil gerçek cihazda ölçülmedi ([docs/PHASE9_REPORT.md](docs/PHASE9_REPORT.md)). Sürüm 0.3.0, henüz yayınlanmadı.
+Durum: Faz 1–3C tamamlandı. Faz 4'ün bir bölümü (kategori düzeltmesi, ayarlar, tanıtım) tamamlandı; kalanı aşağıda. Faz 8 (görsel analiz ve akıllı arama) ve Faz 9 (belge okuma, kasa, harcama, seyahat, hatırlatıcı, şifreli yedek, performans) kodlandı; doğruluk, süre ve pil gerçek cihazda ölçülmedi ([docs/PHASE9_REPORT.md](docs/PHASE9_REPORT.md)). Faz 18: hızlı metin okuma, yedi dilde kategorileme, güvenlik, sade arayüz, Premium özellikleri ve reklam kuralları ([docs/PHASE18_REPORT.md](docs/PHASE18_REPORT.md)). Sürüm 0.3.0, henüz yayınlanmadı.
 
 ## Mevcut özellikler
 
@@ -10,8 +10,10 @@ Durum: Faz 1–3C tamamlandı. Faz 4'ün bir bölümü (kategori düzeltmesi, ay
 - Cihazda OCR ve görüntülerin içindeki yazıda arama.
 - Cihazda görsel analiz (yemek, kedi, manzara gibi); ayarlardan kapatılabilir. Ekrandaki kategori ve etiket adlarıyla da arama yapılabilir.
 - On dört kategori ve alt kategorileri, etiketler, elle kategori değiştirme, kategori ekranları.
-- Dört sekme: Ana sayfa (arama, son eklenenler, en dolu kategoriler), Galeri, Ara ve Koleksiyonlar (favoriler, klasörler, kategoriler).
-- Ayarlar: tema (sistem/açık/koyu), uygulama kilidi, analiz (duraklatma, hız, alfabeler, arka plan), yedekleme, gizlilik bilgisi, tanıtımı yeniden gösterme.
+- Dört sekme: Ana sayfa (arama, son eklenenler, bugün gerekenler, en dolu kategoriler), Ara, Araçlar ve Kasa; ortada içe aktarma düğmesi.
+- Ayarlar kısa bir listedir; uygulama kilidi, analiz, yedekleme, gizlilik ve Premium kendi ekranlarında açılır. Az kullanılan analiz seçenekleri "Gelişmiş" altındadır.
+- Paylaşma: konum bilgisi silinmiş kopya; Premium ile hassas bilgileri karartan güvenli paylaşım ve PDF.
+- Premium: harcamalar, ürünler, geziler, istatistikler, harcama raporu (PDF veya CSV), güvenli paylaşım, PDF, klasörlerden otomatik ekleme ve reklamsız kullanım. Kilitli bir özellik, reklam videosu izlenerek 24 saat açılabilir.
 - İlk açılışta kaydırılarak geçilen ve atlanabilen dört sayfalık tanıtım.
 - Belgelerin okunması (fiş, fatura, bilet, garanti…): işyeri, tarih, tutar, vergi, numara. Hepsi elle düzeltilebilir; düzeltilen değere analiz dokunmaz.
 - Doğal dille arama ("geçen ay market fişi"), yazım hatası düzeltme, filtreler, sesli arama (cihazın kendi ses tanıma uygulamasıyla) ve kaynak gösteren arşiv asistanı.
@@ -67,21 +69,23 @@ Kullanılan başlıca teknolojiler: Room 3 (FTS5), ML Kit metin tanıma ve görs
 
 ## OCR, arama ve gizlilik
 
-- OCR ve arama tamamen cihazda çalışır. ML Kit modelleri APK içindedir; indirme yapılmaz. Uygulamanın INTERNET izni yoktur.
+- OCR ve arama tamamen cihazda çalışır. ML Kit modelleri APK içindedir; indirme yapılmaz. İnternet yalnız reklam, abonelik ve premium kodu için kullanılır ([PRIVACY.md](PRIVACY.md)).
 - Latin, Çince, Japonca, Korece ve Devanagari okunur. **Arapça ve Kiril (Rusça vb.) okunmaz.** Ayrıntı ve APK boyutu: [docs/LANGUAGES.md](docs/LANGUAGES.md).
 - İçe aktarılan görüntü `PENDING` olur; tek bir WorkManager zinciri görüntüleri işler (`PROCESSING`, `COMPLETED`, `FAILED`). Çekirdek, boş bellek, ısı ve pil tasarrufu uygunsa birkaç görüntü birlikte işlenir (`DeviceState`). Pil düşükken veya cihaz çok sıcakken bekler.
 - Analiz ayarlardan duraklatılabilir. "Arka planda sürdür" açılırsa ilerleme bildirimiyle ön plan hizmeti olarak bitene kadar çalışır; varsayılan kapalıdır.
-- Okunacak alfabeler seçilebilir. Varsayılan hepsidir; her alfabe ayrı bir model demektir, bu yüzden yalnız Latin seçmek okumayı belirgin biçimde kısaltır.
+- Okunacak alfabeler seçilebilir. Varsayılan "Otomatik"tir: Latin, cihazın dillerinin alfabeleri ve görsellerde rastlananlar okunur, öteki modeller yalnız sonuç şüpheliyse denenir (`ScriptPlan`). Her alfabe ayrı bir modeldir ve süreyi yaklaşık bir kat uzatır.
 - Faz 3A'da eklenen görüntüler yeniden eklenmeden kuyruğa girer.
 - Arama SQLite FTS5 kullanır. Özgün metin değiştirilmez; indekse normalleştirilmiş bir kopya yazılır (Türkçe I/İ/ı/i aynı sayılır, Çince ve Japonca karakter karakter aranır).
 
 ## Kategoriler
 
 - On dört kategori: Alışveriş, Fişler ve faturalar, Seyahat, Yemek ve tarifler, Sosyal medya, İş ve eğitim, Belgeler, Teknoloji, Finans, Sağlık, İnsanlar ve evcil hayvanlar, Doğa, Eğlence ve hobi, Diğer. Bunların 59 alt kategorisi vardır.
-- Okunan yazıdaki Türkçe ve İngilizce anahtar sözcüklerle, cihazda ve her zaman aynı sonucu verecek şekilde puanlanır (`CategoryClassifier`). Güçlü ifade 3, orta 2, zayıf 1 puan; her terim bir kez sayılır. En az 3 puan ve ikinciyle 2 puan fark yoksa görüntü kategorisiz kalır; "Diğer" yalnız elle seçilir.
+- Okunan yazı, uygulamanın yedi dilinde sözcüklerle (`CategoryRules`) ve yazının biçimiyle (`TextSigns`: sohbet saatleri, fiyat satırları, uçuş kodları, skorlar…) cihazda ve her zaman aynı sonucu verecek şekilde puanlanır (`CategoryClassifier`). Ekran görüntüsünün dosya adındaki uygulama adı da sayılır (`AppHints`). En az iki farklı kanıt ve ikinciye belirgin fark yoksa görüntü kategorisiz kalır; "Diğer" yalnız elle seçilir.
+- Aynı başlıklı, aynı siteden veya aynı uygulamadan görseller elle aynı yere konursa sonrakiler de oraya konur (`PersonalRules`). Bir istisna alışkanlığı bitirir.
+- Kurallar iki metin kümesiyle ölçülür (`CategoryCorpusTest`). İkincisi, kuralları görmemiş biri tarafından yazılmıştır; sonuç bu kümeden okunmalıdır.
 - Elle seçilen kategori otomatik olarak değiştirilmez; detay ekranından yeniden hesaplatılabilir.
 - Kategoriler sabit kimliklerle `category` tablosundadır. Kurallar değişip `CategoryClassifier.VERSION` artırılınca otomatik kategoriler açılışta yeniden hesaplanır.
-- Sınırlar: anahtar sözcük eşleştirmesi yanılabilir; yalnız Türkçe ve İngilizce; OCR hataları sonucu etkiler.
+- Sınırlar: kümeler uydurma metinlerdir, gerçek görsellerdeki doğruluk ölçülmedi. OCR hataları sonucu etkiler.
 
 ## Görsel analiz ve akıllı arama (Faz 8)
 
@@ -126,9 +130,22 @@ Android Studio kullanıyorsanız AGP 9.4'ü destekleyen bir sürüm ve Android S
 
 Elle başlatma: Actions → Android build → Run workflow → dalı seçin. ("Run workflow" düğmesi, iş akışı dosyası varsayılan dalda da varsa görünür.)
 
-Derleme işi APK'da INTERNET izni olmadığını da denetler. `release-test-apk` her çalışmada yeni, geçici bir anahtarla imzalanır; mağazaya yüklenmez.
+`release-test-apk` her çalışmada yeni, geçici bir anahtarla imzalanır; mağazaya yüklenmez.
 
 Çıktılar (çalışma sayfasının "Artifacts" bölümü): `release-test-apk`, `debug-apk`, `reports-and-schemas`, `test-results-api26/29/30/36`.
+
+## Reklam ve Premium ayarları
+
+Gerçek kimlikler depoda durmaz; `~/.gradle/gradle.properties` içine veya derleme ortamına yazılır:
+
+| Özellik | Ne için | Yoksa |
+| --- | --- | --- |
+| `admobAppId` | AdMob uygulama kimliği | Google'ın deneme kimliği |
+| `admobBannerId`, `admobRewardedId` | reklam birimleri | debug: deneme reklamı; release: reklam yok |
+| `playLicenseKey` | satın alma imzasının denetimi | imza denetlenmez |
+| `premiumApiUrl` | premium kodu hizmeti | kod girişi kapalı |
+
+Reklam kuralları `core/premium/AdPolicy.kt` içindedir ve `PremiumTest` ile sınanır.
 
 ## İmzalama
 
@@ -156,7 +173,7 @@ Farklı anahtarla imzalanmış bir sürüm, kurulu olanın üzerine güncellenem
 - İçe aktarma kuyruğu kalıcıdır. Uygulama, erişim güvenceye alınmadan kapanırsa ilgili dosyaların yeniden seçilmesi gerekebilir.
 - İçe aktarma ön plan hizmeti kullanmaz; uygulama arka plandayken sistem geciktirebilir.
 - Hatırlatıcılar kesin alarm izni istemez; Android birkaç dakika geciktirebilir.
-- Fiyatlar yalnız elle veya görselden eklenir; uygulamanın internet izni yoktur.
+- Fiyatlar yalnız elle veya görselden eklenir; uygulama fiyatları internetten almaz.
 - Sistem seçicisi otomatik testlerde sürülmez; iptal, çoklu seçim ve yeniden başlatma sonrası erişim gerçek cihazda elle denenir (Faz 3a'da geçti).
 - Sıralama içe aktarma tarihine göredir.
 

@@ -101,8 +101,8 @@ object Ads {
         )
     }
 
-    /** Shows a video the user has asked for. [onEnd] gets true if it was watched for long enough. */
-    fun showReward(activity: Activity, onEnd: (Outcome) -> Unit) {
+    /** Shows a video the user has asked for, unless it is no longer [isWanted] once it has arrived. */
+    fun showReward(activity: Activity, isWanted: () -> Boolean, onEnd: (Outcome) -> Unit) {
         if (BuildConfig.ADMOB_REWARDED_ID.isEmpty()) return onEnd(Outcome.UNAVAILABLE)
         prepare(activity) { allowed ->
             if (!allowed) return@prepare onEnd(Outcome.UNAVAILABLE)
@@ -110,7 +110,7 @@ object Ads {
                 override fun onAdFailedToLoad(error: LoadAdError) = onEnd(Outcome.UNAVAILABLE)
 
                 override fun onAdLoaded(ad: RewardedAd) {
-                    if (activity.isDestroyed || activity.isFinishing) return
+                    if (!isWanted() || activity.isDestroyed || activity.isFinishing) return
                     var earned = false
                     ad.fullScreenContentCallback = object : com.google.android.gms.ads.FullScreenContentCallback() {
                         override fun onAdDismissedFullScreenContent() = onEnd(if (earned) Outcome.EARNED else Outcome.STOPPED)
