@@ -313,7 +313,7 @@ private fun Copies(report: StorageReport?, onClick: () -> Unit) {
         val copies = report.copies.sumOf { it.images.size - 1 }
         GroupRow(
             stringResource(R.string.cleanup_copies), Modifier.clickable(onClick = onClick), R.drawable.ic_copies,
-            pluralStringResource(R.plurals.cleanup_selected, copies, copies, Formatter.formatFileSize(context, report.savings)),
+            pluralStringResource(R.plurals.cleanup_selected, copies, copies, Formatter.formatFileSize(context, report.frees(report.copies.flatMap { it.images.drop(1) }))),
         ) { Chevron() }
         val similar = report.similar.sumOf { it.images.size }
         GroupRow(

@@ -1,10 +1,5 @@
 package com.baris.screenshotvault.feature.gallery
 
-import com.baris.screenshotvault.domain.model.Screenshot
-import com.baris.screenshotvault.data.importing.ImportState
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.material3.Button
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,7 +19,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -35,7 +33,9 @@ import com.baris.screenshotvault.R
 import com.baris.screenshotvault.core.designsystem.ChoiceChip
 import com.baris.screenshotvault.core.designsystem.ScreenEdge
 import com.baris.screenshotvault.core.designsystem.ScreenHeader
+import com.baris.screenshotvault.data.importing.ImportState
 import com.baris.screenshotvault.domain.model.CatalogCategory
+import com.baris.screenshotvault.domain.model.Screenshot
 import com.baris.screenshotvault.domain.model.SortOrder
 import com.baris.screenshotvault.feature.category.label
 
@@ -59,7 +59,9 @@ fun GalleryRoute(onOpen: (Long) -> Unit, viewModel: GalleryViewModel = hiltViewM
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            if (selection.active) SelectionHeader(selection) else ScreenHeader(stringResource(R.string.nav_gallery)) {
+            val all = (shown as? GridState.Content)?.items?.map { it.id }.orEmpty()
+            if (selection.active) SelectionHeader(selection, all) else ScreenHeader(stringResource(R.string.nav_gallery)) {
+                if (all.isNotEmpty()) TextButton(selection::start) { Text(stringResource(R.string.select)) }
                 TextButton(onClick = viewModel::toggleSort) {
                     Icon(painterResource(R.drawable.ic_sort), contentDescription = null, Modifier.size(18.dp))
                     Text(
@@ -89,7 +91,7 @@ fun GalleryRoute(onOpen: (Long) -> Unit, viewModel: GalleryViewModel = hiltViewM
                     onRetry = viewModel::retry,
                     onOpen = onOpen,
                     gridState = gridState,
-                    bottomSpace = if (selection.active) 96.dp else 16.dp,
+                    bottomSpace = if (selection.ids.isNotEmpty()) 96.dp else 16.dp,
                     selection = selection,
                 )
                 // Over the grid, so that its appearing moves nothing.
@@ -105,7 +107,7 @@ fun GalleryRoute(onOpen: (Long) -> Unit, viewModel: GalleryViewModel = hiltViewM
                 }
             }
         }
-        SelectionBar(selection, Modifier.align(Alignment.BottomCenter))
+        SelectionBar(selection, Modifier.align(Alignment.BottomCenter), options.category?.let { stringResource(it.label) })
     }
 }
 

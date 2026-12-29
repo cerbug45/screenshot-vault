@@ -1,12 +1,5 @@
 package com.baris.screenshotvault.feature.search
 
-import com.baris.screenshotvault.core.premium.AdPlacement
-import com.baris.screenshotvault.feature.premium.AdBanner
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import com.baris.screenshotvault.feature.smart.AlbumRules
-import com.baris.screenshotvault.feature.smart.SaveAsAlbum
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,7 +31,10 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -60,17 +56,22 @@ import com.baris.screenshotvault.core.designsystem.Group
 import com.baris.screenshotvault.core.designsystem.GroupRow
 import com.baris.screenshotvault.core.designsystem.ScreenEdge
 import com.baris.screenshotvault.core.designsystem.SectionTitle
+import com.baris.screenshotvault.core.premium.AdPlacement
 import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.OcrProgress
 import com.baris.screenshotvault.feature.category.icon
 import com.baris.screenshotvault.feature.category.label
 import com.baris.screenshotvault.feature.gallery.ScreenshotGrid
+import com.baris.screenshotvault.feature.premium.AdBanner
+import com.baris.screenshotvault.feature.smart.AlbumRules
+import com.baris.screenshotvault.feature.smart.SaveAsAlbum
 
 const val TAG_SEARCH_FIELD = "search-field"
 
 /** [focus] opens the keyboard at once; [onFocused] says that it has been done, so that coming back does not repeat it. */
 @Composable
 fun SearchRoute(
+    onBack: () -> Unit,
     onOpen: (Long) -> Unit,
     focus: Boolean = false,
     onFocused: () -> Unit = {},
@@ -99,16 +100,19 @@ fun SearchRoute(
     }
 
     Column(Modifier.fillMaxSize().imePadding()) {
-        SearchField(
-            query,
-            viewModel::setQuery,
-            onSearch = {
-                viewModel.remember()
-                focusManager.clearFocus()
-            },
-            onVoice = listen,
-            modifier = Modifier.padding(horizontal = ScreenEdge, vertical = 12.dp).focusRequester(requester),
-        )
+        Row(Modifier.padding(start = 4.dp, end = ScreenEdge, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onBack) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
+            SearchField(
+                query,
+                viewModel::setQuery,
+                onSearch = {
+                    viewModel.remember()
+                    focusManager.clearFocus()
+                },
+                onVoice = listen,
+                modifier = Modifier.weight(1f).focusRequester(requester),
+            )
+        }
         SearchFilterRow(choices, suggestions, viewModel::choose)
         progress?.let { Progress(it, viewModel::retryFailedOcr) }
         when (val current = state) {

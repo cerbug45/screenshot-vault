@@ -32,6 +32,9 @@ object Similarity {
     class Item(val row: StoredRow) {
         val hash = row.hash
         val crops = Prints.readCrops(row.crops)
+        internal val hasPrint = row.hash != null && crops.isNotEmpty()
+        internal val across = row.hash ?: 0
+        internal val down = if (crops.isEmpty()) 0 else crops[0]
         val color = row.color ?: 0
         val shape = row.width.toDouble() / row.height.coerceAtLeast(1)
         val pixels = row.width.toLong() * row.height
@@ -41,14 +44,14 @@ object Similarity {
     }
 
     private fun distance(a: Item, b: Item): Int {
-        if (a.hash == null || b.hash == null || a.crops.isEmpty() || b.crops.isEmpty()) return Int.MAX_VALUE
-        return Prints.distance(a.hash, b.hash) + Prints.distance(a.crops[0], b.crops[0])
+        if (!a.hasPrint || !b.hasPrint) return Int.MAX_VALUE
+        return Prints.distance(a.across, b.across) + Prints.distance(a.down, b.down)
     }
 
     internal fun likeness(a: Item, b: Item): Likeness? {
-        if (abs(a.shape / b.shape - 1) > SAME_SHAPE) return null
+        // The cheapest test that rules most pairs out comes first: a large library has millions of pairs.
         val distance = distance(a, b)
-        if (distance > ALIKE) return null
+        if (distance > ALIKE || abs(a.shape / b.shape - 1) > SAME_SHAPE) return null
         val color = Prints.colorDistance(a.color, b.color)
         return when {
             distance <= COPY && color <= COPY_COLOR -> Likeness.COPY
@@ -90,20 +93,24 @@ object Similarity {
         val taken = HashSet<Long>()
         val groups = mutableListOf<SimilarGroup>()
         fun gather(wanted: (Item, Item) -> Likeness?) {
-            best.forEach { center ->
-                if (center.row.id in taken) return@forEach
-                val others = best.mapNotNull { other ->
-                    if (other === center || other.row.id in taken) null else wanted(center, other)?.let { other.row to it }
+            for (center in best) {
+                if (center.row.id in taken) continue
+                var others: MutableList<Pair<StoredRow, Likeness>>? = null
+                for (other in best) {
+                    if (other === center) continue
+                    val likeness = wanted(center, other) ?: continue
+                    if (other.row.id !in taken) (others ?: mutableListOf<Pair<StoredRow, Likeness>>().also { others = it }) += other.row to likeness
                 }
-                if (others.isEmpty()) return@forEach
+                val found = others ?: continue
                 taken += center.row.id
-                others.forEach { taken += it.first.id }
-                groups += SimilarGroup(listOf(center.row) + others.map { it.first }, others.map { it.second })
+                found.forEach { taken += it.first.id }
+                groups += SimilarGroup(listOf(center.row) + found.map { it.first }, found.map { it.second })
             }
         }
         // Copies first: an image that has one belongs to it and not to something that merely looks alike.
+        val pieces = crops.groupBy({ it.first }, { it.second }).mapValues { it.value.toSet() }
         gather { center, other ->
-            likeness(center, other).takeIf { it == Likeness.COPY } ?: Likeness.CROP.takeIf { (center.row.id to other.row.id) in crops }
+            likeness(center, other).takeIf { it == Likeness.COPY } ?: Likeness.CROP.takeIf { pieces[center.row.id]?.contains(other.row.id) == true }
         }
         gather { center, other -> likeness(center, other) }
         return groups.sortedByDescending { it.savings }

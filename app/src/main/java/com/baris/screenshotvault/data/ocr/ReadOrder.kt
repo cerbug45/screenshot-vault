@@ -57,8 +57,10 @@ internal fun foundScripts(lines: List<OcrLine>): Set<OcrScript> = lines
 /** A good part of it is what a model makes of letters it does not know. */
 internal fun isGuesswork(lines: List<OcrLine>): Boolean {
     val all = lines.sumOf { it.text.length }
-    return all > 0 && lines.filter { it.confidence < GUESS }.sumOf { it.text.length } >= all * GUESSED_SHARE
+    return all > 0 && lines.filter { it.isGuess }.sumOf { it.text.length } >= all * GUESSED_SHARE
 }
+
+internal val OcrLine.isGuess: Boolean get() = confidence < GUESS
 
 /** Its letters in the script of the model that has read it. */
 private fun OcrLine.ownSigns(): List<Int> =

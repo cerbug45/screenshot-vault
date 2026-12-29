@@ -8,9 +8,6 @@ import com.baris.screenshotvault.data.image.AndroidImageStore
 import com.baris.screenshotvault.data.ocr.MlKitOcrEngine
 import com.baris.screenshotvault.data.ocr.OcrProcessor
 import com.baris.screenshotvault.data.ocr.ScriptPlan
-import com.baris.screenshotvault.data.ocr.SharedOcrEngine
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import android.graphics.Bitmap
@@ -81,27 +78,24 @@ class OcrBenchmarkTest {
         }
     }
 
-    /** The whole way of images through the queue, by the number of processes that read. On an emulator, so only good for comparing. */
+    /** The whole way of images through the queue, by how many are open at once. On an emulator, so only good for comparing. */
     @Test
-    fun timePerImageByReaders() = runBlocking {
+    fun timePerImageByWorkers() = runBlocking {
         val images = (1..IMAGES).map { index ->
             textImage(context, "bench-queue-$index.png", (1..8).map { "Fatura no ${index * 1000 + it} toplam ${it * 37},50 TL" }, height = 2340)
         }
-        // 0: in the app's own process.
-        for (readers in listOf(0, 1, 2, 3)) {
+        for (workers in 1..2) {
             val database = Room.inMemoryDatabaseBuilder<VaultDatabase>(context).setDriver(BundledSQLiteDriver()).build()
             images.forEach { database.screenshotDao().insert(imageRow("bench", 1).copy(uri = it)) }
             val plan = ScriptPlan(FixedAnalysis(), { listOf("tr-TR") }, NothingPostponed)
-            val local = MlKitOcrEngine(AndroidImageStore(context), plan)
-            val engine = if (readers == 0) local else SharedOcrEngine(context, local, plan)
-            val workers = maxOf(1, readers)
-            // Starting the processes and loading the models is not what is measured.
-            (1..workers).map { async { engine.recognize(images[0]) } }.awaitAll()
+            val engine = MlKitOcrEngine(AndroidImageStore(context), plan)
+            // Loading the models is measured above.
+            engine.recognize(images[0])
             val start = System.currentTimeMillis()
             OcrProcessor(database.screenshotDao(), engine, HeavyWorkGate(database.importDao())).run(IMAGES, { workers })
             val time = System.currentTimeMillis() - start
             assertEquals(IMAGES, database.screenshotDao().ocrCounts().completed)
-            log("queue readers=$readers cores=${Runtime.getRuntime().availableProcessors()} ${time / IMAGES} ms per image")
+            log("queue workers=$workers cores=${Runtime.getRuntime().availableProcessors()} ${time / IMAGES} ms per image")
             database.close()
             engine.release()
         }

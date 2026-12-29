@@ -13,6 +13,7 @@ import com.baris.screenshotvault.core.database.AnalysisResult
 import com.baris.screenshotvault.core.database.BuiltInCategories
 import com.baris.screenshotvault.core.database.MIGRATION_5_6
 import com.baris.screenshotvault.core.database.MIGRATION_6_7
+import com.baris.screenshotvault.core.database.MIGRATION_7_8
 import com.baris.screenshotvault.core.database.ScreenshotEntity
 import com.baris.screenshotvault.core.database.VaultDatabase
 import com.baris.screenshotvault.data.HeavyWorkGate

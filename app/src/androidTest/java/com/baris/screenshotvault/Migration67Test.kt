@@ -11,6 +11,7 @@ import com.baris.screenshotvault.core.database.MIGRATION_3_4
 import com.baris.screenshotvault.core.database.MIGRATION_4_5
 import com.baris.screenshotvault.core.database.MIGRATION_5_6
 import com.baris.screenshotvault.core.database.MIGRATION_6_7
+import com.baris.screenshotvault.core.database.MIGRATION_7_8
 import com.baris.screenshotvault.core.database.VaultDatabase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -19,7 +20,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The library of version 6 opens in version 7 with nothing lost. Room itself compares the tables with its schema. */
+/** The library of version 6 opens in version 8 with nothing lost. Room itself compares the tables with its schema. */
 @RunWith(AndroidJUnit4::class)
 class Migration67Test {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -45,7 +46,7 @@ class Migration67Test {
         }
         val database = Room.databaseBuilder<VaultDatabase>(context, name)
             .setDriver(BundledSQLiteDriver())
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
             .build()
         try {
             val row = database.screenshotDao().findById(5)!!
@@ -73,7 +74,7 @@ class Migration67Test {
     private companion object {
         val NEW_TABLES = listOf(
             "image_print", "document", "sensitive_finding", "smart_album", "relation", "product", "price_entry", "trip",
-            "trip_item", "reminder", "dismissal", "vault_item",
+            "trip_item", "reminder", "dismissal", "vault_item", "cloud_copy", "cloud_task",
         )
     }
 }

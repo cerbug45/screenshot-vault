@@ -1,6 +1,9 @@
 package com.baris.screenshotvault.data.ocr
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Rect
 import com.baris.screenshotvault.core.insight.WordBox
 import com.baris.screenshotvault.core.vision.Area
 import com.baris.screenshotvault.core.vision.UnreadText
@@ -53,17 +56,16 @@ class ImageReader(private val store: ImageStore) {
             if (tile.bitmap.width >= MIN_SIDE && tile.bitmap.height >= MIN_SIDE && !tile.bitmap.isBlank()) {
                 val first = order.first.associateWith { read(it, tile.bitmap) }
                 var merged = LineMerger.merge(first)
-                val left = doubtAbout(merged, order, tile.bitmap)
-                if (left > doubt) doubt = left
+                val left = leftOver(merged, order, tile.bitmap)
+                if (left.doubt > doubt) doubt = left.doubt
                 // In a long picture the rare models are asked once: what they miss in one part they will miss in the next.
-                val further = order.further(left) - if (tried && found.isEmpty()) order.rest else emptySet()
-                if (further.isNotEmpty()) {
-                    merged = LineMerger.merge(first + further.associateWith { read(it, tile.bitmap) })
-                    if (further.any { it in order.rest }) tried = true
-                }
+                val asked = order.further(left.doubt) - if (tried && found.isEmpty()) order.rest else emptySet()
+                if (asked.any { it in order.rest }) tried = true
+                val further = ask(asked, left, tile.bitmap)
+                if (further.isNotEmpty()) merged = LineMerger.merge(first + further.associateWith { read(it, tile.bitmap) })
                 val new = foundScripts(merged)
                 found += new
-                if (left == Doubt.UNREAD && new.isEmpty() && order.rest.isNotEmpty()) isPostponed = true
+                if (left.doubt == Doubt.UNREAD && new.isEmpty() && order.rest.isNotEmpty()) isPostponed = true
                 // Neighbouring tiles overlap; each line is taken from the tile whose own area holds its middle.
                 lines += merged.filter { (it.top + it.bottom) / 2 in tile.keepFrom until tile.keepUntil }
             }
@@ -99,8 +101,43 @@ class ImageReader(private val store: ImageStore) {
     private suspend fun lines(bitmap: Bitmap, order: ReadOrder): List<OcrLine> {
         val first = order.first.associateWith { read(it, bitmap) }
         val merged = LineMerger.merge(first)
-        val further = order.further(doubtAbout(merged, order, bitmap))
+        val left = leftOver(merged, order, bitmap)
+        val further = ask(order.further(left.doubt), left, bitmap)
         return if (further.isEmpty()) merged else LineMerger.merge(first + further.associateWith { read(it, bitmap) })
+    }
+
+    /** What the first models have left open, and where. */
+    private class LeftOver(val doubt: Doubt, val areas: List<Area> = emptyList())
+
+    /**
+     * Which of [scripts] are worth reading the whole picture with. Reading takes as long as there is text, and most of it has
+     * been read already, so the models are only shown the few lines that have not.
+     */
+    private suspend fun ask(scripts: Set<OcrScript>, left: LeftOver, bitmap: Bitmap): Set<OcrScript> {
+        if (scripts.isEmpty() || left.areas.isEmpty()) return scripts
+        val strip = strip(bitmap, left.areas)
+        return try {
+            scripts.filterTo(mutableSetOf()) { it in foundScripts(read(it, strip)) }
+        } finally {
+            strip.recycle()
+        }
+    }
+
+    /** The first few of [areas], one below the other on white. */
+    private fun strip(bitmap: Bitmap, areas: List<Area>): Bitmap {
+        val parts = areas.take(STRIP_LINES).map { area ->
+            // Accents and the tails of letters reach over the band that was found.
+            val room = maxOf(6, (area.bottom - area.top) / 2)
+            Rect(maxOf(0, area.left - room), maxOf(0, area.top - room), minOf(bitmap.width, area.right + room), minOf(bitmap.height, area.bottom + room))
+        }.filter { it.width() > 0 && it.height() > 0 }
+        val strip = Bitmap.createBitmap(maxOf(MIN_SIDE, parts.maxOf { it.width() }), maxOf(MIN_SIDE, parts.sumOf { it.height() + STRIP_GAP }), Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(strip).apply { drawColor(Color.WHITE) }
+        var top = 0
+        parts.forEach { part ->
+            canvas.drawBitmap(bitmap, part, Rect(0, top, part.width(), top + part.height()), null)
+            top += part.height() + STRIP_GAP
+        }
+        return strip
     }
 
     private suspend fun <T> use(block: suspend () -> T): T = withContext(Dispatchers.Default) {
@@ -116,15 +153,15 @@ class ImageReader(private val store: ImageStore) {
         }
     }
 
-    private fun doubtAbout(lines: List<OcrLine>, order: ReadOrder, bitmap: Bitmap): Doubt = when {
-        order.likely.isEmpty() && order.rest.isEmpty() -> Doubt.NONE
-        isGuesswork(lines) || hasUnread(bitmap, lines) -> Doubt.UNREAD
-        lines.isEmpty() -> Doubt.EMPTY
-        else -> Doubt.NONE
+    private fun leftOver(lines: List<OcrLine>, order: ReadOrder, bitmap: Bitmap): LeftOver {
+        if (order.likely.isEmpty() && order.rest.isEmpty()) return LeftOver(Doubt.NONE)
+        val guessed = if (isGuesswork(lines)) lines.filter { it.isGuess }.map { Area(it.left, it.top, it.right, it.bottom) }.filter { it.right > it.left && it.bottom > it.top } else emptyList()
+        val areas = guessed + unread(bitmap, lines)
+        return if (areas.isNotEmpty()) LeftOver(Doubt.UNREAD, areas) else LeftOver(if (lines.isEmpty()) Doubt.EMPTY else Doubt.NONE)
     }
 
     /** A model says nothing about letters it does not know. Takes a few milliseconds, against many times that for the models it saves. */
-    private fun hasUnread(bitmap: Bitmap, lines: List<OcrLine>): Boolean {
+    private fun unread(bitmap: Bitmap, lines: List<OcrLine>): List<Area> {
         val scale = minOf(1f, UnreadText.WIDTH.toFloat() / minOf(bitmap.width, bitmap.height))
         val width = (bitmap.width * scale).toInt()
         val height = (bitmap.height * scale).toInt()
@@ -136,10 +173,8 @@ class ImageReader(private val store: ImageStore) {
             val pixel = pixels[at]
             pixels[at] = ((pixel shr 16 and 255) * 299 + (pixel shr 8 and 255) * 587 + (pixel and 255) * 114) / 1000
         }
-        return UnreadText.isThere(
-            pixels, width, height,
-            lines.map { Area((it.left * scale).toInt(), (it.top * scale).toInt(), (it.right * scale).toInt() + 1, (it.bottom * scale).toInt() + 1) },
-        )
+        val read = lines.map { Area((it.left * scale).toInt(), (it.top * scale).toInt(), (it.right * scale).toInt() + 1, (it.bottom * scale).toInt() + 1) }
+        return UnreadText.left(pixels, width, height, read).map { Area((it.left / scale).toInt(), (it.top / scale).toInt(), (it.right / scale).toInt(), (it.bottom / scale).toInt()) }
     }
 
     /** One colour all over. Most of these are the margins of long screenshots. */
@@ -216,6 +251,8 @@ class ImageReader(private val store: ImageStore) {
         const val MIN_SIDE = 32
         const val PART = 2_800
         const val PART_OVERLAP = 240
+        const val STRIP_LINES = 6
+        const val STRIP_GAP = 24
 
         /** Longer than it takes from one work to the next. */
         const val IDLE_MS = 30_000L

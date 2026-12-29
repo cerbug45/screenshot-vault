@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -49,12 +48,11 @@ import com.baris.screenshotvault.R
 import com.baris.screenshotvault.core.designsystem.Chevron
 import com.baris.screenshotvault.core.designsystem.Group
 import com.baris.screenshotvault.core.designsystem.GroupRow
-import com.baris.screenshotvault.core.designsystem.ScreenHeader
 import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.OcrStatus
 import com.baris.screenshotvault.domain.model.Screenshot
 import com.baris.screenshotvault.domain.model.Subcategory
-import com.baris.screenshotvault.feature.gallery.GridStateContent
+import com.baris.screenshotvault.feature.gallery.ImagesScreen
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 
@@ -163,16 +161,7 @@ val Subcategory.label: Int
 @Composable
 fun CategoryRoute(onBack: () -> Unit, onOpen: (Long) -> Unit, viewModel: CategoryViewModel = hiltViewModel()) {
     val grid by viewModel.grid.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxSize()) {
-        ScreenHeader(stringResource(viewModel.category.label), onBack)
-        GridStateContent(
-            grid,
-            emptyMessage = R.string.empty_category,
-            onRetry = viewModel::retry,
-            onOpen = onOpen,
-            emptyIcon = viewModel.category.icon,
-        )
-    }
+    ImagesScreen(stringResource(viewModel.category.label), grid, R.string.empty_category, viewModel.category.icon, onBack, onOpen, viewModel::retry)
 }
 
 @get:DrawableRes

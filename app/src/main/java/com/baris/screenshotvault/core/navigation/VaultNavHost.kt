@@ -1,6 +1,14 @@
 package com.baris.screenshotvault.core.navigation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.baris.screenshotvault.core.designsystem.Chevron
+import com.baris.screenshotvault.core.designsystem.Group
+import com.baris.screenshotvault.core.designsystem.GroupRow
+import com.baris.screenshotvault.core.designsystem.ScreenEdge
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
 import com.baris.screenshotvault.feature.settings.BackupScreen
@@ -38,6 +46,7 @@ import com.baris.screenshotvault.feature.vault.VaultRoute
 import com.baris.screenshotvault.feature.assistant.AssistantRoute
 import com.baris.screenshotvault.feature.storage.CleanupRoute
 import com.baris.screenshotvault.feature.storage.CompareRoute
+import com.baris.screenshotvault.feature.storage.SortRoute
 import com.baris.screenshotvault.feature.storage.StorageRoute
 import com.baris.screenshotvault.feature.relation.RelationsRoute
 import com.baris.screenshotvault.feature.smart.SmartAlbumRoute
@@ -117,14 +126,16 @@ private const val TAG_ROUTE = "tag/{id}"
 private const val SMART_ROUTE = "smart"
 private const val SMART_ALBUM_ROUTE = "smart/{id}"
 private const val RELATIONS_ROUTE = "relations/{id}"
-private const val CLEANUP_ROUTE = "cleanup/{kind}"
+private const val SEARCH_ROUTE = "search"
+private const val CLEANUP_ROUTE = "cleanup/{kind}?category={category}"
+private const val SORT_ROUTE = "sort"
 private const val COMPARE_ROUTE = "compare/{ids}"
 private const val PRODUCT_ROUTE = "product/{id}"
 private const val TRIP_ROUTE = "trip/{id}"
 private const val SENSITIVE_ROUTE = "sensitive/{kind}"
 
 /** Screens that use the whole height and have a way back instead of the tabs. */
-private val fullScreen = setOf(DETAIL_ROUTE, PREMIUM_ROUTE, SHARE_ROUTE, RELATIONS_ROUTE, COMPARE_ROUTE, SENSITIVE_ROUTE, Tool.ASSISTANT.route)
+private val fullScreen = setOf(DETAIL_ROUTE, SORT_ROUTE, PREMIUM_ROUTE, SHARE_ROUTE, RELATIONS_ROUTE, COMPARE_ROUTE, SENSITIVE_ROUTE, Tool.ASSISTANT.route)
 
 private val idArgument = listOf(navArgument("id") { type = NavType.LongType })
 
@@ -133,7 +144,7 @@ private const val FADE_MS = 160
 
 /** The tools and the screens inside them. They can be opened from Home too, see [marks]. */
 private val toolScreens = setOf(
-    CLEANUP_ROUTE, PRODUCT_ROUTE, TRIP_ROUTE, TAGS_ROUTE, TAG_ROUTE, Tool.STORAGE.route, Tool.FINANCE.route,
+    PRODUCT_ROUTE, TRIP_ROUTE, TAGS_ROUTE, TAG_ROUTE, Tool.FINANCE.route,
     Tool.PRODUCTS.route, Tool.TRIPS.route, Tool.REMINDERS.route, Tool.STATISTICS.route,
 )
 
@@ -149,10 +160,10 @@ enum class TopDestination(
         "home", R.string.nav_home, R.drawable.ic_home, R.drawable.ic_home_filled,
         setOf(
             GALLERY_ROUTE, COLLECTIONS_ROUTE, BACKUP_ROUTE, FAVORITES_ROUTE, ALBUMS_ROUTE, REVIEW_ROUTE, CATEGORY_ROUTE, TAGS_ROUTE, TAG_ROUTE,
-            SMART_ROUTE, SMART_ALBUM_ROUTE, SETTINGS_ROUTE, SETTINGS_PAGE_ROUTE,
+            SMART_ROUTE, SMART_ALBUM_ROUTE, SETTINGS_ROUTE, SETTINGS_PAGE_ROUTE, SEARCH_ROUTE,
         ) + toolScreens,
     ),
-    Search("search", R.string.nav_search, R.drawable.ic_search, R.drawable.ic_search),
+    Storage(Tool.STORAGE.route, R.string.storage_title, R.drawable.ic_storage, R.drawable.ic_storage, setOf(CLEANUP_ROUTE)),
     Tools(TOOLS_ROUTE, R.string.tools_title, R.drawable.ic_grid, R.drawable.ic_grid, toolScreens),
     Vault(Tool.VAULT.route, R.string.nav_vault, R.drawable.ic_lock, R.drawable.ic_lock),
 }
@@ -197,6 +208,15 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
         }
     }
 
+    var adding by rememberSaveable { mutableStateOf(false) }
+    if (adding) {
+        AddSheet(
+            onDismiss = { adding = false },
+            onImages = { adding = false; pick() },
+            onFolder = { adding = false; navController.open(ALBUMS_ROUTE) },
+        )
+    }
+
     val door: (PremiumFeature?) -> Unit = { navController.open(if (it == null) "premium" else "premium?feature=${it.name}") }
     CompositionLocalProvider(LocalPremiumDoor provides door) { WithAds { Scaffold(
         containerColor = Color.Transparent,
@@ -204,7 +224,7 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
             val current = entry?.destination?.route
             val underTools = remember(entry) { runCatching { navController.getBackStackEntry(TOOLS_ROUTE) }.isSuccess }
             if (current !in fullScreen) Column {
-                VaultBar(current, underTools, pick) { navController.selectTab(it, current, underTools) }
+                VaultBar(current, underTools, { adding = true }) { navController.selectTab(it, current, underTools) }
             }
         },
     ) { padding ->
@@ -216,14 +236,16 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
             exitTransition = { fadeOut(tween(FADE_MS)) },
         ) {
             val openDetail: (Long) -> Unit = { navController.open("detail/$it") }
+            // Storage has a tab of its own.
+            val openTool: (Tool) -> Unit = { if (it == Tool.STORAGE) navController.openTopLevel(TopDestination.Storage) else navController.open(it.route) }
             composable(TopDestination.Home.route) {
                 HomeRoute(
                     HomeActions(
                         onSearch = {
                             focusSearch = true
-                            navController.openTopLevel(TopDestination.Search)
+                            navController.open(SEARCH_ROUTE)
                         },
-                        onTool = { navController.open(it.route) },
+                        onTool = openTool,
                         onSettings = { navController.open(SETTINGS_ROUTE) },
                         onGallery = { navController.open(GALLERY_ROUTE) },
                         onAlbums = { navController.open(ALBUMS_ROUTE) },
@@ -235,8 +257,8 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
                 )
             }
             composable(GALLERY_ROUTE) { GalleryRoute(onOpen = openDetail) }
-            composable(TopDestination.Search.route) {
-                SearchRoute(onOpen = openDetail, focus = focusSearch, onFocused = { focusSearch = false })
+            composable(SEARCH_ROUTE) {
+                SearchRoute(onBack = { navController.popBackStack() }, onOpen = openDetail, focus = focusSearch, onFocused = { focusSearch = false })
             }
             composable(COLLECTIONS_ROUTE) {
                 CollectionsRoute(
@@ -293,10 +315,14 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
             composable(SMART_ALBUM_ROUTE, arguments = idArgument) {
                 SmartAlbumRoute(onBack = { navController.popBackStack() }, onOpen = openDetail)
             }
-            composable(Tool.STORAGE.route) {
-                StorageRoute(onBack = { navController.popBackStack() }, onCleanup = { navController.open("cleanup/${it.name}") })
+            composable(TopDestination.Storage.route) {
+                StorageRoute(
+                    onCleanup = { kind, category -> navController.open("cleanup/${kind.name}" + if (category == null) "" else "?category=$category") },
+                    onSort = { navController.open(SORT_ROUTE) },
+                )
             }
-            composable(CLEANUP_ROUTE) {
+            composable(SORT_ROUTE) { SortRoute(onBack = { navController.popBackStack(SORT_ROUTE, inclusive = true) }) }
+            composable(CLEANUP_ROUTE, arguments = listOf(navArgument("category") { type = NavType.StringType; nullable = true })) {
                 CleanupRoute(
                     onBack = { navController.popBackStack() }, onOpen = openDetail,
                     onCompare = { ids -> navController.open("compare/${ids.joinToString(",")}") },
@@ -313,7 +339,7 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
             composable(Tool.TRIPS.route) { PremiumOnly(PremiumFeature.TRIPS, onBack = { navController.popBackStack() }) { TripsRoute(onBack = { navController.popBackStack() }, onTrip = { navController.open("trip/$it") }) } }
             composable(TRIP_ROUTE, arguments = idArgument) { TripRoute(onBack = { navController.popBackStack(TRIP_ROUTE, inclusive = true) }, onOpen = openDetail) }
             composable(Tool.REMINDERS.route) { RemindersRoute(onBack = { navController.popBackStack() }, onOpen = openDetail) }
-            composable(Tool.STATISTICS.route) { PremiumOnly(PremiumFeature.STATISTICS, onBack = { navController.popBackStack() }) { StatisticsRoute(onBack = { navController.popBackStack() }, onTool = { navController.open(it.route) }, onTags = { navController.open(TAGS_ROUTE) }) } }
+            composable(Tool.STATISTICS.route) { PremiumOnly(PremiumFeature.STATISTICS, onBack = { navController.popBackStack() }) { StatisticsRoute(onBack = { navController.popBackStack() }, onTool = openTool, onTags = { navController.open(TAGS_ROUTE) }) } }
             composable(Tool.ASSISTANT.route) { AssistantRoute(onBack = { navController.popBackStack() }, onOpen = openDetail) }
             composable(DETAIL_ROUTE, arguments = idArgument) {
                 DetailRoute(
@@ -371,6 +397,21 @@ private fun VaultBar(current: String?, underTools: Boolean, onImport: () -> Unit
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+/** What the button in the middle can add. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AddSheet(onDismiss: () -> Unit, onImages: () -> Unit, onFolder: () -> Unit) {
+    ModalBottomSheet(onDismiss) {
+        Column(Modifier.fillMaxWidth().padding(start = ScreenEdge, end = ScreenEdge, bottom = 28.dp), Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.add_title), style = MaterialTheme.typography.titleLarge)
+            Group {
+                GroupRow(stringResource(R.string.add_images), Modifier.clickable(onClick = onImages), R.drawable.ic_gallery, stringResource(R.string.add_images_text)) { Chevron() }
+                GroupRow(stringResource(R.string.add_folder), Modifier.clickable(onClick = onFolder), R.drawable.ic_folder, stringResource(R.string.add_folder_text)) { Chevron() }
             }
         }
     }

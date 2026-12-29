@@ -1,10 +1,7 @@
 package com.baris.screenshotvault.feature.review
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -12,10 +9,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.baris.screenshotvault.R
 import com.baris.screenshotvault.core.database.InsightDao
-import com.baris.screenshotvault.core.designsystem.ScreenHeader
 import com.baris.screenshotvault.domain.repository.ScreenshotRepository
 import com.baris.screenshotvault.feature.gallery.GridState
-import com.baris.screenshotvault.feature.gallery.GridStateContent
+import com.baris.screenshotvault.feature.gallery.ImagesScreen
 import com.baris.screenshotvault.feature.gallery.asGridState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -46,8 +42,5 @@ class ReviewViewModel @Inject constructor(insights: InsightDao, repository: Scre
 @Composable
 fun ReviewRoute(onBack: () -> Unit, onOpen: (Long) -> Unit, viewModel: ReviewViewModel = hiltViewModel()) {
     val grid by viewModel.grid.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxSize()) {
-        ScreenHeader(stringResource(R.string.review_title), onBack)
-        GridStateContent(grid, R.string.review_empty, viewModel::retry, onOpen, emptyIcon = R.drawable.ic_check)
-    }
+    ImagesScreen(stringResource(R.string.review_title), grid, R.string.review_empty, R.drawable.ic_check, onBack, onOpen, viewModel::retry)
 }

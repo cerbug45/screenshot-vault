@@ -41,6 +41,7 @@ import com.baris.screenshotvault.core.database.MIGRATION_3_4
 import com.baris.screenshotvault.core.database.MIGRATION_4_5
 import com.baris.screenshotvault.core.database.MIGRATION_5_6
 import com.baris.screenshotvault.core.database.MIGRATION_6_7
+import com.baris.screenshotvault.core.database.MIGRATION_7_8
 import com.baris.screenshotvault.core.database.ImportDao
 import com.baris.screenshotvault.core.database.InsightDao
 import com.baris.screenshotvault.core.database.OrganizerDao
@@ -67,7 +68,7 @@ import com.baris.screenshotvault.feature.premium.Premium
 import com.baris.screenshotvault.data.ocr.OcrEngine
 import com.baris.screenshotvault.data.ocr.PostponedFile
 import com.baris.screenshotvault.data.ocr.PostponedImages
-import com.baris.screenshotvault.data.ocr.SharedOcrEngine
+import com.baris.screenshotvault.data.ocr.MlKitOcrEngine
 import com.baris.screenshotvault.data.ocr.OcrScheduler
 import com.baris.screenshotvault.data.ocr.WorkManagerOcrScheduler
 import com.baris.screenshotvault.data.repository.DefaultScreenshotRepository
@@ -101,7 +102,7 @@ object DatabaseModule {
     fun provideDatabase(@ApplicationContext context: Context): VaultDatabase =
         Room.databaseBuilder<VaultDatabase>(context, "vault.db")
             .setDriver(WipingDriver(BundledSQLiteDriver()))
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
             .addCallback(BuiltInCategories)
             .setQueryCoroutineContext(Dispatchers.IO)
             .build()
@@ -123,6 +124,9 @@ object DatabaseModule {
 
     @Provides
     fun provideReminderDao(database: VaultDatabase): ReminderDao = database.reminderDao()
+
+    @Provides
+    fun provideCloudDao(database: VaultDatabase): com.baris.screenshotvault.core.database.CloudDao = database.cloudDao()
 
     @Provides
     fun provideBackupDao(database: VaultDatabase): BackupDao = database.backupDao()
@@ -160,7 +164,7 @@ abstract class RepositoryModule {
     abstract fun bindWatchScheduler(impl: WorkManagerWatchScheduler): WatchScheduler
 
     @Binds
-    abstract fun bindOcrEngine(impl: SharedOcrEngine): OcrEngine
+    abstract fun bindOcrEngine(impl: MlKitOcrEngine): OcrEngine
 
     @Binds
     abstract fun bindTextJudge(impl: Judge): TextJudge

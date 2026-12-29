@@ -27,8 +27,8 @@ object Outbox {
 
     fun uriOf(context: Context, file: File): Uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
 
-    /** Opens the system's share sheet. False if there is no app to share with. */
-    fun share(context: Context, files: List<File>, mimeType: String): Boolean {
+    /** Opens [target], or else the system's share sheet. False if there is no app to share with. */
+    fun share(context: Context, files: List<File>, mimeType: String, target: String? = null): Boolean {
         if (files.isEmpty()) return false
         val uris = files.map { uriOf(context, it) }
         val intent = if (uris.size == 1) Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0])
@@ -36,6 +36,15 @@ object Outbox {
         // The grant follows the clip, also through the share sheet to the app that is chosen there.
         intent.setType(mimeType).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         intent.clipData = ClipData.newRawUri(null, uris[0]).apply { uris.drop(1).forEach { addItem(ClipData.Item(it)) } }
+        if (target != null) {
+            try {
+                context.startActivity(Intent(intent).setPackage(target))
+                Messengers.used(context, target)
+                return true
+            } catch (_: ActivityNotFoundException) {
+                // Not every app takes every kind of file, or several at once. The user can still choose another.
+            }
+        }
         return try {
             context.startActivity(Intent.createChooser(intent, null))
             true

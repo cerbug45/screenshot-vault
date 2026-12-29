@@ -33,10 +33,14 @@ object UnreadText {
      * [gray] are the brightnesses of the pixels, row by row, and [read] the lines that were recognised. One short band can
      * be a pair of icons, so it takes a longer one or several.
      */
-    fun isThere(gray: IntArray, width: Int, height: Int, read: List<Area>): Boolean {
+    fun isThere(gray: IntArray, width: Int, height: Int, read: List<Area>): Boolean = left(gray, width, height, read).isNotEmpty()
+
+    /** The bands themselves, the longest first. Empty if there are too few to mean anything. */
+    fun left(gray: IntArray, width: Int, height: Int, read: List<Area>): List<Area> {
         // The signs next to the clock of the phone are never read and mean nothing.
         val bands = find(gray, width, height, read).filter { it.top >= STATUS_BAR }
-        return bands.size >= SEVERAL || bands.any { it.right - it.left >= LONG }
+        val counts = bands.size >= SEVERAL || bands.any { it.right - it.left >= LONG }
+        return if (counts) bands.sortedByDescending { it.right - it.left } else emptyList()
     }
 
     internal fun find(gray: IntArray, width: Int, height: Int, read: List<Area>): List<Area> {

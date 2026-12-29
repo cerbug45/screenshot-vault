@@ -13,8 +13,8 @@ import com.baris.screenshotvault.domain.model.CatalogCategory
         ImportBatchEntity::class, ImportItemEntity::class, TagEntity::class, ScreenshotTagEntity::class, VisualAnalysisEntity::class,
         ImagePrintEntity::class, DocumentEntity::class, SensitiveFindingEntity::class, SmartAlbumEntity::class, RelationEntity::class,
         ProductEntity::class, PriceEntryEntity::class, TripEntity::class, TripItemEntity::class, ReminderEntity::class,
-        DismissalEntity::class, VaultItemEntity::class],
-    version = 7,
+        DismissalEntity::class, VaultItemEntity::class, CloudCopyEntity::class, CloudTaskEntity::class],
+    version = 8,
     exportSchema = true,
 )
 @ColumnTypeConverters(ContentFormatConverter::class)
@@ -27,6 +27,7 @@ abstract class VaultDatabase : RoomDatabase() {
     abstract fun lifeDao(): LifeDao
     abstract fun reminderDao(): ReminderDao
     abstract fun backupDao(): BackupDao
+    abstract fun cloudDao(): CloudDao
 }
 
 /** v1 -> v2: records who owns each file and indexes the gallery's sort column. Only adds; no data is touched. */

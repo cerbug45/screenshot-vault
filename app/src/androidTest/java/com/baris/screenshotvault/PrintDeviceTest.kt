@@ -14,6 +14,7 @@ import com.baris.screenshotvault.core.vision.Likeness
 import com.baris.screenshotvault.core.vision.Prints
 import com.baris.screenshotvault.data.HeavyWorkGate
 import com.baris.screenshotvault.data.image.AndroidImageStore
+import com.baris.screenshotvault.data.vision.ComparisonFiles
 import com.baris.screenshotvault.data.vision.PrintProcessor
 import com.baris.screenshotvault.data.vision.SimilarFinder
 import java.io.File
@@ -74,7 +75,12 @@ class PrintDeviceTest {
         val rows = insights.observeStored().first()
         assertNull(rows.single { it.id == gone }.hash)
 
-        val group = SimilarFinder(store).find(rows).single()
+        val folder = File(context.cacheDir, "comparison-test").apply { deleteRecursively() }
+        val finder = SimilarFinder(store, ComparisonFiles(folder))
+        while (finder.look(rows)) Unit
+        val group = finder.known(rows).single()
+        // Another start of the app finds the same without opening an image.
+        assertEquals(group, SimilarFinder(store, ComparisonFiles(folder)).known(rows).single())
         assertEquals(whole, group.images.first().id)
         assertEquals(mapOf(small to Likeness.COPY, crop to Likeness.CROP), group.images.drop(1).map { it.id }.zip(group.likeness).toMap())
         assertFalse(group.images.any { it.id == other })
