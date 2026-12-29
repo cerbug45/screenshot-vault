@@ -372,7 +372,8 @@ internal object CategoryRules {
                     "panggilan tak terjawab, gruptan ayrıldı, gruba katıldı, joined the group, text message",
                 medium = "all chats, chats, sohbetler, unterhaltungen, conversaciones, conversas, obrolan, enter a message, " +
                     "nachricht schreiben, écrire un message, escribe un mensaje, çevrimiçi, yazıyor, typing, en ligne, en línea, " +
-                    "schreibt, dibaca, balas, haha, ahaha, lol, wkwk, kkk, hahaha, jaja, mdr",
+                    "sms, new conversation, yeni sohbet, neue unterhaltung, nouvelle conversation, nueva conversación, nova conversa, conversation, " +
+                    "messenger, mensajería, mensageiro, schreibt, dibaca, balas, haha, ahaha, lol, wkwk, kkk, hahaha, jaja, mdr",
                 weak = "online, mesaj, mesajlar*, message, messages, nachricht, mensaje, mensagem, pesan, delivered, iletildi, bugün, " +
                     "dün, today, yesterday, heute, gestern, aujourd'hui, hier, hoy, ayer, hoje, ontem, hari ini, kemarin, audio, read, " +
                     "lu, visto, lido, sms, gelesen",
@@ -730,7 +731,7 @@ internal object CategoryRules {
                 strong = "bitcoin, ethereum, btc, usdt, solana, dogecoin, ripple, xrp, bnb, avax, cardano, tether, usdc, satoshi, " +
                     "altcoin, kaldıraç, limit emir, market emir",
                 medium = "eth, kripto*, crypto*, binance, market cap, buy sell, al sat, your wallet, cüzdan, token, futures, stake, " +
-                    "staking, leverage",
+                    "staking, leverage, wallet, wallets",
             ),
             Subcategory.FINANCE_TAX to terms(
                 key = "vergi beyannamesi, gelir vergisi, tax return, income tax, steuererklärung, impôt sur le revenu, " +
@@ -819,7 +820,7 @@ internal object CategoryRules {
                     "kalori açığı, calories burned, kalorien verbrannt, calories brûlées, calorías quemadas, calorias queimadas, " +
                     "kalori terbakar, su takibi, water intake, macros, protein karbonhidrat, period tracker, regl takvimi, cycle day, " +
                     "kilo takibi, weight tracker",
-                strong = "workout, workouts, antrenman, antrenmanı, pace, elevation, cadence, kadans, running, laufen, course à pied, " +
+                strong = "cardio, kardiyo, workout, workouts, antrenman, antrenmanı, pace, elevation, cadence, kadans, running, laufen, course à pied, " +
                     "corrida, lari, bisiklet, cycling, radfahren, yoga, pilates, fitness, gym, spor salonu, treino, entrenamiento, " +
                     "entraînement, latihan, meditasyon, meditation",
                 medium = "egzersiz*, exercise, exercises, nabız, adım, steps, schritte, pasos, passos, langkah, bpm, kcal, kkal, uyku, " +
@@ -947,9 +948,9 @@ internal object CategoryRules {
                     "chords, akorlar, akkorde, tuning, karaoke, sheet music, line up",
                 strong = "playlist, lyrics, songtext, canción, canciones, remix, live at, vinyl, podcast, bölümü dinle, grup konseri, " +
                     "orkestra, orchestra, reproducciones, reproduções, dinlenme, wiedergaben, écoutes",
-                medium = "albums, albümler, artists, sanatçılar, playlists, shuffle, karışık çal, recently played, son çalınanlar, albüm, albümü, album, şarkı, şarkısı, song, songs, konser, konseri, concert, sözler, letra, paroles, music, " +
+                medium = "latest release, monthly audience, monthly listeners, aylık dinleyici, albums, albümler, artists, sanatçılar, playlists, shuffle, karışık çal, recently played, son çalınanlar, albüm, albümü, album, şarkı, şarkısı, song, songs, konser, konseri, concert, sözler, letra, paroles, music, " +
                     "müzik, musik, musique, música, músicas, lagu, parça",
-                weak = "artist, artista, künstler, track, tracks, titel, titre, single, band, ep, streams, plays, sıra no, blok, feat",
+                weak = "radio, radyo, artist, artista, künstler, track, tracks, titel, titre, single, band, ep, streams, plays, sıra no, blok, feat",
                 names = "spotify, apple music, youtube music, deezer, fizy, soundcloud, shazam",
             ),
             Subcategory.ENTERTAINMENT_GAME to terms(

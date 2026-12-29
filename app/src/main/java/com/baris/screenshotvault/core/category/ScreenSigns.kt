@@ -20,7 +20,8 @@ internal object ScreenSigns {
         "theme, appearance, display, notifications, language, app language, dark mode, dark theme, sort by, general, privacy, storage, battery, sound, sounds, " +
             "bluetooth, wi fi, wifi, location, backup, sync, synchronization, units, default view, security, reset, text size, font size, text scale, font, " +
             "primary color, accent color, dynamic colors, data usage, display options, vibration, accessibility, user interface, permissions, import export, " +
-            "background updates, account, airplane mode, hotspot, app icon, week starts on, first day of week, time format, date format, autoplay, lock screen, wallpaper, developer options",
+            "background updates, account, theme mode, app theme, theme color, night mode, interface, interface language, font family, backups, " +
+            "cache, behavior, customization, color customization, airplane mode, hotspot, app icon, week starts on, first day of week, time format, date format, autoplay, lock screen, wallpaper, developer options",
         "tema, görünüm, ekran, bildirimler, dil, uygulama dili, karanlık mod, koyu tema, sıralama, genel, gizlilik, depolama, pil, ses, konum, yedekleme, eşitleme, " +
             "senkronizasyon, birimler, güvenlik, sıfırla, yazı boyutu, yazı tipi boyutu, titreşim, erişilebilirlik, izinler, veri kullanımı, hesap, uçak modu, kilit ekranı, duvar kağıdı",
         "design, darstellung, erscheinungsbild, anzeige, benachrichtigungen, sprache, dunkelmodus, dunkles design, sortieren nach, allgemein, datenschutz, speicher, akku, ton, töne, " +
@@ -34,6 +35,24 @@ internal object ScreenSigns {
         "tampilan, notifikasi, bahasa, mode gelap, tema gelap, urutkan, umum, privasi, penyimpanan, baterai, suara, lokasi, cadangan, sinkronisasi, satuan, keamanan, " +
             "atur ulang, ukuran teks, aksesibilitas, izin, akun, mode pesawat, layar kunci",
     )
+
+    /** "Show ...", "Enable ...": switches, whatever they are for. The verb stands first in some languages and last in others. */
+    private val switches = Regex(
+        """(?i)^\W{0,3}(?:enable|disable|show|hide|allow|display|import|export|manage|customize|change|reset|autoplay|afficher|masquer|activer|désactiver|autoriser|exporter|importer|""" +
+            """mostrar|ocultar|activar|desactivar|ativar|desativar|permitir|exportar|importar|tampilkan|sembunyikan|aktifkan|nonaktifkan|izinkan|ekspor|impor) \p{L}|""" +
+            """ (?:göster|gizle|etkinleştir|izin ver|özelleştir|dışa aktar|içe aktar|sıfırla|anzeigen|ausblenden|aktivieren|deaktivieren|zulassen|exportieren|importieren|verwalten|anpassen)\W{0,3}$""",
+    )
+
+    // Files and the inner parts of a phone.
+    private val folders = spelled(
+        "alarms, android, audiobooks, dcim, documents, download, downloads, movies, music, notifications, pictures, podcasts, recordings, ringtones, screenshots, camera, " +
+            "belgeler, indirilenler, filmler, müzik, resimler, dokumente, musik, bilder, téléchargements, musique, images, documentos, descargas, música, imágenes, imagens, dokumen, unduhan, gambar",
+    )
+    private val storagePath = Regex("""(?i)/storage/emulated|/sdcard|internal (?:shared )?storage|dahili (?:paylaşılan )?depolama|interner (?:gemeinsamer )?speicher|stockage interne|almacenamiento interno|armazenamento interno|penyimpanan internal|C:\\""")
+    private val fileSize = Regex("""(?<![\p{L}\d])\d[\d.,]*\s?(?:[KMGT]i?B|kB)(?![\p{L}/])""")
+    private val transferRate = Regex("""(?<![\p{L}\d])\d[\d.,]*\s?(?:[KMG]i?[Bb]|kB|kb|Mbit|Kbit)(?:/s|ps)(?!\p{L})""")
+    private val fileName = Regex("""(?i)[\w-]\.(?:apk|zip|iso|deb|exe|msi|rar|7z|tar|gz|dmg|img|bin|dll|xml|json|ya?ml|log|csv|epub|mkv)\b""")
+    private val packageName = Regex("""\b(?:com|org|net|io|android)\.[a-z][a-z0-9_]*\.[A-Za-z][\w.]*""")
 
     // Public transport.
     private val departures = spelled("departures, arrivals, live departures, kalkışlar, varışlar, sefer saatleri, abfahrten, abfahrt, ankünfte, départs, arrivées, prochains départs, salidas, llegadas, próximas salidas, partidas, chegadas, próximas partidas, keberangkatan, kedatangan")
@@ -52,6 +71,8 @@ internal object ScreenSigns {
         "park|parkı|parc|parque|garden|taman", "theat\\w+|tiyatrosu|teatro|théâtre", "hospital|hastanesi|krankenhaus|hôpital|rumah sakit", "parking|otopark|parkplatz|parkir",
         "market|markt|marché|mercado|pasar|supermarket|supermarkt", "library|kütüphanesi|bibliothek|bibliothèque|biblioteca", "university|campus|kampüsü", "bakery|bäckerei|boulangerie|fırını|panadería|padaria",
     ).map { Regex("""(?i)(?<!\p{L})(?:$it)(?!\p{L})""") }
+    /** Whoever draws the map is named on it. */
+    private val credit = Regex("""(?i)openstreetmap|\bmap data\b|\bleaflet\b|\bmapbox\b|kartendaten|harita verileri|données cartographiques|datos (?:del mapa|de mapas)|dados do mapa|data peta""")
     private val way = Regex("""(?i)(?:\d{1,2}\s?(?:h|hr|hrs|std|sa|jam)\.?\s?)?(?<![\d:.,])\d{1,3}\s?(?:min|dk|dak|mnt|menit)\.?\W{1,4}\d{1,4}(?:[.,]\d+)?\s?(?:km|mi)\b|\b\d{1,2}\s?(?:sa|h|std)\.?\s?\d{1,2}\s?(?:min|dk)\W{1,4}\d""")
 
     // Sport.
@@ -70,6 +91,12 @@ internal object ScreenSigns {
             "lista de la compra, lista del súper, lista de compras, daftar belanja",
     )
 
+    private val nutrients = spelled(
+        "carbs, carbohydrates, fat, saturated fat, protein, fiber, fibre, sugar, sodium, calories, cholesterol, karbonhidrat, yağ, doymuş yağ, lif, şeker, sodyum, kalori, kohlenhydrate, " +
+            "fett, eiweiß, ballaststoffe, zucker, kalorien, salz, glucides, lipides, protéines, fibres, sucres, carbohidratos, grasas, proteínas, fibra, azúcares, calorías, " +
+            "carboidratos, gorduras, fibras, açúcares, calorias, karbohidrat, lemak, serat, gula, natrium",
+    )
+
     // Medicine.
     private val strength = Regex("""(?i)(?<![\d.,])\d{1,4}(?:[.,]\d+)?\s?(?:mg|mcg|µg|μg|ug)\b(?!\s?/)""")
     private val pieces = Regex("""(?i)\b\d{1,3}\s?(?:pills?|tablets?|tabletten?|comprim\p{L}+|kapsül|capsul\p{L}*|kapseln?|gélules?|hap|pastillas?|cápsulas?|pil|kaplet)\b""")
@@ -83,6 +110,20 @@ internal object ScreenSigns {
     // Video.
     private val watched = Regex("""(?i)\d[\d.,]*\s*(?:k|m|b|mn|mio\.?|mil|rb|jt)?\s*(?:views|görüntülen?me|aufrufe|vues|visualiza\p{L}+|x ditonton)\b.*(?:ago|önce|vor|il y a|hace|há|lalu)\b|(?:vor|il y a|hace|há) \d+.*(?:aufrufe|vues|visualiza)""")
     private val subscribers = Regex("""(?i)\d[\d.,]*\s*(?:k|m|b|mn|mio\.?|mil|rb|jt)?\s*(?:subscribers?|abone|abonnenten|abonnés|suscriptores|inscritos)\b""")
+
+    // Music and comics.
+    private val shelves = spelled(
+        "songs, albums, artists, playlists, genres, tracks, şarkılar, albümler, sanatçılar, çalma listeleri, titel, alben, künstler, interpreten, titres, chansons, artistes, canciones, " +
+            "álbumes, artistas, listas de reproducción, músicas, álbuns, lagu, artis, daftar putar",
+    )
+    private val howMany = Regex("""(?i)(?<![\d.,])\d{1,5}\s?(?:songs?|tracks?|albums?|şarkı|parça|albüm|titel|alben|titres?|morceaux|canciones|pistas|álbumes?|músicas|faixas|álbuns|lagu)\b""")
+    private val lasts = Regex("""\p{L}.*[•·»|-]\s?\d{1,2}:[0-5]\d$""")
+    private val issue = Regex("""(?i)(?<!\p{L})(?:ch|vol|bd|cap|bl)\.\s?\d{1,4}\b""")
+
+    // Conversations, one below the other: a name, what was said last, and when.
+    private val moment = Regex("""(?i)^\W{0,2}(?:(?:[01]?\d|2[0-3])[:.][0-5]\d(?:\s?[ap]\.?m\.?)?|\d{1,2}\.? (?:de )?\p{L}{3,9}\.?|\p{L}{3,9} \d{1,2}|yesterday|dün|gestern|hier|ayer|ontem|kemarin)\W{0,3}$""")
+
+    private val sentence = Regex("""\p{L}{2}.* .*\p{L}{2}[.!?…]\W{0,4}$""")
 
     // The command line.
     private val prompt = Regex("""^\W{0,4}[$#]\s?(?:sudo|apt|pkg|cd|ls|ssh|git|npm|pip|docker|curl|wget|nmap|ping|python\d?|node|make|gcc|clang|cat|echo|vim?|nano|adb|brew|\./)\b""")
@@ -107,6 +148,17 @@ internal object ScreenSigns {
         if (labels >= 5) add(Subcategory.TECHNOLOGY_SETTINGS, 6)
         else if (labels >= 3) add(Subcategory.TECHNOLOGY_SETTINGS, if (isTitled) 6 else 4)
         else if (labels == 2 && isTitled) add(Subcategory.TECHNOLOGY_SETTINGS, 5)
+        val switched = short.count { switches.containsMatchIn(it) }
+        if (switched >= 3) add(Subcategory.TECHNOLOGY_SETTINGS, if (isTitled || labels >= 1) 5 else 3)
+
+        val stored = plain.filter { it in folders }.toSet().size
+        if (stored >= 4) add(Subcategory.TECHNOLOGY_DEVICE, 5)
+        if (storagePath.containsMatchIn(text)) add(Subcategory.TECHNOLOGY_DEVICE, 3)
+        if (fileSize.findAll(text).count() >= 3) add(TextSigns.Sign(CatalogCategory.TECHNOLOGY, null, 2))
+        if (transferRate.containsMatchIn(text)) add(TextSigns.Sign(CatalogCategory.TECHNOLOGY, null, 3))
+        if (fileName.findAll(text).count() >= 2) add(TextSigns.Sign(CatalogCategory.TECHNOLOGY, null, 2))
+        val packages = packageName.findAll(text).count()
+        if (packages >= 1) add(TextSigns.Sign(CatalogCategory.TECHNOLOGY, null, if (packages >= 3) 5 else 2))
 
         val times = count(timed)
         val stations = short.count { station.containsMatchIn(it) }
@@ -125,6 +177,7 @@ internal object ScreenSigns {
             if (named >= 3 && lines.size >= MANY_NAMES) add(Subcategory.TRAVEL_MAP_LOCATION, named)
         }
         if (way.containsMatchIn(text)) add(Subcategory.TRAVEL_MAP_LOCATION, 4)
+        if (credit.containsMatchIn(text)) add(Subcategory.TRAVEL_MAP_LOCATION, 5)
 
         val tracks = track.findAll(text).count()
         if (tracks >= 2) add(Subcategory.HEALTH_FITNESS, 4)
@@ -137,6 +190,9 @@ internal object ScreenSigns {
         // A list has a heading and short lines below it.
         if (lines.size >= 5 && plain.take(6).any { it in shoppingLists }) add(TextSigns.Sign(CatalogCategory.SHOPPING, null, 3))
 
+        val eaten = plain.filter { it in nutrients }.toSet().size
+        if (eaten >= 3) add(Subcategory.HEALTH_FITNESS, if (eaten >= 4) 5 else 3)
+
         val strengths = strength.findAll(text).count()
         if (strengths >= 2) add(Subcategory.HEALTH_PRESCRIPTION_MEDICATION, 2)
         if (pieces.containsMatchIn(text)) add(Subcategory.HEALTH_PRESCRIPTION_MEDICATION, 2)
@@ -145,11 +201,23 @@ internal object ScreenSigns {
         val ages = count(age)
         if (federated.containsMatchIn(text) && handles >= 1) add(Subcategory.SOCIAL_POST, 3)
         if (handles >= 3) add(Subcategory.SOCIAL_POST, 3)
-        if (ages >= 2 && (handles >= 1 || ages >= 3)) add(Subcategory.SOCIAL_POST, 2)
+        // Without a name to go with it, "3h" may be the age of a piece of news.
+        if (ages >= 2 && handles >= 1) add(Subcategory.SOCIAL_POST, 2)
         if (answers.containsMatchIn(text)) add(Subcategory.SOCIAL_POST, 3)
 
         if (count(watched) >= 2) add(Subcategory.SOCIAL_VIDEO, 3)
         if (subscribers.containsMatchIn(text)) add(Subcategory.SOCIAL_VIDEO, 3)
+
+        val tabs = plain.filter { it in shelves }.toSet().size
+        if (tabs >= 2) add(Subcategory.ENTERTAINMENT_MUSIC, if (tabs >= 3) 5 else 3)
+        val counted = howMany.findAll(text).count()
+        if (counted >= 1) add(Subcategory.ENTERTAINMENT_MUSIC, if (counted >= 2) 4 else 2)
+        if (count(lasts) >= 2) add(Subcategory.ENTERTAINMENT_MUSIC, 2)
+        if (count(issue) >= 3) add(Subcategory.ENTERTAINMENT_BOOK, 5)
+
+        val moments = lines.count { moment.matches(it) }
+        val said = lines.count { sentence.containsMatchIn(it) }
+        if (moments >= 2 && said >= 2 && prices == 0) add(Subcategory.SOCIAL_CHAT, if (moments >= 4 && said >= 4) 5 else 2)
 
         if (prompt.containsMatchIn(text) || lines.any { prompt.containsMatchIn(it) }) add(Subcategory.TECHNOLOGY_CODE, 3)
         if (address.containsMatchIn(text)) add(Subcategory.TECHNOLOGY_CODE, 2)
