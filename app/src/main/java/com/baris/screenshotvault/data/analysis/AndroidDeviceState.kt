@@ -14,9 +14,13 @@ class AndroidDeviceState @Inject constructor(@ApplicationContext private val con
 
     override fun isTooHot(): Boolean = context.isTooHot()
 
-    override fun workers(pace: Pace): Int {
+    override fun workers(pace: Pace): Int = ask(pace, ::workersFor)
+
+    override fun readers(pace: Pace): Int = ask(pace, ::readersFor)
+
+    private fun ask(pace: Pace, count: (Pace, Int, Long, Boolean, Boolean, Boolean) -> Int): Int {
         val info = ActivityManager.MemoryInfo().also(memory::getMemoryInfo)
         val isWarm = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && power.currentThermalStatus >= PowerManager.THERMAL_STATUS_MODERATE
-        return workersFor(pace, Runtime.getRuntime().availableProcessors(), info.availMem, memory.isLowRamDevice || info.lowMemory, isWarm, power.isPowerSaveMode)
+        return count(pace, Runtime.getRuntime().availableProcessors(), info.availMem, memory.isLowRamDevice || info.lowMemory, isWarm, power.isPowerSaveMode)
     }
 }

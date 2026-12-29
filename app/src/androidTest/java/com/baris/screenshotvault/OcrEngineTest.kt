@@ -75,7 +75,7 @@ class OcrEngineTest {
     }
 
     @Test
-    fun aScriptThatTurnsUpIsLookedForFromThenOn() = runBlocking {
+    fun aScriptThatTurnsUpIsRemembered() = runBlocking {
         engine.recognize(textImage(context, "seen-latin.png", listOf("Order number 48213")))
         assertEquals(emptySet<OcrScript>(), settings.seenScripts)
         assertTrue("서울" in engine.recognize(textImage(context, "seen-ko.png", listOf("서울 날씨 정보", "감사합니다"))))

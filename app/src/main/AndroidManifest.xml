@@ -81,6 +81,12 @@
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
 
+        <!-- Processes that read text side by side: within one, ML Kit reads one picture after the other. -->
+        <service android:name=".data.ocr.ReaderService1" android:exported="false" android:process=":reader1" />
+        <service android:name=".data.ocr.ReaderService2" android:exported="false" android:process=":reader2" />
+        <service android:name=".data.ocr.ReaderService3" android:exported="false" android:process=":reader3" />
+        <service android:name=".data.ocr.ReaderService4" android:exported="false" android:process=":reader4" />
+
         <!-- Asks Google Play services to install the Photo Picker on older devices that lack it. -->
         <service
             android:name="com.google.android.gms.metadata.ModuleDependencies"

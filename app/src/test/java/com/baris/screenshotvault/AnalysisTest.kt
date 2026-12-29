@@ -4,6 +4,7 @@ import com.baris.screenshotvault.data.HeavyWorkGate
 import com.baris.screenshotvault.data.analysis.AnalysisControl
 import com.baris.screenshotvault.data.analysis.AnalysisSettings
 import com.baris.screenshotvault.data.analysis.Pace
+import com.baris.screenshotvault.data.analysis.readersFor
 import com.baris.screenshotvault.data.analysis.workersFor
 import com.baris.screenshotvault.data.ocr.OcrScheduler
 import com.baris.screenshotvault.data.ocr.OcrScript
@@ -36,6 +37,22 @@ class AnalysisTest {
         assertEquals(1, workers(Pace.FAST, small = true))
         assertEquals(1, workers(Pace.FAST, free = gigabyte / 4))
         assertEquals(2, workers(Pace.FAST, free = gigabyte / 2))
+    }
+
+    @Test
+    fun severalProcessesReadWhereThereAreCoresAndMemory() {
+        fun readers(pace: Pace, cores: Int = 8, free: Long = 4 * gigabyte, small: Boolean = false, warm: Boolean = false, saving: Boolean = false) =
+            readersFor(pace, cores, free, small, warm, saving)
+        assertEquals(3, readers(Pace.BALANCED))
+        assertEquals(4, readers(Pace.FAST))
+        assertEquals(2, readers(Pace.BALANCED, cores = 4))
+        assertEquals(1, readers(Pace.BALANCED, cores = 2))
+        assertEquals(2, readers(Pace.FAST, warm = true))
+        assertEquals(1, readers(Pace.SAVING))
+        assertEquals(1, readers(Pace.FAST, saving = true))
+        assertEquals(1, readers(Pace.FAST, small = true))
+        assertEquals(1, readers(Pace.FAST, free = gigabyte / 4))
+        assertEquals(4, readers(Pace.FAST, free = gigabyte + gigabyte / 2))
     }
 
     private val calls = mutableListOf<String>()

@@ -28,8 +28,6 @@ private const val WORK_MS = 8 * 60_000L
 /** Large, as time ends a run. It only makes sure that a run looks at the database again now and then. */
 private const val IMAGES = 1_000
 
-/** Texts are read one after the other, whatever is asked for. A second worker opens the next image meanwhile; a third would only wait. */
-private const val READERS = 2
 private const val NOTICE_MS = 2_000L
 private const val COOLING_MS = 20_000L
 
@@ -56,10 +54,9 @@ class AnalysisWork @Inject constructor(
     private val dao: ScreenshotDao,
 ) {
     private suspend fun process(step: AnalysisStep, shouldPause: () -> Boolean): Boolean {
-        val workers = { device.workers(settings.pace) }
         return when (step) {
-            AnalysisStep.TEXTS -> texts.run(IMAGES, { workers().coerceAtMost(READERS) }, shouldPause)
-            AnalysisStep.PICTURES -> pictures.run(IMAGES, workers, shouldPause)
+            AnalysisStep.TEXTS -> texts.run(IMAGES, { device.readers(settings.pace) }, shouldPause)
+            AnalysisStep.PICTURES -> pictures.run(IMAGES, { device.workers(settings.pace) }, shouldPause)
         }
     }
 

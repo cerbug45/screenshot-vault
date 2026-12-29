@@ -49,8 +49,9 @@ class PrefsAnalysisSettings @Inject constructor(@ApplicationContext context: Con
         set(value) = store("scripts", value?.plus(OcrScript.LATIN))
 
     override var seenScripts: Set<OcrScript>
-        get() = stored("seenScripts").orEmpty()
-        set(value) = store("seenScripts", value)
+        // Under a new name: earlier versions noted scripts here that were only icons.
+        get() = stored("foundScripts").orEmpty()
+        set(value) = store("foundScripts", value)
 
     private fun stored(key: String): Set<OcrScript>? =
         store.getString(key, null)?.split(',')?.let { names -> OcrScript.entries.filter { it.name in names }.toSet() }

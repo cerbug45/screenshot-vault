@@ -64,10 +64,10 @@ import com.baris.screenshotvault.data.importing.WorkManagerImportScheduler
 import com.baris.screenshotvault.core.premium.Entitlements
 import com.baris.screenshotvault.data.ocr.DeviceLanguages
 import com.baris.screenshotvault.feature.premium.Premium
-import com.baris.screenshotvault.data.ocr.MlKitOcrEngine
 import com.baris.screenshotvault.data.ocr.OcrEngine
 import com.baris.screenshotvault.data.ocr.PostponedFile
 import com.baris.screenshotvault.data.ocr.PostponedImages
+import com.baris.screenshotvault.data.ocr.SharedOcrEngine
 import com.baris.screenshotvault.data.ocr.OcrScheduler
 import com.baris.screenshotvault.data.ocr.WorkManagerOcrScheduler
 import com.baris.screenshotvault.data.repository.DefaultScreenshotRepository
@@ -160,7 +160,7 @@ abstract class RepositoryModule {
     abstract fun bindWatchScheduler(impl: WorkManagerWatchScheduler): WatchScheduler
 
     @Binds
-    abstract fun bindOcrEngine(impl: MlKitOcrEngine): OcrEngine
+    abstract fun bindOcrEngine(impl: SharedOcrEngine): OcrEngine
 
     @Binds
     abstract fun bindTextJudge(impl: Judge): TextJudge
