@@ -67,6 +67,14 @@ interface ImageStore {
         throw ImageStoreException(com.baris.screenshotvault.domain.model.ImportError.INACCESSIBLE)
     }
 
+    /**
+     * The whole image upright and with about [pixels] pixels at most, as a bitmap that can be drawn on. It belongs to the
+     * caller. Throws like [forEachTile].
+     */
+    suspend fun picture(uri: String, pixels: Long): android.graphics.Bitmap {
+        throw ImageStoreException(com.baris.screenshotvault.domain.model.ImportError.INACCESSIBLE)
+    }
+
     /** The image upright and small, for comparing it with others. Null if it is damaged. Throws like [forEachTile]. */
     suspend fun preview(uri: String): Pixels? = null
 

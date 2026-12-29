@@ -17,6 +17,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -40,13 +41,15 @@ internal fun TagSection(
     var adding by rememberSaveable { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("") }
     val (removed, active) = tags.partition { it.isRemoved }
+    // A touch on a tag removes it, which happens by mistake too.
+    var last by remember { mutableStateOf<ImageTag?>(null) }
 
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         active.forEach { tag ->
             val label = tagLabel(tag)
             InputChip(
                 selected = false,
-                onClick = { onRemove(tag.tagId) },
+                onClick = { last = tag; onRemove(tag.tagId) },
                 label = { Text(label) },
                 shape = CircleShape,
                 trailingIcon = {
@@ -60,6 +63,13 @@ internal fun TagSection(
             shape = CircleShape,
             leadingIcon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null, Modifier.size(18.dp)) },
         )
+    }
+    last?.takeIf { tag -> active.none { it.tagId == tag.tagId } }?.let { tag ->
+        TextButton({
+            // A tag of the app stays on the list of removed ones; one of the user's own is simply gone.
+            if (removed.any { it.tagId == tag.tagId }) onRestore(tag.tagId) else tag.customName?.let(onAdd)
+            last = null
+        }) { Text(stringResource(R.string.tag_undo, tagLabel(tag))) }
     }
 
     if (adding) {

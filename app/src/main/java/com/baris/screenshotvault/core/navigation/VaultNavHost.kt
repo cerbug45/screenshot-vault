@@ -88,11 +88,22 @@ import com.baris.screenshotvault.feature.home.HomeActions
 import com.baris.screenshotvault.feature.home.HomeRoute
 import com.baris.screenshotvault.feature.review.ReviewRoute
 import com.baris.screenshotvault.feature.search.SearchRoute
+import com.baris.screenshotvault.feature.settings.SettingsPage
+import com.baris.screenshotvault.feature.settings.SettingsPageScreen
 import com.baris.screenshotvault.feature.settings.SettingsScreen
+import com.baris.screenshotvault.feature.share.SafeShareRoute
+import com.baris.screenshotvault.core.premium.PremiumFeature
+import com.baris.screenshotvault.feature.premium.LocalPremiumDoor
+import com.baris.screenshotvault.feature.premium.PremiumScreen
+import com.baris.screenshotvault.feature.premium.WithAds
+import androidx.compose.runtime.CompositionLocalProvider
 import com.baris.screenshotvault.feature.premium.PremiumOnly
 
 private const val DETAIL_ROUTE = "detail/{id}"
 private const val SETTINGS_ROUTE = "settings"
+private const val SETTINGS_PAGE_ROUTE = "settings/{page}"
+private const val PREMIUM_ROUTE = "premium?feature={feature}"
+private const val SHARE_ROUTE = "share/{id}"
 private const val GALLERY_ROUTE = "gallery"
 private const val COLLECTIONS_ROUTE = "collections"
 private const val TOOLS_ROUTE = "tools"
@@ -113,7 +124,7 @@ private const val TRIP_ROUTE = "trip/{id}"
 private const val SENSITIVE_ROUTE = "sensitive/{kind}"
 
 /** Screens that use the whole height and have a way back instead of the tabs. */
-private val fullScreen = setOf(DETAIL_ROUTE, RELATIONS_ROUTE, COMPARE_ROUTE, SENSITIVE_ROUTE, Tool.ASSISTANT.route)
+private val fullScreen = setOf(DETAIL_ROUTE, PREMIUM_ROUTE, SHARE_ROUTE, RELATIONS_ROUTE, COMPARE_ROUTE, SENSITIVE_ROUTE, Tool.ASSISTANT.route)
 
 private val idArgument = listOf(navArgument("id") { type = NavType.LongType })
 
@@ -138,7 +149,7 @@ enum class TopDestination(
         "home", R.string.nav_home, R.drawable.ic_home, R.drawable.ic_home_filled,
         setOf(
             GALLERY_ROUTE, COLLECTIONS_ROUTE, BACKUP_ROUTE, FAVORITES_ROUTE, ALBUMS_ROUTE, REVIEW_ROUTE, CATEGORY_ROUTE, TAGS_ROUTE, TAG_ROUTE,
-            SMART_ROUTE, SMART_ALBUM_ROUTE, SETTINGS_ROUTE,
+            SMART_ROUTE, SMART_ALBUM_ROUTE, SETTINGS_ROUTE, SETTINGS_PAGE_ROUTE,
         ) + toolScreens,
     ),
     Search("search", R.string.nav_search, R.drawable.ic_search, R.drawable.ic_search),
@@ -186,7 +197,8 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
         }
     }
 
-    Scaffold(
+    val door: (PremiumFeature?) -> Unit = { navController.open(if (it == null) "premium" else "premium?feature=${it.name}") }
+    CompositionLocalProvider(LocalPremiumDoor provides door) { WithAds { Scaffold(
         containerColor = Color.Transparent,
         bottomBar = {
             val current = entry?.destination?.route
@@ -214,12 +226,10 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
                         onTool = { navController.open(it.route) },
                         onSettings = { navController.open(SETTINGS_ROUTE) },
                         onGallery = { navController.open(GALLERY_ROUTE) },
-                        onFavorites = { navController.open(FAVORITES_ROUTE) },
                         onAlbums = { navController.open(ALBUMS_ROUTE) },
                         onCollections = { navController.open(COLLECTIONS_ROUTE) },
                         onOpen = openDetail,
                         onCategory = { navController.open("category/${it.key}") },
-                        onStatistics = { navController.open(Tool.STATISTICS.route) },
                         onBackup = { navController.open(BACKUP_ROUTE) },
                     ),
                 )
@@ -243,7 +253,24 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
                 FavoritesRoute(onBack = { navController.popBackStack() }, onOpen = openDetail)
             }
             composable(REVIEW_ROUTE) { ReviewRoute(onBack = { navController.popBackStack() }, onOpen = openDetail) }
-            composable(SETTINGS_ROUTE) { SettingsScreen(prefs, onBack = { navController.popBackStack() }) }
+            composable(SETTINGS_ROUTE) {
+                SettingsScreen(
+                    prefs, onBack = { navController.popBackStack() }, onPremium = { navController.open("premium") },
+                    onBackup = { navController.open(BACKUP_ROUTE) }, onPage = { navController.open("settings/${it.name}") },
+                )
+            }
+            composable(SETTINGS_PAGE_ROUTE) { entry ->
+                val page = SettingsPage.entries.firstOrNull { it.name == entry.arguments?.getString("page") } ?: SettingsPage.PRIVACY
+                SettingsPageScreen(page, prefs, onBack = { navController.popBackStack(SETTINGS_PAGE_ROUTE, inclusive = true) })
+            }
+            composable(PREMIUM_ROUTE, arguments = listOf(navArgument("feature") { type = NavType.StringType; nullable = true })) { entry ->
+                val name = entry.arguments?.getString("feature")
+                PremiumScreen(PremiumFeature.entries.firstOrNull { it.name == name }, onBack = { navController.popBackStack(PREMIUM_ROUTE, inclusive = true) })
+            }
+            composable(SHARE_ROUTE, arguments = idArgument) {
+                val back: () -> Unit = { navController.popBackStack(SHARE_ROUTE, inclusive = true) }
+                PremiumOnly(PremiumFeature.SAFE_SHARE, back) { SafeShareRoute(back) }
+            }
             composable(BACKUP_ROUTE) { BackupScreen(onBack = { navController.popBackStack() }) }
             composable(ALBUMS_ROUTE) {
                 AlbumImportRoute(
@@ -280,13 +307,13 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
                 VaultRoute(onBack = { navController.popBackStack() }, onOpen = openDetail, onFound = { navController.open("sensitive/${it.name}") })
             }
             composable(SENSITIVE_ROUTE) { SensitiveRoute(onBack = { navController.popBackStack(SENSITIVE_ROUTE, inclusive = true) }, onOpen = openDetail) }
-            composable(Tool.FINANCE.route) { PremiumOnly(onBack = { navController.popBackStack() }) { FinanceRoute(onBack = { navController.popBackStack() }, onOpen = openDetail) } }
-            composable(Tool.PRODUCTS.route) { PremiumOnly(onBack = { navController.popBackStack() }) { ProductsRoute(onBack = { navController.popBackStack() }, onProduct = { navController.open("product/$it") }, onOpen = openDetail) } }
+            composable(Tool.FINANCE.route) { PremiumOnly(PremiumFeature.FINANCE, onBack = { navController.popBackStack() }) { FinanceRoute(onBack = { navController.popBackStack() }, onOpen = openDetail) } }
+            composable(Tool.PRODUCTS.route) { PremiumOnly(PremiumFeature.PRODUCTS, onBack = { navController.popBackStack() }) { ProductsRoute(onBack = { navController.popBackStack() }, onProduct = { navController.open("product/$it") }, onOpen = openDetail) } }
             composable(PRODUCT_ROUTE, arguments = idArgument) { ProductRoute(onBack = { navController.popBackStack() }, onOpen = openDetail) }
-            composable(Tool.TRIPS.route) { PremiumOnly(onBack = { navController.popBackStack() }) { TripsRoute(onBack = { navController.popBackStack() }, onTrip = { navController.open("trip/$it") }) } }
+            composable(Tool.TRIPS.route) { PremiumOnly(PremiumFeature.TRIPS, onBack = { navController.popBackStack() }) { TripsRoute(onBack = { navController.popBackStack() }, onTrip = { navController.open("trip/$it") }) } }
             composable(TRIP_ROUTE, arguments = idArgument) { TripRoute(onBack = { navController.popBackStack(TRIP_ROUTE, inclusive = true) }, onOpen = openDetail) }
             composable(Tool.REMINDERS.route) { RemindersRoute(onBack = { navController.popBackStack() }, onOpen = openDetail) }
-            composable(Tool.STATISTICS.route) { PremiumOnly(onBack = { navController.popBackStack() }) { StatisticsRoute(onBack = { navController.popBackStack() }, onTool = { navController.open(it.route) }, onTags = { navController.open(TAGS_ROUTE) }) } }
+            composable(Tool.STATISTICS.route) { PremiumOnly(PremiumFeature.STATISTICS, onBack = { navController.popBackStack() }) { StatisticsRoute(onBack = { navController.popBackStack() }, onTool = { navController.open(it.route) }, onTags = { navController.open(TAGS_ROUTE) }) } }
             composable(Tool.ASSISTANT.route) { AssistantRoute(onBack = { navController.popBackStack() }, onOpen = openDetail) }
             composable(DETAIL_ROUTE, arguments = idArgument) {
                 DetailRoute(
@@ -295,6 +322,7 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
                     onOpen = { id -> navController.navigate("detail/$id") },
                     onRelations = { id -> navController.navigate("relations/$id") },
                     onProduct = { id -> navController.navigate("product/$id") },
+                    onSafeShare = { id -> navController.open("share/$id") },
                 )
             }
             composable(RELATIONS_ROUTE, arguments = idArgument) {
@@ -306,6 +334,7 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
             }
         }
     }
+    } }
     LaunchedEffect(openReminders) {
         if (openReminders) {
             // The host has to know its screens first.

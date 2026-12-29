@@ -2,8 +2,10 @@ package com.baris.screenshotvault
 
 import com.baris.screenshotvault.data.category.Categorizer
 import android.app.Application
+import com.baris.screenshotvault.core.share.Outbox
 import com.baris.screenshotvault.data.vault.VaultTransfer
 import com.baris.screenshotvault.di.ApplicationScope
+import com.baris.screenshotvault.feature.premium.Premium
 import com.baris.screenshotvault.domain.repository.ScreenshotRepository
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
@@ -38,7 +40,13 @@ class ScreenshotVaultApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        scope.launch(Dispatchers.IO) { runCatching { VaultTransfer.tidyUp(this@ScreenshotVaultApp) } }
+        Premium.reload(this)
+        scope.launch(Dispatchers.IO) {
+            runCatching {
+                VaultTransfer.tidyUp(this@ScreenshotVaultApp)
+                Outbox.clear(this@ScreenshotVaultApp)
+            }
+        }
         // Reads screenshots from earlier versions and anything interrupted by the last shutdown.
         scope.launch { runCatching { repository.resumeOcr() } }
         // A database error must not take the app down; the next start picks the work up again.

@@ -82,9 +82,30 @@ class NavigationTest {
     @Test
     fun homeSearchShortcutThenHomeTabReturnsHome() {
         home()
-        compose.onNode(hasContentDescription(text(R.string.home_search_hint))).performClick()
+        tap(R.string.home_search_hint)
         shows(R.string.empty_search)
         tap(R.string.nav_home)
         home()
+    }
+
+    @Test
+    fun aLockedToolSaysWhatPremiumIs() {
+        home()
+        tap(R.string.tools_title)
+        tap(R.string.statistics_title)
+        shows(R.string.premium_no_ads)
+    }
+
+    @Test
+    fun settingsAreOneListWithScreensBehindIt() {
+        home()
+        compose.onNode(hasContentDescription(text(R.string.settings))).performClick()
+        tap(R.string.analysis_title)
+        shows(R.string.visual_switch)
+        // What few people need is there, but not in the way.
+        compose.onNode(hasText(text(R.string.scripts_title))).assertDoesNotExist()
+        tap(R.string.advanced)
+        compose.onNode(hasText(text(R.string.scripts_title))).performScrollTo()
+        shows(R.string.scripts_title)
     }
 }

@@ -64,12 +64,15 @@ class ImportManager @Inject constructor(
     }
 
     fun import(uris: List<String>, sourceId: Long? = null, repairOnly: Boolean = false) {
+        scope.launch { importNow(uris, sourceId, repairOnly) }
+    }
+
+    /** Returns once everything is safely queued. */
+    suspend fun importNow(uris: List<String>, sourceId: Long? = null, repairOnly: Boolean = false) {
         val wanted = uris.filterNot(::isPreviewUri)
         if (wanted.isEmpty()) return // The picker was cancelled, or only previews were handed over.
-        scope.launch {
-            processor.enqueue(wanted, sourceId, repairOnly)
-            start()
-        }
+        processor.enqueue(wanted, sourceId, repairOnly)
+        start()
     }
 
     private suspend fun start() {

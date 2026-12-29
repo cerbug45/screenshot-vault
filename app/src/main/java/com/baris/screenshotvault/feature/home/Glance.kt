@@ -1,12 +1,8 @@
 package com.baris.screenshotvault.feature.home
 
-import com.baris.screenshotvault.feature.premium.isPremium
-import com.baris.screenshotvault.feature.premium.PremiumTools
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.platform.LocalContext
-import android.widget.Toast
+import com.baris.screenshotvault.core.premium.PremiumFeature
+import com.baris.screenshotvault.feature.premium.PremiumMark
+import com.baris.screenshotvault.feature.premium.isUnlocked
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -80,16 +76,7 @@ class GlanceViewModel @Inject constructor(reminders: ReminderDao, life: LifeDao)
 fun Glance(onTool: (Tool) -> Unit, viewModel: GlanceViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val current = state?.takeIf { !it.isEmpty } ?: return
-    val premium = isPremium()
-    val context = LocalContext.current
-    val hint = stringResource(R.string.premium_locked_hint)
-    fun open(tool: Tool) {
-        if (premium || tool !in PremiumTools) onTool(tool) else Toast.makeText(context, hint, Toast.LENGTH_SHORT).show()
-    }
-    SectionTitle(
-        stringResource(R.string.home_glance), Modifier.padding(start = ScreenEdge, top = 12.dp, end = 8.dp),
-        action = (if (premium) "" else "🔒 ") + stringResource(R.string.statistics_title), onAction = { open(Tool.STATISTICS) },
-    )
+    SectionTitle(stringResource(R.string.home_glance), Modifier.padding(start = ScreenEdge, top = 12.dp, end = 8.dp))
     Group(Modifier.padding(horizontal = ScreenEdge)) {
         current.reminder?.let {
             val day = Instant.ofEpochMilli(it.dueAt).atZone(ZoneId.systemDefault()).toLocalDate()
@@ -99,16 +86,16 @@ fun Glance(onTool: (Tool) -> Unit, viewModel: GlanceViewModel = hiltViewModel())
             ) { Chevron() }
         }
         current.trip?.let {
-            GroupRow(it.name, Modifier.clickable { open(Tool.TRIPS) }, R.drawable.ic_trip, LocalDate.ofEpochDay(it.startDay).shown()) { if (premium) Chevron() else Lock() }
+            GroupRow(it.name, Modifier.clickable { onTool(Tool.TRIPS) }, R.drawable.ic_trip, LocalDate.ofEpochDay(it.startDay).shown()) { End(PremiumFeature.TRIPS) }
         }
         if (current.spent.isNotEmpty()) {
             GroupRow(
-                stringResource(R.string.home_spent), Modifier.clickable { open(Tool.FINANCE) }, R.drawable.ic_finance,
+                stringResource(R.string.home_spent), Modifier.clickable { onTool(Tool.FINANCE) }, R.drawable.ic_finance,
                 current.spent.joinToString(" · ") { (currency, total) -> shownMoney(total, currency) },
-            ) { if (premium) Chevron() else Lock() }
+            ) { End(PremiumFeature.FINANCE) }
         }
     }
 }
 
 @Composable
-private fun Lock() = Icon(painterResource(R.drawable.ic_lock), stringResource(R.string.premium_locked_hint), Modifier.size(18.dp))
+private fun End(feature: PremiumFeature) = if (isUnlocked(feature)) Chevron() else PremiumMark(feature)

@@ -142,6 +142,12 @@ object DocumentReader {
     private val company = Regex("""(?i)(\bA\.?\s?Ş\.?|\bLTD\b|\bŞTİ\b|\bGMBH\b|\bS\.?A\.?S?\b|\bLTDA\b|\bINC\b|\bLLC\b|\bPT\b|\bAG\b|\bCo\.)""")
     private val hotel = Words("otel,hotel,oteli,hôtel,resort,hostel,pansiyon,apart,suites")
     private val route = Regex("""(?<![\p{L}\d])([A-ZİŞÇÖÜĞ]{3})\s*(?:-|–|—|→|>|/|to|✈)\s*([A-ZİŞÇÖÜĞ]{3})(?![\p{L}\d])""")
+
+    /** "Gate B42", "Koltuk 14A": a place to be, which only a real ticket names. */
+    private val spot = Regex(
+        """(?i)(?<!\p{L})(?:gate|kap[ıi]|flugsteig|porte|puerta|port[ãa]o|gerbang|seat|koltuk|sitz(?:platz)?|si[èe]ge|asiento|assento|kursi|peron|gleis|platform)""" +
+            """[ :.]{1,3}[a-z]?\d{1,3}[a-z]?(?![\p{L}\d])""",
+    )
     private val cities = Regex("""(\p{L}[\p{L} .]{2,24}?)\s*(?:-|–|—|→|>|✈)\s*(\p{L}[\p{L} .]{2,24})""")
     private val reference = Regex(
         """(?i)(?:pnr|rezervasyon(?: no| kodu| numarası)?|booking(?: reference| code| number| no)?|reservation(?: number| code)?|confirmation(?: number| code)?|buchungs(?:nummer|code)|buchungscode|référence|code de réservation|localizador|código de reserva|localizador|kode booking|fiş no|fatura no|sipariş (?:no|numarası)|invoice (?:no|number)|order (?:no|number)|rechnungs(?:nummer|-nr\.?)|bestellnummer|facture n[°o]|numéro de commande|número de pedido|número do pedido|nomor pesanan|receipt (?:no|number))\s*[.:#]*\s*([A-Z0-9][A-Z0-9-]{3,19})""",
@@ -189,8 +195,10 @@ object DocumentReader {
         val code = lines.firstNotNullOfOrNull { line ->
             reference.find(line)?.groupValues?.get(1)?.uppercase()?.takeIf { code -> code.any { it.isDigit() } || code.length in 5..8 }
         }
-        // A ticket or a booking is for a day, a time or a route: a page about hotels has none of them.
-        val isForSomething = dates.isNotEmpty() || code != null || lines.any { DayReader.time(it) != null || route.containsMatchIn(it) }
+        // A ticket or a booking is for a day, a time, a route or a seat: a page about hotels has none of them.
+        val isForSomething = dates.isNotEmpty() || code != null || lines.any {
+            DayReader.time(it) != null || route.containsMatchIn(it) || spot.containsMatchIn(it)
+        }
         if (type.travel && !isForSomething) type = DocumentType.NONE
         if (type == DocumentType.NONE) return DocumentFacts()
         val margin = best.second - scored[1].second

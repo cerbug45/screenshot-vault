@@ -1,5 +1,6 @@
 package com.baris.screenshotvault.data.ocr
 
+import com.baris.screenshotvault.core.insight.WordBox
 import java.lang.Character.UnicodeScript
 
 /** The bundled ML Kit models. Each non-Latin model also reads Latin letters. */
@@ -19,6 +20,8 @@ data class OcrLine(
     val bottom: Int,
     val confidence: Float,
     val script: OcrScript,
+    /** The single words, only filled in where someone asks for them. */
+    val words: List<WordBox> = emptyList(),
 )
 
 /**

@@ -42,7 +42,11 @@ import com.baris.screenshotvault.R
 import com.baris.screenshotvault.core.category.VisualMapper
 import com.baris.screenshotvault.core.database.ScreenshotDao
 import com.baris.screenshotvault.core.designsystem.Chevron
+import com.baris.screenshotvault.core.designsystem.ConfirmDialog
 import com.baris.screenshotvault.core.designsystem.EditDialog
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.res.painterResource
 import com.baris.screenshotvault.core.designsystem.Group
 import com.baris.screenshotvault.core.designsystem.GroupRow
 import com.baris.screenshotvault.data.analysis.AnalysisChoices
@@ -138,6 +142,8 @@ fun AnalysisSection(viewModel: AnalysisSettingsViewModel = hiltViewModel()) {
     val texts by viewModel.texts.collectAsStateWithLifecycle()
     val choices by viewModel.control.choices.collectAsStateWithLifecycle()
     var choosing by rememberSaveable { mutableStateOf(false) }
+    var advanced by rememberSaveable { mutableStateOf(false) }
+    var rereading by rememberSaveable { mutableStateOf(false) }
     Group {
         GroupRow(
             stringResource(if (choices.paused) R.string.analysis_paused else R.string.statistics_text), icon = R.drawable.ic_text,
@@ -162,11 +168,20 @@ fun AnalysisSection(viewModel: AnalysisSettingsViewModel = hiltViewModel()) {
             }
         }
         Background(choices.inBackground, viewModel.control::setInBackground)
+        GroupRow(stringResource(R.string.advanced), Modifier.clickable { advanced = !advanced }, R.drawable.ic_settings) {
+            Icon(painterResource(R.drawable.ic_expand), null, Modifier.rotate(if (advanced) 180f else 0f))
+        }
+    }
+    if (advanced) Group(Modifier.padding(top = 12.dp)) {
         GroupRow(
             stringResource(R.string.scripts_title), Modifier.clickable { choosing = true }, R.drawable.ic_language,
             choices.scripts?.map { stringResource(it.label) }?.joinToString(", ") ?: stringResource(R.string.scripts_auto),
         ) { Chevron() }
         Paces(choices, viewModel.control::setPace)
+        GroupRow(stringResource(R.string.read_again), Modifier.clickable { rereading = true }, R.drawable.ic_restore, stringResource(R.string.read_again_text))
+    }
+    if (rereading) {
+        ConfirmDialog(stringResource(R.string.read_again), stringResource(R.string.read_again_note), stringResource(R.string.ocr_retry), { rereading = false }, viewModel::readAllAgain)
     }
     if (choosing) Scripts(choices.scripts, { choosing = false }) { choosing = false; viewModel.control.setScripts(it) }
 }

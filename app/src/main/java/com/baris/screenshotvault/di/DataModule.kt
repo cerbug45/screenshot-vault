@@ -53,10 +53,17 @@ import com.baris.screenshotvault.data.insight.SearchHistory
 import com.baris.screenshotvault.data.insight.StoredSearchHistory
 import com.baris.screenshotvault.data.importing.FolderAccess
 import com.baris.screenshotvault.data.importing.FolderScanner
+import com.baris.screenshotvault.data.importing.FolderWatch
 import com.baris.screenshotvault.data.importing.ImportProcessor
+import com.baris.screenshotvault.data.importing.PreferencesWatchList
+import com.baris.screenshotvault.data.importing.WatchList
+import com.baris.screenshotvault.data.importing.WatchScheduler
+import com.baris.screenshotvault.data.importing.WorkManagerWatchScheduler
 import com.baris.screenshotvault.data.importing.ImportScheduler
 import com.baris.screenshotvault.data.importing.WorkManagerImportScheduler
+import com.baris.screenshotvault.core.premium.Entitlements
 import com.baris.screenshotvault.data.ocr.DeviceLanguages
+import com.baris.screenshotvault.feature.premium.Premium
 import com.baris.screenshotvault.data.ocr.MlKitOcrEngine
 import com.baris.screenshotvault.data.ocr.OcrEngine
 import com.baris.screenshotvault.data.ocr.OcrScheduler
@@ -142,6 +149,12 @@ abstract class RepositoryModule {
     abstract fun bindFolderAccess(impl: FolderScanner): FolderAccess
 
     @Binds
+    abstract fun bindWatchList(impl: PreferencesWatchList): WatchList
+
+    @Binds
+    abstract fun bindWatchScheduler(impl: WorkManagerWatchScheduler): WatchScheduler
+
+    @Binds
     abstract fun bindOcrEngine(impl: MlKitOcrEngine): OcrEngine
 
     @Binds
@@ -188,6 +201,9 @@ abstract class RepositoryModule {
 @InstallIn(SingletonComponent::class)
 object DeviceModule {
     @Provides
+    fun provideEntitlements(): Entitlements = Entitlements(Premium::has)
+
+    @Provides
     fun provideDeviceLanguages(): DeviceLanguages = DeviceLanguages {
         val all = LocaleList.getDefault()
         (0 until all.size()).map { all[it].toLanguageTag() }
@@ -229,6 +245,7 @@ interface AnalysisEntryPoint {
 @InstallIn(SingletonComponent::class)
 interface ImportEntryPoint {
     fun importProcessor(): ImportProcessor
+    fun folderWatch(): FolderWatch
     fun importScheduler(): ImportScheduler
     fun ocrScheduler(): OcrScheduler
 }

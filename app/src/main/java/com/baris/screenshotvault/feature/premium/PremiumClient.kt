@@ -1,14 +1,18 @@
 package com.baris.screenshotvault.feature.premium
 
 import android.content.Context
+import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.ClearCredentialException
 import com.baris.screenshotvault.BuildConfig
 import com.baris.screenshotvault.R
 import com.google.android.gms.tasks.Task
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.firebase.auth.AuthCredential
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.GoogleAuthProvider
 import java.net.HttpURLConnection
 import java.net.URL
@@ -36,11 +40,42 @@ private suspend fun <T> Task<T>.await(): T = suspendCoroutine { next ->
 suspend fun signIn(context: Context) {
     val auth = FirebaseAuth.getInstance()
     if (auth.currentUser != null) return
+    auth.signInWithCredential(askGoogle(context)).await()
+}
+
+private suspend fun askGoogle(context: Context): AuthCredential {
     val option = GetSignInWithGoogleOption.Builder(context.getString(R.string.default_web_client_id)).build()
     val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
     val credential = CredentialManager.create(context).getCredential(context, request).credential
-    val idToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
-    auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
+    return GoogleAuthProvider.getCredential(GoogleIdTokenCredential.createFrom(credential.data).idToken, null)
+}
+
+/** The address of the account a code was used with, or null. An account is only made for that. */
+fun signedInAs(): String? = try {
+    FirebaseAuth.getInstance().currentUser?.let { it.email ?: "" }
+} catch (_: IllegalStateException) {
+    null // A build without Firebase's settings.
+}
+
+suspend fun signOut(context: Context) {
+    FirebaseAuth.getInstance().signOut()
+    try {
+        CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest())
+    } catch (_: ClearCredentialException) {
+        // Only means that the sheet may offer the same account first the next time.
+    }
+}
+
+/** Deletes the account with Firebase for good. After a while Google wants to see the person again first. */
+suspend fun deleteAccount(context: Context) {
+    val user = FirebaseAuth.getInstance().currentUser ?: return
+    try {
+        user.delete().await()
+    } catch (_: FirebaseAuthRecentLoginRequiredException) {
+        user.reauthenticate(askGoogle(context)).await()
+        user.delete().await()
+    }
+    signOut(context)
 }
 
 suspend fun redeem(code: String): RedeemResult = withContext(Dispatchers.IO) {

@@ -25,8 +25,8 @@ data class HomeState(
     val recent: List<Screenshot>,
     /** The fullest categories with how many images each has. */
     val categories: List<Pair<CatalogCategory, Int>>,
-    /** Images whose text has been read. */
-    val analysed: Int = 0,
+    /** Images whose text is still to be read. */
+    val reading: Int = 0,
 )
 
 @HiltViewModel
@@ -41,7 +41,7 @@ class HomeViewModel @Inject constructor(
         screenshots.observeRecent(RECENT),
         screenshots.observeCategoryCounts(),
         screenshots.observeOcrProgress().onStart { emit(OcrProgress(0, 0, 0)) },
-    ) { stats, recent, counts, progress -> HomeState(stats, recent, fullest(counts), progress.completed) }
+    ) { stats, recent, counts, progress -> HomeState(stats, recent, fullest(counts), progress.waiting) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private fun fullest(counts: Map<CatalogCategory, Int>) = CatalogCategory.sorted

@@ -151,6 +151,12 @@ class DocumentReaderTest {
     }
 
     @Test
+    fun aGateMakesABoardingPass() {
+        assertEquals(DocumentType.FLIGHT, DocumentReader.read("Boarding pass\nGate B42", null, null, LocalDate.of(2026, 3, 1)).type)
+        assertEquals(DocumentType.FLIGHT, DocumentReader.read("Biniş kartı\nKoltuk: 14A", null, null, LocalDate.of(2026, 3, 1)).type)
+    }
+
+    @Test
     fun theClockOfThePhoneIsNotTheTimeOfTheFlight() {
         val facts = DocumentReader.read("21:07 VoLTE 64\nBİNİŞ KARTI\nUçuş no TK2408\n12.03.2026\nBiniş saati 14:35\nKapı 12", null, null, LocalDate.of(2026, 3, 1))
         assertEquals(DocumentType.FLIGHT, facts.type)

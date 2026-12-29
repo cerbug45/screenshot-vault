@@ -38,7 +38,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.baris.screenshotvault.R
 import com.baris.screenshotvault.core.database.OrganizerDao
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.remember
 import com.baris.screenshotvault.core.designsystem.ConfirmDialog
+import com.baris.screenshotvault.core.premium.PremiumFeature
+import com.baris.screenshotvault.feature.premium.PremiumMark
+import com.baris.screenshotvault.feature.premium.premiumGate
+import com.baris.screenshotvault.feature.share.ShareStatus
+import com.baris.screenshotvault.feature.share.ShareViewModel
 import com.baris.screenshotvault.core.designsystem.EditDialog
 import com.baris.screenshotvault.core.designsystem.TextFieldRow
 import com.baris.screenshotvault.core.insight.RelationKind
@@ -130,7 +139,12 @@ private enum class Ask { TAG, CATEGORY, DELETE }
 
 /** What can be done with the marked images. */
 @Composable
-fun SelectionBar(selection: Selection, modifier: Modifier = Modifier, viewModel: SelectionViewModel = hiltViewModel()) {
+fun SelectionBar(
+    selection: Selection, modifier: Modifier = Modifier, viewModel: SelectionViewModel = hiltViewModel(), sharing: ShareViewModel = hiltViewModel(),
+) {
+    ShareStatus(sharing)
+    val pdf = premiumGate(PremiumFeature.PDF)
+    var more by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val result by viewModel.result.collectAsStateWithLifecycle()
     var ask by rememberSaveable { mutableStateOf<Ask?>(null) }
@@ -153,11 +167,21 @@ fun SelectionBar(selection: Selection, modifier: Modifier = Modifier, viewModel:
     Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainer) {
         Row(Modifier.padding(horizontal = 4.dp, vertical = 6.dp)) {
             val one = Modifier.weight(1f)
-            Action(R.drawable.ic_favorite_border, stringResource(R.string.favorite), one) { finish(viewModel::favorite) }
+            Action(R.drawable.ic_share, stringResource(R.string.share), one) { sharing.images(selection.ids) }
             Action(R.drawable.ic_tag, stringResource(R.string.tag_add), one) { name = ""; ask = Ask.TAG }
             Action(R.drawable.ic_category, stringResource(R.string.category_title), one) { ask = Ask.CATEGORY }
-            Action(R.drawable.ic_link, stringResource(R.string.selection_relate), one, enabled = selection.ids.size > 1) { finish(viewModel::relate) }
             Action(R.drawable.ic_delete, stringResource(R.string.delete), one) { ask = Ask.DELETE }
+            Box(one) {
+                Action(R.drawable.ic_more, stringResource(R.string.more), Modifier.fillMaxWidth()) { more = true }
+                DropdownMenu(more, { more = false }) {
+                    DropdownMenuItem({ Text(stringResource(R.string.favorite)) }, { more = false; finish(viewModel::favorite) })
+                    if (selection.ids.size > 1) DropdownMenuItem({ Text(stringResource(R.string.selection_relate)) }, { more = false; finish(viewModel::relate) })
+                    DropdownMenuItem(
+                        { Text(stringResource(R.string.share_pdf)) }, { more = false; pdf { sharing.pdf(selection.ids.sorted()) } },
+                        trailingIcon = { PremiumMark(PremiumFeature.PDF) },
+                    )
+                }
+            }
         }
     }
     when (ask) {

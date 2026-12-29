@@ -201,6 +201,7 @@ class BackupManager @Inject constructor(
                 val output = context.contentResolver.openOutputStream(target, "wt") ?: throw IOException()
                 output.use { out -> work.inputStream().use { it.copyTo(out) } }
                 done = true
+                BackupLog.done(context)
                 result.summary
             }
         } finally {

@@ -236,6 +236,38 @@ class AndroidImageStore @Inject constructor(@ApplicationContext private val cont
         }
     }
 
+    override suspend fun picture(uri: String, pixels: Long): Bitmap = withContext(Dispatchers.IO) {
+        val source = Uri.parse(uri)
+        try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            open(source).use { BitmapFactory.decodeStream(it, null, bounds) }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw ImageStoreException(ImportError.CORRUPT)
+            val orientation = open(source).use { ExifInterface(it) }
+                .getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+            val size = bounds.outWidth.toLong() * bounds.outHeight
+            // Halved as often as leaves enough, and then brought to size: half as wide as needed would be hard to read.
+            var sample = 1
+            while (size / (sample * 2L * sample * 2L) >= pixels) sample *= 2
+            val options = BitmapFactory.Options().apply {
+                inSampleSize = sample
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+                inMutable = true
+            }
+            val decoded = open(source).use { BitmapFactory.decodeStream(it, null, options) } ?: throw ImageStoreException(ImportError.CORRUPT)
+            val matrix = orientationMatrix(orientation)
+            val scale = kotlin.math.sqrt(pixels.toDouble() / (decoded.width.toLong() * decoded.height)).toFloat()
+            if (scale < 1f) matrix.postScale(scale, scale)
+            if (matrix.isIdentity) return@withContext decoded
+            val turned = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+            if (turned !== decoded) decoded.recycle()
+            if (turned.isMutable) turned else turned.copy(Bitmap.Config.ARGB_8888, true).also { turned.recycle() }
+        } catch (e: SecurityException) {
+            throw ImageStoreException(ImportError.INACCESSIBLE, cause = e)
+        } catch (e: IOException) {
+            throw ImageStoreException(ImportError.INACCESSIBLE, cause = e)
+        }
+    }
+
     override suspend fun read(uri: String, action: (InputStream) -> Unit) = withContext(Dispatchers.IO) {
         try {
             open(Uri.parse(uri)).use(action)

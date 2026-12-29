@@ -624,7 +624,8 @@ class FakeFolderAccess : FolderAccess {
     override fun releaseAccess(treeUri: String) { granted -= treeUri }
     override fun hasAccess(treeUri: String) = treeUri in granted
     override suspend fun name(treeUri: String) = treeUri.substringAfterLast('/')
-    override suspend fun images(treeUri: String, includeSubfolders: Boolean) = emptyList<FolderImage>()
+    val images = mutableMapOf<String, List<FolderImage>>()
+    override suspend fun images(treeUri: String, includeSubfolders: Boolean) = images[treeUri].orEmpty()
 }
 
 /** Runs the queue at once, as the worker would. */

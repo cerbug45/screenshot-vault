@@ -1,5 +1,6 @@
 package com.baris.screenshotvault
 
+import com.baris.screenshotvault.data.importing.FolderWatch
 import com.baris.screenshotvault.data.analysis.wakeAnalysis
 import com.baris.screenshotvault.data.analysis.AnalysisControl
 import kotlinx.coroutines.launch
@@ -42,6 +43,8 @@ import javax.inject.Inject
 /** A FragmentActivity because BiometricPrompt needs one. */
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
+    @Inject lateinit var folderWatch: FolderWatch
+
     @Inject lateinit var analysisControl: AnalysisControl
 
     @Inject lateinit var appLock: AppLock
@@ -115,6 +118,7 @@ class MainActivity : FragmentActivity() {
         super.onStart()
         if (!appLock.locked) contentView().visibility = View.VISIBLE
         lifecycleScope.launch { runCatching { wakeAnalysis(applicationContext, analysisControl) } }
+        lifecycleScope.launch { runCatching { folderWatch.check() } }
     }
 
     override fun onResume() {

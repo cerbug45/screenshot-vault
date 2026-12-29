@@ -47,7 +47,15 @@ import com.baris.screenshotvault.core.insight.Finance
 import com.baris.screenshotvault.core.insight.FinanceReport
 import com.baris.screenshotvault.core.insight.CurrencyReport
 import com.baris.screenshotvault.core.insight.Period
+import com.baris.screenshotvault.core.premium.PremiumFeature
 import com.baris.screenshotvault.feature.detail.documentType
+import com.baris.screenshotvault.feature.premium.premiumGate
+import com.baris.screenshotvault.feature.share.ShareStatus
+import com.baris.screenshotvault.feature.share.ShareViewModel
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import com.baris.screenshotvault.feature.search.label
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
@@ -96,10 +104,15 @@ class FinanceViewModel @Inject constructor(private val saved: SavedStateHandle, 
 }
 
 @Composable
-fun FinanceRoute(onBack: () -> Unit, onOpen: (Long) -> Unit, viewModel: FinanceViewModel = hiltViewModel()) {
+fun FinanceRoute(onBack: () -> Unit, onOpen: (Long) -> Unit, viewModel: FinanceViewModel = hiltViewModel(), sharing: ShareViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var reporting by rememberSaveable { mutableStateOf(false) }
+    val gate = premiumGate(PremiumFeature.REPORT)
+    ShareStatus(sharing)
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(stringResource(R.string.finance_title), onBack)
+        ScreenHeader(stringResource(R.string.finance_title), onBack) {
+            if (state?.report?.documents?.isNotEmpty() == true) TextButton({ gate { reporting = true } }) { Text(stringResource(R.string.report_make)) }
+        }
         val current = state ?: return@Column
         Row(Modifier.padding(horizontal = ScreenEdge), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             ChoiceChip(!current.wholeYear, { viewModel.showYear(false) }, stringResource(R.string.finance_month))
@@ -108,8 +121,11 @@ fun FinanceRoute(onBack: () -> Unit, onOpen: (Long) -> Unit, viewModel: FinanceV
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton({ viewModel.move(-1) }) { Icon(painterResource(R.drawable.ic_backward), stringResource(R.string.finance_earlier)) }
             val locale = LocalConfiguration.current.locales[0]
+            val period = if (current.wholeYear) "${current.month.year}"
+            else current.month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)).replaceFirstChar { it.titlecase(locale) }
+            if (reporting) ReportChoice(current, period, sharing) { reporting = false }
             Text(
-                if (current.wholeYear) "${current.month.year}" else current.month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)).replaceFirstChar { it.titlecase(locale) },
+                period,
                 Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
             )
             IconButton({ viewModel.move(1) }) { Icon(painterResource(R.drawable.ic_chevron), stringResource(R.string.finance_later)) }

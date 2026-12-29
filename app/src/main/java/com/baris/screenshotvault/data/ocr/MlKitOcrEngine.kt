@@ -3,6 +3,7 @@ package com.baris.screenshotvault.data.ocr
 import android.util.Log
 import kotlin.coroutines.cancellation.CancellationException
 import android.graphics.Bitmap
+import com.baris.screenshotvault.core.insight.WordBox
 import com.baris.screenshotvault.data.image.ImageStore
 import com.google.android.gms.tasks.Task
 import com.google.mlkit.vision.common.InputImage
@@ -64,6 +65,37 @@ class MlKitOcrEngine @Inject constructor(private val store: ImageStore, private 
             throw e
         } finally {
             leave(failed)
+        }
+    }
+
+    override suspend fun words(picture: Bitmap): List<List<WordBox>> = withContext(Dispatchers.Default) {
+        enter()
+        var failed = true
+        try {
+            // A long picture is read in overlapping parts, like everywhere else, or its letters would be too small.
+            val step = PART - PART_OVERLAP
+            val lines = (0 until picture.height step step).takeWhile { it == 0 || it + PART_OVERLAP < picture.height }.flatMap { top ->
+                val height = minOf(PART, picture.height - top)
+                val isWhole = top == 0 && height == picture.height
+                val part = if (isWhole) picture else Bitmap.createBitmap(picture, 0, top, picture.width, height)
+                try {
+                    val from = if (top == 0) 0 else PART_OVERLAP / 2
+                    val until = if (top + height >= picture.height) height else height - PART_OVERLAP / 2
+                    if (part.width < MIN_SIDE || part.height < MIN_SIDE) emptyList()
+                    else read(part).filter { (it.top + it.bottom) / 2 in from until until }
+                        .map { line -> line.words.map { it.copy(top = it.top + top, bottom = it.bottom + top) } }
+                } finally {
+                    if (part !== picture) part.recycle()
+                }
+            }
+            failed = false
+            lines.filter { it.isNotEmpty() }
+        } catch (e: CancellationException) {
+            failed = false
+            throw e
+        } finally {
+            leave(failed)
+            rest()
         }
     }
 
@@ -133,6 +165,7 @@ class MlKitOcrEngine @Inject constructor(private val store: ImageStore, private 
             val box = line.boundingBox
             OcrLine(
                 line.text, box?.left ?: 0, box?.top ?: 0, box?.right ?: 0, box?.bottom ?: 0, line.confidence, script,
+                line.elements.mapNotNull { word -> word.boundingBox?.let { WordBox(word.text, it.left, it.top, it.right, it.bottom) } },
             )
         }
 
@@ -145,6 +178,8 @@ class MlKitOcrEngine @Inject constructor(private val store: ImageStore, private 
 
     private companion object {
         const val MIN_SIDE = 32
+        const val PART = 2_800
+        const val PART_OVERLAP = 240
 
         /** Longer than it takes from one work to the next. */
         const val IDLE_MS = 30_000L

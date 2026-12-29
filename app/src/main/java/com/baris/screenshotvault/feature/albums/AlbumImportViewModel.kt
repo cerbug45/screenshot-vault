@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.baris.screenshotvault.data.importing.FolderAccess
 import com.baris.screenshotvault.data.importing.FolderImage
 import com.baris.screenshotvault.data.importing.FolderSources
+import com.baris.screenshotvault.data.importing.FolderWatch
 import com.baris.screenshotvault.data.importing.ImportManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -42,6 +43,7 @@ class AlbumImportViewModel @Inject constructor(
     private val sources: FolderSources,
     private val access: FolderAccess,
     private val importManager: ImportManager,
+    private val watch: FolderWatch,
 ) : ViewModel() {
     private val refresh = MutableStateFlow(0)
 
@@ -62,6 +64,11 @@ class AlbumImportViewModel @Inject constructor(
     init {
         viewModelScope.launch { sources.releaseUnused() }
     }
+
+    /** The folders whose new images come in by themselves. */
+    val watched = watch.folders
+
+    fun setWatched(id: Long, on: Boolean) = watch.watch(id, on)
 
     /** Files may have been added or permissions removed while the app was away. */
     fun refresh() {
@@ -129,6 +136,7 @@ class AlbumImportViewModel @Inject constructor(
     }
 
     fun remove(id: Long) {
+        watch.watch(id, false)
         viewModelScope.launch { sources.remove(id) }
     }
 
