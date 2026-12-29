@@ -134,8 +134,15 @@ internal object ScreenSigns {
     private val bare = Regex("""^\W*(?:RM|TL|TRY|USD|EUR|R\$|Rp|[₺$€£])?\s?\d{1,3}(?:[.,]\d{3})*[.,]\d{2}\s?(?:TL|€|₺|SR|ZRL|[A-Z])?\W*$""")
     private val total = Regex("""(?i)^\W*(?:grand |sub ?|net |genel |ara )?(?:total|toplam|summe|gesamt\p{L}*|jumlah|à payer|a pagar|cash|nakit|change)\b""")
 
-    /** [lines] as in [TextSigns.of]. */
-    fun of(lines: List<String>): List<TextSigns.Sign> = buildList {
+    private val span = Regex("""^\W{0,3}\d{1,2}(?:[:.][0-5]\d)?(?:\s?[AaPp]\.?[Mm]\.?)?\s?[-–—]\s?\d{1,2}[:.][0-5]\d(?:\s?[AaPp]\.?[Mm]\.?)?\W{0,3}$""")
+
+    /** A day in a calendar: the gym, the dentist and a flight stand below each other, and the picture is of none of them. */
+    fun isAgenda(lines: List<String>): Boolean = lines.count { span.matches(it) } >= 3
+
+    /** [all]: the lines as in [TextSigns.of]. */
+    fun of(all: List<String>): List<TextSigns.Sign> = buildList {
+        // No row of a screen is longer than this. A pattern that has to look at every place in a line gets slow on long ones.
+        val lines = all.map { it.take(LONGEST_ROW) }
         val text = lines.joinToString("\n")
         val plain = lines.map { SearchText.tokenize(it).joinToString(" ") }
         // What has more words than this is a sentence, in which a street or a walk is only talked about.
@@ -226,6 +233,7 @@ internal object ScreenSigns {
         if (prices >= 3 && lines.any { total.containsMatchIn(it) }) add(Subcategory.RECEIPTS_MARKET_RECEIPT, 3)
     }
 
+    private const val LONGEST_ROW = 160
     private const val MOST_WORDS = 7
     private const val MANY_NAMES = 10
 }

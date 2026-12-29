@@ -1,0 +1,40 @@
+# category|subcategory|language|file name|text, with ⏎ between lines. Invented, after the kinds of screens that apps show.
+technology|technology_settings|en|-|Settings⏎Appearance⏎Follow the system⏎Notifications⏎On⏎Language⏎English⏎Storage⏎Internal
+technology|technology_settings|tr|-|Ayarlar⏎Tema⏎Koyu⏎Bildirimler⏎Açık⏎Dil⏎Türkçe⏎Gizlilik
+technology|technology_settings|de|-|Einstellungen⏎Darstellung⏎Hell⏎Sprache⏎Deutsch⏎Benachrichtigungen⏎Sicherheit
+technology|technology_settings|es|-|Ajustes⏎Apariencia⏎Idioma⏎Español⏎Notificaciones⏎Privacidad
+technology|technology_settings|en|-|Preferences⏎Show week numbers⏎Hide finished items⏎Enable automatic copies⏎Allow several colours
+technology|technology_device|en|-|Files⏎9 folders⏎Alarms⏎Android⏎DCIM⏎Documents⏎Download⏎Movies⏎Pictures
+technology|-|en|-|Transfers⏎ubuntu-image.iso⏎120.5 MB / 900 MB⏎4.2 MB/s⏎notes.zip⏎1.1 MB / 3 MB⏎Paused
+technology|technology_code|en|-|~ $ ssh pi@192.168.1.20⏎~ $ ls⏎backup notes photos⏎~ $ sudo apt update
+travel|travel_ticket_transport|de|-|Abfahrten⏎Köln Hbf⏎jetzt⏎10:42 Bonn Hbf⏎in 3 min⏎10:45 Düsseldorf Hbf⏎in 6 min⏎10:48 Aachen Hbf
+travel|travel_ticket_transport|en|-|Departures⏎Green Park Station⏎now⏎09:12 Harrow Station⏎in 2 min⏎09:14 Richmond Station⏎in 5 min⏎09:17 Ealing Station
+travel|travel_ticket_transport|fr|-|Départs⏎Gare du Midi⏎maintenant⏎18:02 Gare du Nord⏎dans 4 min⏎18:06 Gare de l'Est⏎dans 9 min⏎18:11 Gare de Lyon
+travel|travel_map_location|de|-|Lindenstraße⏎Rathausplatz⏎Hotel Krone⏎Café Sonne⏎Marienkirche⏎Bergstraße⏎Apotheke am Markt⏎Stadtmuseum⏎Museum⏎Sparkasse⏎Mühlenweg⏎Parkplatz⏎Goethestraße
+travel|travel_map_location|tr|-|Atatürk Caddesi⏎Eczane⏎Ulu Cami⏎Çınar Sokak⏎Yıldız Oteli⏎Otopark⏎Kafe⏎Kent Müzesi⏎Gül Sokak⏎Ziraat Bankası⏎İnönü Caddesi⏎Fatih Lisesi
+travel|travel_map_location|en|-|Old Mill Trail⏎1 h 20 min · 5.4 km⏎Start⏎Save route
+health|health_fitness|en|-|Activities⏎Morning run⏎31:20 (5.10 km)⏎Evening walk⏎42:05 (3.44 km)⏎Bike ride⏎1:02:11 (20.15 km)
+health|health_fitness|tr|-|Bugün⏎Kalori⏎1.640⏎Protein⏎72 g⏎Karbonhidrat⏎180 g⏎Yağ⏎55 g⏎Lif⏎21 g
+health|health_prescription_medication|en|-|Reminders⏎Magnesium 250 mg⏎1 tablet⏎8:00 AM⏎Vitamin C 500 mg⏎2 tablets⏎Medicine⏎Overview
+health|health_prescription_medication|fr|-|Rappels⏎Magnésium 250 mg⏎1 comprimé⏎08:00⏎Zinc 15 mg⏎2 comprimés⏎Médicaments
+finance|-|en|-|March⏎Income⏎2,400.00⏎Expenses⏎1,310.40⏎Balance⏎1,089.60⏎Rent⏎Food⏎Transport
+finance|-|tr|-|Mart⏎Gelir⏎42.000,00⏎Gider⏎27.310,40⏎Bakiye⏎14.689,60⏎Kira⏎Ulaşım
+finance|-|de|-|Meine Geldtasche⏎Lebensmittel⏎-24,90 €⏎Miete⏎-640,00 €⏎Gehalt⏎+2.100,00 €⏎Benzin⏎-51,20 €
+social|social_post|en|-|Home⏎Mara Lind @mara@social.example⏎2h⏎First frost on the balcony this morning.⏎Jon Vale @jonvale⏎5h⏎Anyone else awake for the meteor shower?⏎Ida @ida_k⏎7h
+social|social_post|en|-|Which keyboard do you use?⏎214 comments⏎upvote⏎I switched last year and never looked back.⏎3 replies
+social|social_video|en|-|Results⏎How to fix a bike chain⏎1.2M views • 3 years ago⏎Bike chain basics⏎84K views • 5 months ago⏎Workshop tour⏎12K views • 2 weeks ago
+social|social_chat|de|-|Nachrichten⏎Lena Vogt⏎Bist du schon da?⏎10:03⏎Tom Brandt⏎Bis morgen dann!⏎09:27⏎Mama⏎Ruf mich bitte an.⏎12. August⏎Kai Roth⏎Alles klar, danke.⏎10. August
+entertainment|entertainment_music|en|-|Library⏎Songs⏎Albums⏎Artists⏎Playlists⏎Night Drive⏎The Lanterns⏎Shuffle
+entertainment|entertainment_music|tr|-|Kitaplık⏎Şarkılar⏎Albümler⏎Sanatçılar⏎12 albüm⏎148 şarkı⏎Karışık çal
+entertainment|entertainment_book|en|-|History⏎Today⏎The Glass Harbour⏎Ch. 12⏎Paper Foxes⏎Ch. 3⏎Tin Moon⏎Ch. 41
+shopping|-|en|-|Shopping list⏎Milk⏎Eggs⏎Bread⏎Tomatoes⏎Washing powder
+shopping|-|tr|-|Alışveriş listesi⏎Süt⏎Yumurta⏎Ekmek⏎Domates⏎Deterjan
+receipts|-|en|-|GOLDEN BOWL NOODLES⏎GUEST CHECK⏎TABLE 7⏎Slip No 20114⏎Fried noodles⏎Iced tea⏎12.50⏎3.20⏎15.70⏎TOTAL⏎CASH
+work_education|work_education_lecture_note|en|-|My flashcards⏎Biology⏎12 due⏎Chemistry⏎4 due⏎Geography⏎20 due
+none|-|en|-|April 13⏎Monday⏎Lunch⏎3:00 – 4:00 PM⏎Gym⏎6:00 – 7:00 PM⏎Dentist⏎9:00 – 9:30 AM
+none|-|en|-|Alarm⏎6:30 AM⏎Weekdays⏎8:15 AM⏎Saturday⏎Timer⏎Clock
+none|-|en|-|Unread⏎City opens new bridge after long delay⏎3h⏎Storm moves east overnight⏎5h⏎Local team wins again⏎7h
+none|-|en|-|We walked down the street, past the station and the old church, and talked about the hotel we stayed in years ago. Nobody was in a hurry.
+none|-|en|-|Menu⏎Home⏎Settings⏎About⏎Help
+none|-|en|-|=>⏎{⏎};⏎<>⏎A⏎};⏎Harbour view
+none|-|en|-|2048⏎Steve⏎Anna⏎0163 057583⏎0168 507622⏎Suggestions

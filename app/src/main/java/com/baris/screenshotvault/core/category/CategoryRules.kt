@@ -573,7 +573,7 @@ internal object CategoryRules {
         rule(
             CatalogCategory.TECHNOLOGY,
             terms(
-                medium = "github, android, linux, windows, macos, ios, windows 11, windows 10, ubuntu, chrome, firefox, safari, iphone, " +
+                medium = "url, dns, proxy, firewall, github, android, linux, windows, macos, ios, windows 11, windows 10, ubuntu, chrome, firefox, safari, iphone, " +
                     "ipad, samsung galaxy, router, modem, vpn, ip address, ip adresi, firmware, chatgpt, claude, gemini, yapay zeka, " +
                     "artificial intelligence",
                 weak = "oled, gpu, cpu, processor, işlemci, monitor, update, güncelle*, app, apps, uygulama*, software, yazılım*, sürüm, sürümü, version, cihaz, device, devices, " +
@@ -607,7 +607,7 @@ internal object CategoryRules {
                     "visual studio code, android studio, stack overflow, npm run, yarn add, commits, merge branch, pull requests, " +
                     "readme md, repository, sudo apt, select from, console log, public static void, def init, tests passed, build failed, " +
                     "docker compose, kubectl",
-                strong = "gradle, derleme başarılı, build successful, compile, compiler, syntax, terminal, bash, powershell, regex, " +
+                strong = "opened issue, commented on issue, closed issue, gradle, derleme başarılı, build successful, compile, compiler, syntax, terminal, bash, powershell, regex, " +
                     "algorithm, endpoint, localhost",
                 medium = "python, kotlin, javascript, typescript, api, json, sql, html, terminal, localhost, java, php, css, golang, " +
                     "flutter, django, docker, aws, veritabanı",
@@ -823,7 +823,7 @@ internal object CategoryRules {
                 strong = "cardio, kardiyo, workout, workouts, antrenman, antrenmanı, pace, elevation, cadence, kadans, running, laufen, course à pied, " +
                     "corrida, lari, bisiklet, cycling, radfahren, yoga, pilates, fitness, gym, spor salonu, treino, entrenamiento, " +
                     "entraînement, latihan, meditasyon, meditation",
-                medium = "egzersiz*, exercise, exercises, nabız, adım, steps, schritte, pasos, passos, langkah, bpm, kcal, kkal, uyku, " +
+                medium = "body fat, vücut yağı, körperfett, masse grasse, grasa corporal, gordura corporal, lemak tubuh, bmi, vki, egzersiz*, exercise, exercises, nabız, adım, steps, schritte, pasos, passos, langkah, bpm, kcal, kkal, uyku, " +
                     "sleep, koşu",
                 weak = "distance, mesafe, distanz, distancia, distância, jarak, duration, süre, dauer, durée, duración, duração, durasi, " +
                     "tempo, correr, training",
@@ -950,7 +950,7 @@ internal object CategoryRules {
                     "orkestra, orchestra, reproducciones, reproduções, dinlenme, wiedergaben, écoutes",
                 medium = "latest release, monthly audience, monthly listeners, aylık dinleyici, albums, albümler, artists, sanatçılar, playlists, shuffle, karışık çal, recently played, son çalınanlar, albüm, albümü, album, şarkı, şarkısı, song, songs, konser, konseri, concert, sözler, letra, paroles, music, " +
                     "müzik, musik, musique, música, músicas, lagu, parça",
-                weak = "radio, radyo, artist, artista, künstler, track, tracks, titel, titre, single, band, ep, streams, plays, sıra no, blok, feat",
+                weak = "queue, up next, oynatma sırası, warteschlange, file d'attente, cola de reproducción, fila de reprodução, antrean putar, radio, radyo, artist, artista, künstler, track, tracks, titel, titre, single, band, ep, streams, plays, sıra no, blok, feat",
                 names = "spotify, apple music, youtube music, deezer, fizy, soundcloud, shazam",
             ),
             Subcategory.ENTERTAINMENT_GAME to terms(
@@ -963,7 +963,8 @@ internal object CategoryRules {
                     "görev tamamlandı, season recap, guild, lonca, headshot, xp kazandın, k d, checkmate, şah mat, chess com, wordle, " +
                     "sudoku, candy crush, pubg, valorant, fortnite, brawl stars, clash royale, clash of clans, league of legends, " +
                     "mobile legends, free fire, genshin",
-                strong = "gamer, spieler, joueur, jugador, jogador, pemain, multiplayer, çok oyunculu, ranked, peringkat, altın paran, " +
+                strong = "new game, continue game, yeni oyun, oyuna devam et, neues spiel, spiel fortsetzen, nouvelle partie, nueva partida, novo jogo, " +
+                    "permainan baru, gamer, spieler, joueur, jugador, jogador, pemain, multiplayer, çok oyunculu, ranked, peringkat, altın paran, " +
                     "elmas, münzen, pièces, monedas, moedas, koin, canlar, moves left, kalan hamle, silah, waffe, senjata",
                 medium = "level, seviye, achievement*, can kaldı, lives left, game, games, oyun, oyunu, oyunlar, spiel, spiele, jeu, " +
                     "juego, jogo, permainan, player, players, oyuncu, rank, rang, rango, sıralama, xp, gems, lives, weapon, inventory, " +
@@ -1002,7 +1003,7 @@ internal object CategoryRules {
                     "buku audio, bestseller, çok satanlar, bestsellerliste, book club, kitap kulübü, first edition, birinci baskı, " +
                     "gebundene ausgabe, couverture rigide, tapa dura, capa dura, capa comum, sampul keras, epub, manga chapter, " +
                     "chapter summary novel",
-                strong = "kindle, yayınları, yayınevi, livre de poche, bücher, livres, novela, verlag, éditeur, penerbit, autora, auteur, " +
+                strong = "continue listening, dinlemeye devam et, weiterhören, kindle, yayınları, yayınevi, livre de poche, bücher, livres, novela, verlag, éditeur, penerbit, autora, auteur, " +
                     "penulis, autorin, okur puanı, sayfa sayısı, page count, seitenzahl, basım, baskı",
                 medium = "kitap, kitabı, kitaplar*, roman, romanı, novel, libro, author, book, books, buch, livre, livro, libros, livros, " +
                     "buku, publisher",

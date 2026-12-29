@@ -26,7 +26,7 @@ data class TextClassification(
  */
 object CategoryClassifier {
     /** Raise this whenever results can change, so that stored screenshots are analysed again. */
-    const val VERSION = 2
+    const val VERSION = 3
     const val MIN_SCORE = 5
     const val MIN_MARGIN = 2
     private const val MAX_CHARS = 20_000
@@ -79,7 +79,7 @@ object CategoryClassifier {
         // A feed is full of sentences too. What it looks like speaks for it then, not the words in it.
         val isFormed = signs.filter { it.category == rule.category }.sumOf { it.points } >= MIN_SCORE
         val needed = if (prose && !isFormed) MIN_SCORE + 2 else MIN_SCORE
-        if (best < needed || best - second < MIN_MARGIN || (best < CERTAIN && index.score(CategoryRules.nothing, prose) > 0)) {
+        if (best < needed || best - second < MIN_MARGIN || (best < CERTAIN && (index.score(CategoryRules.nothing, prose) > 0 || ScreenSigns.isAgenda(lines)))) {
             return TextClassification(null, null, null, tags)
         }
 
