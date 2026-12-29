@@ -690,7 +690,7 @@
     <string name="pace_fast">Cepat</string>
     <string name="pace_fast_text">Memakai lebih banyak inti dan baterai; melambat saat perangkat hangat</string>
     <string name="scripts_title">Aksara yang dicari</string>
-    <string name="scripts_text">Setiap aksara membuat pembacaan gambar lebih lama. Perubahan hanya berlaku untuk gambar yang belum dibaca.</string>
+    <string name="scripts_text">Setiap aksara memperlama pembacaan gambar. Perubahan berlaku untuk gambar yang belum dibaca.</string>
     <string name="script_latin">Latin</string>
     <string name="script_chinese">Tionghoa</string>
     <string name="script_japanese">Jepang</string>
@@ -736,4 +736,8 @@
     <string name="tag_visual_sport">Olahraga</string>
     <string name="tag_visual_music">Musik</string>
     <string name="tag_visual_board">Papan tulis</string>
+    <string name="scripts_auto">Otomatis</string>
+    <string name="scripts_auto_text">Latin, bahasa ponsel Anda, dan aksara yang muncul di gambar Anda. Paling cepat.</string>
+    <string name="read_again">Baca ulang semua teks</string>
+    <string name="read_again_text">Berguna setelah mengubah aksara. Yang Anda sunting tetap ada.</string>
 </resources>

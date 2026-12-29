@@ -22,7 +22,7 @@ data class OcrLine(
 )
 
 /**
- * Combines what the five models saw in the same picture. The Latin result is the base and keeps its reading order.
+ * Combines what several models saw in the same picture. The Latin result is the base and keeps its reading order.
  * Another model's line is used only if a real share of it is in that model's own script; it then replaces the lines
  * it covers (the Latin model's guess at those characters) or is added if it covers nothing.
  */
@@ -62,15 +62,8 @@ object LineMerger {
     }
 
     private fun ownScriptShare(line: OcrLine): Float {
-        var letters = 0
-        var own = 0
-        line.text.codePoints().forEach {
-            if (Character.isLetter(it)) {
-                letters++
-                if (UnicodeScript.of(it) in line.script.scripts) own++
-            }
-        }
-        return if (letters == 0) 0f else own.toFloat() / letters
+        val letters = line.text.codePoints().filter { Character.isLetter(it) }.count()
+        return if (letters == 0L) 0f else line.ownLetters().toFloat() / letters
     }
 
     /** True if the two boxes share more than half of the smaller one. */

@@ -711,7 +711,7 @@
     <string name="pace_fast">Fast</string>
     <string name="pace_fast_text">Uses more cores and more battery; slows down when the device gets warm</string>
     <string name="scripts_title">Scripts to look for</string>
-    <string name="scripts_text">Every script makes reading an image take longer. A change only counts for images that have not been read yet.</string>
+    <string name="scripts_text">Every script makes reading an image take longer. A change counts for images that have not been read yet.</string>
     <string name="script_latin">Latin</string>
     <string name="script_chinese">Chinese</string>
     <string name="script_japanese">Japanese</string>
@@ -757,4 +757,8 @@
     <string name="tag_visual_sport">Sport</string>
     <string name="tag_visual_music">Music</string>
     <string name="tag_visual_board">Board</string>
+    <string name="scripts_auto">Automatic</string>
+    <string name="scripts_auto_text">Latin, the languages of your phone and whatever turns up in your images. The fastest choice.</string>
+    <string name="read_again">Read all texts again</string>
+    <string name="read_again_text">Useful after a change of scripts. What you have edited stays.</string>
 </resources>

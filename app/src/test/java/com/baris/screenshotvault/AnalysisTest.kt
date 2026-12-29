@@ -42,7 +42,8 @@ class AnalysisTest {
         override var pace = Pace.BALANCED
         override var paused = false
         override var inBackground = false
-        override var scripts = OcrScript.entries.toSet()
+        override var scripts: Set<OcrScript>? = null
+        override var seenScripts = emptySet<OcrScript>()
     }
 
     private val calls = mutableListOf<String>()
@@ -77,6 +78,8 @@ class AnalysisTest {
         control.setScripts(setOf(OcrScript.LATIN))
         assertEquals(listOf("no texts", "no pictures", "texts"), calls)
         assertEquals(setOf(OcrScript.LATIN), control.choices.value.scripts)
+        control.setScripts(null)
+        assertEquals(null, control.choices.value.scripts)
     }
 
     @Test

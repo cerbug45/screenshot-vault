@@ -281,9 +281,17 @@ interface ScreenshotDao {
     @Query("UPDATE screenshot SET ocrStatus = 'PENDING', ocrError = NULL, ocrAttempts = 0 WHERE ocrStatus = 'FAILED'")
     suspend fun retryAllFailed()
 
+    @Query("UPDATE screenshot SET ocrStatus = 'PENDING', ocrAttempts = 0 WHERE ocrStatus = 'COMPLETED' AND extractedText = ''")
+    suspend fun readTextlessAgain()
+
+    /** What is known of an image stays until it has been read again. */
+    @Query("UPDATE screenshot SET ocrStatus = 'PENDING', ocrError = NULL, ocrAttempts = 0 WHERE ocrStatus IN ('COMPLETED', 'FAILED')")
+    suspend fun readAllAgain()
+
+    /** A text that has changed is looked at for its category again. */
     @Query(
-        "UPDATE screenshot SET extractedText = :text, ocrStatus = 'COMPLETED', ocrError = NULL, indexedAt = :now " +
-            "WHERE id = :id",
+        "UPDATE screenshot SET classifierVersion = CASE WHEN extractedText = :text THEN classifierVersion ELSE 0 END, " +
+            "extractedText = :text, ocrStatus = 'COMPLETED', ocrError = NULL, indexedAt = :now WHERE id = :id",
     )
     suspend fun markCompleted(id: Long, text: String, now: Long): Int
 

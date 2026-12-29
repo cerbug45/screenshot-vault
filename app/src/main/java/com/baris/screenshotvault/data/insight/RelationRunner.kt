@@ -11,6 +11,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
@@ -35,6 +36,7 @@ class RelationRunner @Inject constructor(private val dao: OrganizerDao, private 
                 relateAll()
                 stamps[NAME] = stamp
             }
+            delay(PAUSE_MS)
         }
     }
 
@@ -54,6 +56,7 @@ class RelationRunner @Inject constructor(private val dao: OrganizerDao, private 
 
     private companion object {
         const val BATCH = 200
+        const val PAUSE_MS = 1_000L
         const val NAME = "relations"
     }
 }

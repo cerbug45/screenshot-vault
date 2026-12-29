@@ -190,8 +190,20 @@ class FakeDao : ScreenshotDao {
 
     override suspend fun markCompleted(id: Long, text: String, now: Long): Int {
         if (findById(id) == null) return 0
-        update(id) { it.copy(extractedText = text, ocrStatus = "COMPLETED", ocrError = null, indexedAt = now) }
+        update(id) {
+            it.copy(
+                extractedText = text, ocrStatus = "COMPLETED", ocrError = null, indexedAt = now,
+                classifierVersion = if (it.extractedText == text) it.classifierVersion else 0,
+            )
+        }
         return 1
+    }
+
+    override suspend fun readTextlessAgain() = readAgain { it.ocrStatus == "COMPLETED" && it.extractedText.isEmpty() }
+    override suspend fun readAllAgain() = readAgain { it.ocrStatus == "COMPLETED" || it.ocrStatus == "FAILED" }
+
+    private fun readAgain(which: (ScreenshotEntity) -> Boolean) {
+        rows.value = rows.value.map { if (which(it)) it.copy(ocrStatus = "PENDING", ocrError = null, ocrAttempts = 0) else it }
     }
 
     override suspend fun insertIndex(id: Long, body: String) {
@@ -404,6 +416,9 @@ class FakeEngine : OcrEngine {
     var releases = 0
 
     var rests = 0
+
+    var newScript = false
+    override fun hasFoundNewScript() = newScript.also { newScript = false }
 
     override fun release() { releases++ }
 

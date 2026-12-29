@@ -28,6 +28,7 @@ import com.baris.screenshotvault.data.vision.VisualSwitch
 import com.baris.screenshotvault.data.vision.PrefsVisualSwitch
 import com.baris.screenshotvault.data.vision.WorkManagerVisualScheduler
 import android.content.Context
+import android.os.LocaleList
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.baris.screenshotvault.core.database.BuiltInCategories
@@ -52,6 +53,7 @@ import com.baris.screenshotvault.data.importing.FolderScanner
 import com.baris.screenshotvault.data.importing.ImportProcessor
 import com.baris.screenshotvault.data.importing.ImportScheduler
 import com.baris.screenshotvault.data.importing.WorkManagerImportScheduler
+import com.baris.screenshotvault.data.ocr.DeviceLanguages
 import com.baris.screenshotvault.data.ocr.MlKitOcrEngine
 import com.baris.screenshotvault.data.ocr.OcrEngine
 import com.baris.screenshotvault.data.ocr.OcrScheduler
@@ -172,6 +174,16 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindOcrScheduler(impl: WorkManagerOcrScheduler): OcrScheduler
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+object DeviceModule {
+    @Provides
+    fun provideDeviceLanguages(): DeviceLanguages = DeviceLanguages {
+        val all = LocaleList.getDefault()
+        (0 until all.size()).map { all[it].toLanguageTag() }
+    }
 }
 
 /** Lives as long as the process, so an import survives rotation and navigation. */

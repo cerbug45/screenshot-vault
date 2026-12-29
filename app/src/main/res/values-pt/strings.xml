@@ -719,7 +719,7 @@
     <string name="pace_fast">Rápido</string>
     <string name="pace_fast_text">Usa mais núcleos e mais bateria; desacelera se o dispositivo esquentar</string>
     <string name="scripts_title">Escritas a procurar</string>
-    <string name="scripts_text">Cada escrita torna a leitura de uma imagem mais demorada. A mudança só vale para imagens ainda não lidas.</string>
+    <string name="scripts_text">Cada escrita alonga a leitura de uma imagem. Uma mudança vale para as imagens ainda não lidas.</string>
     <string name="script_latin">Latina</string>
     <string name="script_chinese">Chinesa</string>
     <string name="script_japanese">Japonesa</string>
@@ -765,4 +765,8 @@
     <string name="tag_visual_sport">Esporte</string>
     <string name="tag_visual_music">Música</string>
     <string name="tag_visual_board">Quadro</string>
+    <string name="scripts_auto">Automático</string>
+    <string name="scripts_auto_text">Latino, os idiomas do seu telefone e o que aparecer nas suas imagens. O mais rápido.</string>
+    <string name="read_again">Ler todos os textos de novo</string>
+    <string name="read_again_text">Útil após mudar as escritas. O que você editou permanece.</string>
 </resources>

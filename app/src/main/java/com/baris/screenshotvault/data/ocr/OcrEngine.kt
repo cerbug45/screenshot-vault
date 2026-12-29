@@ -10,8 +10,8 @@ interface OcrEngine {
      */
     suspend fun recognize(uri: String, onRead: (String) -> Unit = {}): String
 
-    /** How many readings of one part of an image with one model may run at once. */
-    fun prepare(parallel: Int) = Unit
+    /** True once after a script turned up that had not been looked for: images without text deserve a second look. */
+    fun hasFoundNewScript(): Boolean = false
 
     /** Frees what [recognize] keeps between images. */
     fun release() = Unit

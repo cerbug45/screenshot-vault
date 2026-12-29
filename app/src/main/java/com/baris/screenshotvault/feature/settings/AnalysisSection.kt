@@ -84,17 +84,23 @@ class AnalysisSettingsViewModel @Inject constructor(
         if (value) scheduler.schedule() else scheduler.cancel()
     }
 
-    fun retryFailed() {
+    fun retryFailed() = again {
+        dao.retryAllFailed()
+        dao.retryFailedVisual()
+    }
+
+    fun readAllAgain() = again { dao.readAllAgain() }
+
+    private fun again(queue: suspend () -> Unit) {
         viewModelScope.launch {
             try {
-                dao.retryAllFailed()
-                dao.retryFailedVisual()
+                queue()
                 // Once the texts are done, this asks for the pictures as well.
                 reader.schedule()
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                // The count of failed images stays on screen, so the button can be used again.
+                // The counts stay as they are on screen, so the button can be used again.
             }
         }
     }
@@ -158,7 +164,7 @@ fun AnalysisSection(viewModel: AnalysisSettingsViewModel = hiltViewModel()) {
         Background(choices.inBackground, viewModel.control::setInBackground)
         GroupRow(
             stringResource(R.string.scripts_title), Modifier.clickable { choosing = true }, R.drawable.ic_language,
-            OcrScript.entries.filter { it in choices.scripts }.map { stringResource(it.label) }.joinToString(", "),
+            choices.scripts?.map { stringResource(it.label) }?.joinToString(", ") ?: stringResource(R.string.scripts_auto),
         ) { Chevron() }
         Paces(choices, viewModel.control::setPace)
     }
@@ -199,11 +205,16 @@ private fun Paces(choices: AnalysisChoices, onSelect: (Pace) -> Unit) {
 }
 
 @Composable
-private fun Scripts(current: Set<OcrScript>, onDismiss: () -> Unit, onSave: (Set<OcrScript>) -> Unit) {
-    var chosen by remember { mutableStateOf(current) }
-    EditDialog(stringResource(R.string.scripts_title), onDismiss, { onSave(chosen) }) {
-        Text(stringResource(R.string.scripts_text))
-        Column {
+private fun Scripts(current: Set<OcrScript>?, onDismiss: () -> Unit, onSave: (Set<OcrScript>?) -> Unit) {
+    var automatic by remember { mutableStateOf(current == null) }
+    var chosen by remember { mutableStateOf(current ?: setOf(OcrScript.LATIN)) }
+    EditDialog(stringResource(R.string.scripts_title), onDismiss, { onSave(chosen.takeUnless { automatic }) }) {
+        Choice(
+            stringResource(R.string.scripts_auto), stringResource(R.string.scripts_auto_text),
+            Modifier.toggleable(automatic, role = Role.Switch) { automatic = it },
+        ) { Switch(automatic, onCheckedChange = null) }
+        if (!automatic) Column {
+            Text(stringResource(R.string.scripts_text))
             OcrScript.entries.forEach { script ->
                 val fixed = script == OcrScript.LATIN
                 Choice(

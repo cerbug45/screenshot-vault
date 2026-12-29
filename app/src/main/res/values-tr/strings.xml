@@ -711,7 +711,7 @@
     <string name="pace_fast">Hızlı</string>
     <string name="pace_fast_text">Daha çok çekirdek ve pil kullanır; cihaz ısınınca yavaşlar</string>
     <string name="scripts_title">Okunacak alfabeler</string>
-    <string name="scripts_text">Her alfabe bir görselin okunmasını uzatır. Değişiklik yalnızca henüz okunmamış görseller için geçerlidir.</string>
+    <string name="scripts_text">Her alfabe bir görselin okunmasını uzatır. Değişiklik, henüz okunmamış görseller için geçerlidir.</string>
     <string name="script_latin">Latin</string>
     <string name="script_chinese">Çince</string>
     <string name="script_japanese">Japonca</string>
@@ -757,4 +757,8 @@
     <string name="tag_visual_sport">Spor</string>
     <string name="tag_visual_music">Müzik</string>
     <string name="tag_visual_board">Yazı tahtası</string>
+    <string name="scripts_auto">Otomatik</string>
+    <string name="scripts_auto_text">Latin, telefonunuzun dilleri ve görsellerinizde rastlanan alfabeler. En hızlı seçenek.</string>
+    <string name="read_again">Tüm metinleri yeniden oku</string>
+    <string name="read_again_text">Alfabe değişikliğinden sonra işe yarar. Düzenledikleriniz kalır.</string>
 </resources>
