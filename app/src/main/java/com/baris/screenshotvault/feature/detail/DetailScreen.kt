@@ -62,10 +62,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.baris.screenshotvault.R
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.ui.text.style.TextOverflow
 import com.baris.screenshotvault.core.designsystem.EmptyState
-import com.baris.screenshotvault.core.designsystem.Group
 import com.baris.screenshotvault.core.premium.PremiumFeature
 import com.baris.screenshotvault.feature.premium.premiumGate
 import com.baris.screenshotvault.feature.share.ShareChoice
@@ -213,10 +210,6 @@ internal fun Detail(
         summary()
         SectionTitle(stringResource(R.string.category_title), Modifier.padding(top = 8.dp))
         CategorySection(item, onCategory, onSubcategory, onRecalculate, outdated, onOutdated, onOutdatedDismiss)
-        if (item.text.isNotBlank()) {
-            SectionTitle(stringResource(R.string.ocr_title), Modifier.padding(top = 8.dp))
-            TextInside(item.text)
-        }
         SectionTitle(stringResource(R.string.tags_title), Modifier.padding(top = 8.dp))
         tags()
         if (item.ocrStatus == OcrStatus.FAILED) ReadFailure(item, onRetryOcr)
@@ -229,26 +222,6 @@ internal fun Detail(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 12.dp),
         )
-    }
-}
-
-private const val FEW_LINES = 5
-
-/** What was read, a few lines of it until more is asked for. Parts of it can be marked and copied. */
-@Composable
-private fun TextInside(text: String) {
-    var whole by rememberSaveable { mutableStateOf(false) }
-    var isLong by remember(text) { mutableStateOf(false) }
-    Group {
-        SelectionContainer(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Text(
-                text, maxLines = if (whole) Int.MAX_VALUE else FEW_LINES, overflow = TextOverflow.Ellipsis,
-                onTextLayout = { if (!whole) isLong = it.hasVisualOverflow },
-            )
-        }
-        if (isLong) {
-            TextButton({ whole = !whole }, Modifier.padding(horizontal = 8.dp)) { Text(stringResource(if (whole) R.string.text_less else R.string.text_more)) }
-        }
     }
 }
 
@@ -339,7 +312,7 @@ private fun RowScope.BarAction(@DrawableRes icon: Int, label: String, onClick: (
     }
 }
 
-/** A failure to read the text, with a way to try again. */
+/** The text that was read is used for search only and is not shown; a failure still is, with a way to try again. */
 @Composable
 private fun ReadFailure(item: Screenshot, onRetry: () -> Unit) {
     Text(

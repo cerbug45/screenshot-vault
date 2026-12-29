@@ -111,7 +111,7 @@ class ScreensTest {
         compose.onAllNodes(hasTestTag(TAG_CELL))[1].performClick()
         compose.waitUntil(20_000) { compose.onAllNodes(hasText(text(R.string.share))).fetchSemanticsNodes().isNotEmpty() }
         picture("3-detail")
-        compose.onNode(hasText(text(R.string.ocr_title))).performScrollTo()
+        compose.onNode(hasText(text(R.string.tags_title))).performScrollTo()
         picture("4-detail-below")
         tap(R.string.share)
         picture("5-share")

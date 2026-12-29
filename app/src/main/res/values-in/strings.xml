@@ -794,8 +794,6 @@
     <string name="backup_never">Belum ada cadangan</string>
     <string name="advanced">Lanjutan</string>
     <string name="read_again_note">Membaca ulang semuanya perlu waktu. Pencarian tetap berfungsi sementara itu.</string>
-    <string name="text_more">Tampilkan semua</string>
-    <string name="text_less">Tampilkan lebih sedikit</string>
     <string name="tag_undo">Urungkan penghapusan “%1$s”</string>
     <string name="image_select">Pilih</string>
 </resources>

@@ -824,8 +824,6 @@
     <string name="backup_never">Aún no hay copia</string>
     <string name="advanced">Avanzado</string>
     <string name="read_again_note">Volver a leerlo todo lleva un rato. La búsqueda sigue funcionando mientras tanto.</string>
-    <string name="text_more">Mostrar todo</string>
-    <string name="text_less">Mostrar menos</string>
     <string name="tag_undo">Deshacer la eliminación de «%1$s»</string>
     <string name="image_select">Seleccionar</string>
 </resources>

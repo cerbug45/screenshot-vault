@@ -816,8 +816,6 @@
     <string name="backup_never">Henüz yedek yok</string>
     <string name="advanced">Gelişmiş</string>
     <string name="read_again_note">Hepsini yeniden okumak zaman alır. Bu sırada arama çalışmaya devam eder.</string>
-    <string name="text_more">Tümünü göster</string>
-    <string name="text_less">Daha az göster</string>
     <string name="tag_undo">“%1$s” etiketini geri al</string>
     <string name="image_select">Seç</string>
 </resources>

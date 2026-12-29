@@ -817,8 +817,6 @@
     <string name="backup_never">Noch kein Backup</string>
     <string name="advanced">Erweitert</string>
     <string name="read_again_note">Alles neu zu lesen dauert eine Weile. Die Suche funktioniert solange weiter.</string>
-    <string name="text_more">Alles anzeigen</string>
-    <string name="text_less">Weniger anzeigen</string>
     <string name="tag_undo">Entfernen von „%1$s“ rückgängig machen</string>
     <string name="image_select">Auswählen</string>
 </resources>
