@@ -2,6 +2,7 @@ package com.baris.screenshotvault.feature.settings
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -35,6 +36,7 @@ import com.baris.screenshotvault.core.designsystem.SectionTitle
 import com.baris.screenshotvault.core.settings.AppPrefs
 import com.baris.screenshotvault.core.settings.ThemeMode
 import com.baris.screenshotvault.data.backup.BackupLog
+import com.baris.screenshotvault.feature.cloud.CloudSection
 import com.baris.screenshotvault.feature.lock.LocalLockController
 import com.baris.screenshotvault.feature.premium.AdPrivacyRow
 import com.baris.screenshotvault.feature.premium.isPremium
@@ -109,7 +111,13 @@ fun SettingsPageScreen(page: SettingsPage, prefs: AppPrefs, onBack: () -> Unit) 
 }
 
 @Composable
-fun BackupScreen(onBack: () -> Unit) = Page(stringResource(R.string.backup_title), onBack) { BackupSection() }
+fun BackupScreen(onBack: () -> Unit) = Page(stringResource(R.string.backup_title), onBack) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        CloudSection()
+        SectionTitle(stringResource(R.string.backup_file), Modifier.padding(top = 8.dp))
+        BackupSection()
+    }
+}
 
 @Composable
 private fun Page(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {

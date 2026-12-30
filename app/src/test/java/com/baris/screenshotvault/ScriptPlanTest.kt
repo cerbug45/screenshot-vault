@@ -2,11 +2,17 @@ package com.baris.screenshotvault
 
 import com.baris.screenshotvault.data.analysis.AnalysisSettings
 import com.baris.screenshotvault.data.analysis.Pace
+import com.baris.screenshotvault.data.ocr.Doubt
 import com.baris.screenshotvault.data.ocr.OcrLine
 import com.baris.screenshotvault.data.ocr.OcrScript
 import com.baris.screenshotvault.data.ocr.PostponedImages
+import com.baris.screenshotvault.data.ocr.ReadOrder
+import com.baris.screenshotvault.data.ocr.Reading
 import com.baris.screenshotvault.data.ocr.ScriptPlan
+import com.baris.screenshotvault.data.ocr.foundScripts
+import com.baris.screenshotvault.data.ocr.isGuesswork
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -34,54 +40,91 @@ class ScriptPlanTest {
 
     private fun line(text: String, confidence: Float, script: OcrScript = OcrScript.LATIN) = OcrLine(text, 0, 0, 10, 10, confidence, script)
 
+    private fun read(uri: String = "content://x", doubt: Doubt = Doubt.NONE, found: Set<OcrScript> = emptySet(), isPostponed: Boolean = false): ReadOrder {
+        val order = plan.order()
+        plan.learn(uri, order, Reading("", found, doubt, tried = false, isPostponed = isPostponed))
+        return order
+    }
+
     @Test
     fun oneModelIsEnoughUnlessTheDeviceSpeaksAnotherScript() {
-        assertEquals(setOf(OcrScript.LATIN), plan.standing())
+        assertEquals(setOf(OcrScript.LATIN), plan.order().first)
         languages = listOf("ja-JP", "zh-Hant-TW", "de")
-        assertEquals(setOf(OcrScript.LATIN, OcrScript.JAPANESE, OcrScript.CHINESE), plan.standing())
+        assertEquals(setOf(OcrScript.LATIN, OcrScript.JAPANESE, OcrScript.CHINESE), plan.order().first)
     }
 
     @Test
     fun whatTheUserChoseIsAllThatIsLookedFor() {
         settings.scripts = setOf(OcrScript.LATIN, OcrScript.KOREAN)
-        assertEquals(settings.scripts, plan.standing())
-        val further = plan.further(emptyList()) { true }
-        assertTrue(further.models.isEmpty() && !further.isPostponed)
+        val order = plan.order()
+        assertEquals(settings.scripts, order.first)
+        Doubt.entries.forEach { assertEquals(emptySet<OcrScript>(), order.further(it)) }
     }
 
     @Test
     fun theOthersAreTriedWhereSomethingIsLeftUnread() {
-        assertTrue(plan.further(title) { false }.models.isEmpty())
-        assertEquals("letters the model says nothing about", others, plan.further(title) { true }.models)
-        assertEquals("guesswork", others, plan.further(title + line("#ELZ IIE", 0.2f)) { false }.models)
-        assertEquals("nothing at all", others, plan.further(emptyList()) { false }.models)
+        val order = plan.order()
+        assertEquals(emptySet<OcrScript>(), order.further(Doubt.NONE))
+        assertEquals(others, order.further(Doubt.UNREAD))
+        assertEquals(others, order.further(Doubt.EMPTY))
+    }
+
+    @Test
+    fun lettersReadWithoutConfidenceAreGuesswork() {
+        assertFalse(isGuesswork(title))
+        assertTrue(isGuesswork(title + line("#ELZ IIE", 0.2f)))
     }
 
     @Test
     fun picturesWithoutTextSoonCostNothingExtra() {
-        val tries = (1..60).map { plan.further(emptyList()) { false } }
-        assertTrue("${tries.count { it.models.isNotEmpty() }}", tries.count { it.models.isNotEmpty() } in 8..18)
-        assertTrue("nothing seems to be left in them", tries.none { it.isPostponed })
+        val tries = (1..300).count { read(doubt = Doubt.EMPTY).further(Doubt.EMPTY).isNotEmpty() }
+        assertTrue("$tries", tries in 6..22)
     }
 
     @Test
     fun aScriptNobodyReadsDoesNotSlowEverythingDownForGood() {
-        val tries = (1..60).map { plan.further(title) { true } }
-        assertTrue(tries.count { it.models.isNotEmpty() } in 8..18)
-        assertTrue("the others wait", tries.all { it.models.isNotEmpty() != it.isPostponed })
+        val tries = (1..300).count { read(doubt = Doubt.UNREAD, isPostponed = true).further(Doubt.UNREAD).isNotEmpty() }
+        assertTrue("$tries", tries in 6..22)
+        assertEquals(300, later.uris.size)
     }
 
     @Test
-    fun aScriptThatHasTurnedUpStaysAndBringsBackWhatWaited() {
-        plan.postpone("content://1")
-        plan.learn(listOf(line("서울", 0.9f, OcrScript.KOREAN)))
-        assertEquals("two letters can be a mistake", emptyList<String>(), plan.takePostponed())
-        plan.learn(listOf(line("서울 날씨", 0.9f, OcrScript.KOREAN), line("天气很好", 0.2f, OcrScript.CHINESE)))
-        assertEquals(setOf(OcrScript.LATIN, OcrScript.KOREAN), plan.standing())
+    fun aScriptIsOnlyThereIfSeveralOfItsLettersFollowEachOther() {
+        assertEquals("two letters can be a mistake", emptySet<OcrScript>(), foundScripts(listOf(line("서울", 0.9f, OcrScript.KOREAN))))
+        val icons = listOf("口", "三", "日", "一", "口 中", "二").map { line(it, 0.9f, OcrScript.CHINESE) }
+        assertEquals("a row of icons", emptySet<OcrScript>(), foundScripts(icons))
+        assertEquals("lines and boxes", emptySet<OcrScript>(), foundScripts(listOf(line("一一一一口", 0.9f, OcrScript.CHINESE))))
+        val chat = listOf(line("서울 날씨", 0.9f, OcrScript.KOREAN), line("天气很好", 0.2f, OcrScript.CHINESE))
+        assertEquals(setOf(OcrScript.KOREAN), foundScripts(title + chat))
+    }
+
+    @Test
+    fun aScriptThatHasTurnedUpIsAskedFirstAndBringsBackWhatWaited() {
+        read("content://1", Doubt.UNREAD, isPostponed = true)
+        assertEquals(emptyList<String>(), plan.takePostponed())
+        read(doubt = Doubt.UNREAD, found = setOf(OcrScript.KOREAN))
+        assertEquals(setOf(OcrScript.KOREAN), settings.seenScripts)
         assertEquals(listOf("content://1"), plan.takePostponed())
-        plan.postpone("content://2")
+        read("content://2", Doubt.UNREAD, isPostponed = true)
         assertEquals(emptyList<String>(), plan.takePostponed())
         assertEquals(listOf("content://2"), later.uris)
-        assertEquals(others - OcrScript.KOREAN, plan.further(title) { true }.models)
+        val order = plan.order()
+        assertEquals("not in every image", setOf(OcrScript.LATIN), order.first)
+        assertEquals(setOf(OcrScript.KOREAN), order.likely)
+        assertEquals(setOf(OcrScript.KOREAN), order.copy(tryUnread = false).further(Doubt.UNREAD))
+    }
+
+    @Test
+    fun aScriptInManyImagesIsReadInAllOfThemWhileItLasts() {
+        repeat(4) { read(doubt = Doubt.UNREAD, found = setOf(OcrScript.KOREAN)) }
+        assertEquals(setOf(OcrScript.LATIN, OcrScript.KOREAN), plan.order().first)
+        repeat(16) { read() }
+        assertEquals(setOf(OcrScript.LATIN), plan.order().first)
+        assertEquals(setOf(OcrScript.KOREAN), plan.order().likely)
+        // Asked in vain time after time, it goes back among the others.
+        repeat(10) { read(doubt = Doubt.UNREAD) }
+        assertEquals(others, plan.order().rest)
+        read(doubt = Doubt.UNREAD, found = setOf(OcrScript.KOREAN))
+        assertEquals(setOf(OcrScript.KOREAN), plan.order().likely)
     }
 }

@@ -89,6 +89,8 @@ jobs:
           emulator-boot-timeout: 900
           # Without this an app gets 16 MB, far less than any phone gives it, and ML Kit's own models do not fit beside the tests.
           heap-size: 256M
+          # Several processes read text side by side.
+          cores: 4
           script: .github/scripts/device-test.sh
       - name: Release smoke test
         if: matrix.api-level == 36
@@ -99,6 +101,7 @@ jobs:
           arch: x86_64
           emulator-boot-timeout: 900
           heap-size: 256M
+          cores: 4
           script: .github/scripts/release-smoke.sh
       - uses: actions/upload-artifact@v7
         if: always()

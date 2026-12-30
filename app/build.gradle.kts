@@ -28,6 +28,9 @@ android {
         buildConfigField("String", "PREMIUM_API_URL", "\"${providers.gradleProperty("premiumApiUrl").getOrElse("")}\"")
         // The public half of the key the Worker signs premium time with. With it, unsigned time does not count.
         buildConfigField("String", "PREMIUM_PUBLIC_KEY", "\"${providers.gradleProperty("premiumPublicKey").getOrElse("")}\"")
+        // For backing up to the user's own accounts, see docs/CLOUD.md. Not secrets. Without one, that provider is reached through its app.
+        buildConfigField("String", "DROPBOX_APP_KEY", "\"${providers.gradleProperty("dropboxAppKey").getOrElse("")}\"")
+        buildConfigField("String", "ONEDRIVE_CLIENT_ID", "\"${providers.gradleProperty("oneDriveClientId").getOrElse("")}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -92,6 +95,9 @@ dependencies {
     implementation(libs.credentials)
     implementation(libs.credentials.play)
     implementation(libs.googleid)
+    // Backing up to the user's own cloud: Google's account chooser, and plain HTTP for the rest.
+    implementation(libs.play.auth)
+    implementation(libs.okhttp)
     implementation(libs.billing)
     implementation(libs.ads)
     implementation(libs.ump)
@@ -100,6 +106,9 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
+    testImplementation(libs.okhttp.mockwebserver)
+    // The JVM tests have no Android, and with it no org.json.
+    testImplementation(libs.json)
 
     androidTestImplementation(libs.work.testing)
 

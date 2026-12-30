@@ -3,7 +3,6 @@
     <string name="app_name">Screenshot Vault</string>
     <string name="nav_home">Beranda</string>
     <string name="nav_gallery">Galeri</string>
-    <string name="nav_search">Cari</string>
     <string name="nav_favorites">Favorit</string>
     <string name="nav_collections">Koleksi</string>
     <string name="home_total">Tangkapan layar</string>
@@ -33,7 +32,6 @@
     <string name="favorite">Jadikan favorit</string>
     <string name="unfavorite">Hapus dari favorit</string>
     <string name="delete">Hapus</string>
-    <string name="delete_title">Hapus tangkapan layar ini?</string>
     <string name="delete_message">Item akan dihapus dari Screenshot Vault. Gambar asli di perangkat Anda tidak dihapus.</string>
     <string name="delete_confirm">Hapus</string>
     <string name="cancel">Batal</string>
@@ -401,8 +399,7 @@
     <string name="relation_topic">Topik sama</string>
     <string name="storage_title">Penyimpanan</string>
     <string name="storage_total">Di arsip</string>
-    <string name="storage_own">Salinan yang disimpan aplikasi</string>
-    <string name="storage_savings">Bisa dibebaskan</string>
+    <string name="storage_savings">Aman untuk dikosongkan</string>
     <plurals name="storage_waiting">
         <item quantity="other">%1$d gambar belum dibandingkan.</item>
     </plurals>
@@ -738,8 +735,6 @@
     <string name="vault_weak">Terlalu mudah ditebak. Hindari urutan, pengulangan, dan tanggal.</string>
     <string name="copied_cleared">Disalin. Dihapus dari papan klip dalam satu menit.</string>
     <string name="share">Bagikan</string>
-    <string name="share_plain">Bagikan apa adanya</string>
-    <string name="share_plain_text">Lokasi pengambilan foto dihapus.</string>
     <string name="share_safe">Berbagi aman</string>
     <string name="share_safe_text">Menemukan nomor kartu, IBAN, identitas, dan telepon di gambar lalu menutupinya.</string>
     <string name="share_pdf">Buat PDF</string>
@@ -808,4 +803,131 @@
         <item quantity="other">%d gambar sedang ditambahkan ke arsip</item>
     </plurals>
     <string name="progress_notice">Tampilkan kemajuan sebagai notifikasi</string>
+    <string name="select">Pilih</string>
+    <string name="delete_all">Hapus semua</string>
+    <string name="undo">Urungkan</string>
+    <string name="show_all">Tampilkan semua</string>
+    <string name="show_less">Tampilkan lebih sedikit</string>
+    <string name="add_title">Tambahkan ke arsip</string>
+    <string name="add_images">Foto dan tangkapan layar</string>
+    <string name="add_images_text">Pilih satu atau beberapa</string>
+    <string name="add_folder">Folder</string>
+    <string name="add_folder_text">Tambahkan seluruh folder; gambar baru di dalamnya bisa ditambahkan otomatis</string>
+    <string name="remove_app">Hanya dari aplikasi</string>
+    <string name="remove_phone">Juga dari ponsel</string>
+    <plurals name="remove_rest">
+        <item quantity="one">Berkas %1$d gambar tidak dapat dihapus dari sini. Hanya keluar dari aplikasi.</item>
+        <item quantity="other">Berkas %1$d gambar tidak dapat dihapus dari sini. Hanya keluar dari aplikasi.</item>
+    </plurals>
+    <string name="removing">Menghapus %1$d dari %2$d</string>
+    <string name="removed_freed">%1$s ruang kosong di ponsel</string>
+    <plurals name="storage_sure">
+        <item quantity="one">%1$d salinan yang sama dengan gambar yang lebih baik</item>
+        <item quantity="other">%1$d salinan yang sama dengan gambar yang lebih baik</item>
+    </plurals>
+    <string name="storage_comparing">Mencari salinan…</string>
+    <string name="storage_most">Dengan semua saran: hingga %1$s</string>
+    <string name="storage_room">%1$s kosong dari %2$s di ponsel</string>
+    <string name="storage_own_text">Dari jumlah ini, %1$s adalah salinan buatan aplikasi</string>
+    <string name="storage_nothing">Tidak ada yang ditemukan</string>
+    <string name="storage_categories">Menurut kategori</string>
+    <string name="cleanup_quick">Pembersihan cepat</string>
+    <string name="cleanup_quick_text">Semuanya memiliki versi yang lebih baik di arsip. Keluarkan yang ingin disimpan.</string>
+    <string name="cleanup_copies_text">Gambar yang sama dengan ukuran, kualitas, atau potongan lain. Yang terbaik di depan.</string>
+    <string name="cleanup_similar_text">Gambar berbeda yang mirip. Perhatikan baik-baik sebelum menghapus.</string>
+    <string name="cleanup_past">Sudah lewat</string>
+    <string name="cleanup_past_text">Tiket, pemesanan, dan janji yang sudah lewat, serta paket dan penawaran lama.</string>
+    <string name="cleanup_cloud">Sudah dicadangkan di cloud Anda</string>
+    <string name="cleanup_cloud_text">Semuanya aman di akun Anda sendiri dan dapat dihapus dari ponsel.</string>
+    <string name="cleanup_large_text">Gambar 3 MB ke atas, yang terbesar dulu.</string>
+    <string name="cleanup_old_text">Gambar berusia lebih dari setahun yang bukan favorit.</string>
+    <string name="cleanup_low_text">Foto buram dan gambar yang sangat kecil.</string>
+    <string name="sort_title">Pilah satu per satu</string>
+    <string name="sort_text">Geser ke kiri untuk menghapus, ke kanan untuk menyimpan</string>
+    <string name="sort_keep">Simpan</string>
+    <string name="sort_finish">Selesai</string>
+    <string name="sort_done">Itu yang terakhir. Belum ada yang dihapus.</string>
+    <string name="send_title">Kirim</string>
+    <string name="send_with">Kirim lewat %1$s</string>
+    <string name="send_more">Lainnya</string>
+    <string name="send_other">Aplikasi lain</string>
+    <string name="send_other_text">Pilih dari semua aplikasi di ponsel ini</string>
+    <string name="cloud_title">Cadangan cloud</string>
+    <string name="cloud_text">Cadangkan ke akun Anda sendiri. Gambar langsung dikirim dari ponsel Anda; tidak ada orang lain yang menerimanya.</string>
+    <string name="cloud_action">Cadangkan</string>
+    <string name="cloud_all">Cadangkan semua</string>
+    <string name="cloud_google_drive">Google Drive</string>
+    <string name="cloud_onedrive">OneDrive</string>
+    <string name="cloud_dropbox">Dropbox</string>
+    <string name="cloud_webdav">Cloud atau server lain (WebDAV)</string>
+    <string name="cloud_webdav_text">Nextcloud, Yandex Disk, pCloud, Koofr, NAS di rumah</string>
+    <string name="cloud_webdav_help">Alamat ada di setelan penyedia Anda. Jika masuk di sana juga memakai kode, buat sandi aplikasi di sana dan gunakan di sini.</string>
+    <string name="cloud_address">Alamat</string>
+    <string name="cloud_user">Nama pengguna</string>
+    <string name="cloud_password">Kata sandi</string>
+    <string name="cloud_connect">Hubungkan</string>
+    <string name="cloud_own_account">Masuk dengan akun Anda sendiri</string>
+    <string name="cloud_through_app">Lewat aplikasinya di ponsel ini</string>
+    <string name="cloud_through_app_hint">Pilih gambar, ketuk “Cadangkan”, lalu pilih aplikasi penyedia di sana.</string>
+    <string name="cloud_no_browser">Tidak ada peramban untuk masuk.</string>
+    <string name="cloud_connected">Terhubung: %1$s</string>
+    <string name="cloud_not_connected">Tidak terhubung</string>
+    <string name="cloud_not_set_up">Versi aplikasi ini belum terdaftar pada penyedia. Sementara itu, kirim gambar lewat aplikasi penyedia.</string>
+    <string name="cloud_choose">Di mana akun Anda?</string>
+    <string name="cloud_where">Akun</string>
+    <string name="cloud_add">Tambah akun</string>
+    <string name="cloud_folder">Nama album di cloud</string>
+    <string name="cloud_folder_text">Folder dengan nama ini dibuat di “Screenshot Vault”</string>
+    <string name="cloud_folder_images">Gambar</string>
+    <string name="cloud_split">Satu album per kategori</string>
+    <string name="cloud_split_text">Setiap gambar masuk ke album dengan nama kategorinya</string>
+    <string name="cloud_wifi">Hanya lewat Wi-Fi</string>
+    <string name="cloud_charging">Hanya saat mengisi daya</string>
+    <string name="cloud_smaller">Unggah salinan yang lebih kecil</string>
+    <string name="cloud_smaller_text">Menghemat ruang di cloud. Gambar di ponsel tetap seperti semula.</string>
+    <string name="cloud_start">Mulai pencadangan</string>
+    <string name="cloud_apps">Atau lewat aplikasi lain</string>
+    <plurals name="cloud_started">
+        <item quantity="one">%1$d gambar sedang dicadangkan</item>
+        <item quantity="other">%1$d gambar sedang dicadangkan</item>
+    </plurals>
+    <string name="cloud_nothing_new">Semuanya sudah ada di album itu.</string>
+    <string name="cloud_uploading">Mencadangkan ke cloud Anda</string>
+    <plurals name="cloud_waiting">
+        <item quantity="one">%1$d gambar menunggu atau diunggah</item>
+        <item quantity="other">%1$d gambar menunggu atau diunggah</item>
+    </plurals>
+    <plurals name="cloud_failed">
+        <item quantity="one">%1$d gambar gagal dicadangkan</item>
+        <item quantity="other">%1$d gambar gagal dicadangkan</item>
+    </plurals>
+    <plurals name="cloud_images">
+        <item quantity="one">%1$d gambar dicadangkan</item>
+        <item quantity="other">%1$d gambar dicadangkan</item>
+    </plurals>
+    <string name="cloud_room">%1$s kosong di sana</string>
+    <string name="cloud_disconnect">Putuskan</string>
+    <string name="cloud_disconnect_text">Ponsel ini melupakan akun tersebut. Semua yang sudah dicadangkan tetap ada di cloud Anda.</string>
+    <string name="cloud_automatic">Cadangkan gambar baru secara otomatis</string>
+    <string name="cloud_automatic_text">Masing-masing masuk ke album kategorinya</string>
+    <string name="cloud_what">Pilih yang akan dicadangkan</string>
+    <string name="cloud_what_text">Semua, satu kategori, atau satu album</string>
+    <string name="cloud_everything">Semua</string>
+    <string name="cloud_single">Untuk gambar tertentu: buka satu atau pilih beberapa di daftar, lalu ketuk “Cadangkan”.</string>
+    <string name="cloud_error_offline">Tidak ada koneksi, atau penyedia sedang sibuk.</string>
+    <string name="cloud_error_sign_in">Silakan masuk ke akun lagi.</string>
+    <string name="cloud_error_full">Tidak ada ruang tersisa di akun.</string>
+    <string name="cloud_error_image">Gambar tidak dapat dibuka.</string>
+    <string name="cloud_error_refused">Penyedia tidak menerimanya.</string>
+    <string name="backup_file">Berkas cadangan</string>
+    <string name="time_left_soon">Kurang dari satu menit lagi</string>
+    <plurals name="time_left_minutes">
+        <item quantity="one">Sekitar %1$d menit lagi</item>
+        <item quantity="other">Sekitar %1$d menit lagi</item>
+    </plurals>
+    <plurals name="time_left_hours">
+        <item quantity="one">Sekitar %1$d jam lagi</item>
+        <item quantity="other">Sekitar %1$d jam lagi</item>
+    </plurals>
+    <string name="storage_no_sure">Tidak ada salinan yang pasti. Saran di bawah perlu Anda lihat sendiri.</string>
 </resources>

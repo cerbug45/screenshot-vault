@@ -96,7 +96,7 @@ class Categorizer @Inject constructor(
         val row = dao.findById(id)
         if (row != null) {
             onUri(row.uri)
-            val result = analyse(store, row, judge)
+            val result = analyse(store, row, judge, labels = dao.visualResult(id)?.labels)
             // Refused only if the row was deleted or its text changed; the next round sees it as it is now.
             dao.applyAnalysis(id, row.extractedText, result)
         }

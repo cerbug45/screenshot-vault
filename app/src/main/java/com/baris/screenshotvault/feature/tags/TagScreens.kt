@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,13 +27,13 @@ import androidx.lifecycle.viewModelScope
 import com.baris.screenshotvault.R
 import com.baris.screenshotvault.core.database.OrganizerDao
 import com.baris.screenshotvault.core.database.TagCount
-import com.baris.screenshotvault.core.designsystem.Loading
 import com.baris.screenshotvault.core.designsystem.Chevron
 import com.baris.screenshotvault.core.designsystem.ConfirmDialog
 import com.baris.screenshotvault.core.designsystem.EditDialog
 import com.baris.screenshotvault.core.designsystem.EmptyState
 import com.baris.screenshotvault.core.designsystem.Group
 import com.baris.screenshotvault.core.designsystem.GroupRow
+import com.baris.screenshotvault.core.designsystem.Loading
 import com.baris.screenshotvault.core.designsystem.MoreMenu
 import com.baris.screenshotvault.core.designsystem.ScreenEdge
 import com.baris.screenshotvault.core.designsystem.ScreenHeader
@@ -146,7 +147,9 @@ fun TagRoute(onBack: () -> Unit, onOpen: (Long) -> Unit, viewModel: TagViewModel
     LaunchedEffect(gone) { if (gone) onBack() }
 
     Column(Modifier.fillMaxSize()) {
-        if (selection.active) SelectionHeader(selection) else ScreenHeader(if (gone) "" else current?.label().orEmpty(), onBack) {
+        val all = (grid as? GridState.Content)?.items?.map { it.id }.orEmpty()
+        if (selection.active) SelectionHeader(selection, all) else ScreenHeader(if (gone) "" else current?.label().orEmpty(), onBack) {
+            if (all.isNotEmpty()) TextButton(selection::start) { Text(stringResource(R.string.select)) }
             if (isOwn) {
                 MoreMenu(
                     stringResource(R.string.tag_rename) to { name = current.customName.orEmpty(); renaming = true },
@@ -157,7 +160,7 @@ fun TagRoute(onBack: () -> Unit, onOpen: (Long) -> Unit, viewModel: TagViewModel
         Column(Modifier.weight(1f)) {
             GridStateContent(grid, R.string.tag_no_images, {}, onOpen, emptyIcon = R.drawable.ic_tag, selection = selection)
         }
-        SelectionBar(selection)
+        SelectionBar(selection, cloudFolder = current?.label())
     }
     if (renaming) {
         EditDialog(

@@ -25,11 +25,11 @@ import com.baris.screenshotvault.feature.premium.isUnlocked
 
 /**
  * The tools tab: what everyone has, and what comes with premium. A locked tool opens as well and then says what it is and
- * how to get it. The vault is left out, as it has a tab of its own next to this one.
+ * how to get it. The vault and storage are left out, as they have tabs of their own next to this one.
  */
 @Composable
 fun ToolsScreen(onTool: (Tool) -> Unit) {
-    val (free, premium) = (Tool.entries - Tool.VAULT).partition { it.feature == null }
+    val (free, premium) = (Tool.entries - Tool.VAULT - Tool.STORAGE).partition { it.feature == null }
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(stringResource(R.string.tools_title))
         Column(

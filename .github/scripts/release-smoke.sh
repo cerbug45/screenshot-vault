@@ -86,7 +86,7 @@ done
 adb shell input tap $(( ${bounds%,*} + 5 )) $(( ${bounds#*,} + 5 ))
 sleep 5
 adb shell uiautomator dump /sdcard/ui.xml
-adb shell cat /sdcard/ui.xml | grep -Eq '(text|content-desc)="Import"' || { diagnose; exit 1; }
+adb shell cat /sdcard/ui.xml | grep -Eq '(text|content-desc)="Add to the archive"' || { diagnose; exit 1; }
 
 result=""
 for _ in $(seq 30); do

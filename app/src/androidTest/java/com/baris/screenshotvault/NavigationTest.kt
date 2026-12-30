@@ -1,14 +1,22 @@
 package com.baris.screenshotvault
 
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import com.baris.screenshotvault.data.cloud.CloudAccounts
 import com.baris.screenshotvault.feature.home.TAG_HOME
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.util.concurrent.atomic.AtomicInteger
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,8 +53,8 @@ class NavigationTest {
         compose.waitUntil(5_000) { compose.onAllNodes(hasText(text(R.string.home_photos))).fetchSemanticsNodes().isNotEmpty() }
         compose.onNode(hasText(text(R.string.home_photos)) and hasClickAction()).performScrollTo().performClick()
         shows(R.string.empty_gallery)
-        tap(R.string.nav_search)
-        shows(R.string.empty_search)
+        tap(R.string.storage_title)
+        shows(R.string.storage_total)
         tap(R.string.nav_home)
         // The tab brings back where Home was; touching it again goes to its first screen.
         tap(R.string.nav_home)
@@ -74,9 +82,36 @@ class NavigationTest {
         tap(R.string.tools_title)
         tap(R.string.finance_title)
         tap(R.string.tools_title)
-        shows(R.string.storage_title)
+        shows(R.string.reminders_title)
+        // Storage has a tab of its own and is not among the tools as well.
+        compose.onAllNodes(hasText(text(R.string.storage_title))).assertCountEquals(1)
         tap(R.string.nav_home)
         home()
+    }
+
+    @Test
+    fun theButtonInTheMiddleAddsImagesOrAFolder() {
+        home()
+        compose.onNode(hasContentDescription(text(R.string.add_title))).performClick()
+        shows(R.string.add_images)
+        shows(R.string.add_folder)
+    }
+
+    /** Any app can send this address. It leads back to where the user was and connects nothing by itself. */
+    @Test
+    fun theBrowserComesBackToTheSameScreen() {
+        home()
+        tap(R.string.tools_title)
+        shows(R.string.reminders_title)
+        val before = compose.activity
+        val resumed = AtomicInteger()
+        // Told at once that the activity is in front, and again when it comes back.
+        compose.runOnUiThread { before.lifecycle.addObserver(LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) resumed.incrementAndGet() }) }
+        val returned = Intent(Intent.ACTION_VIEW, Uri.parse("com.baris.screenshotvault://cloud?code=forged&state=forged"))
+        before.applicationContext.startActivity(returned.setPackage(before.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        compose.waitUntil(10_000) { resumed.get() == 2 }
+        shows(R.string.reminders_title)
+        assertTrue(CloudAccounts(before).all.value.isEmpty())
     }
 
     @Test

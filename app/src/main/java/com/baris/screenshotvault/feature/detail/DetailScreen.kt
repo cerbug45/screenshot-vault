@@ -1,24 +1,17 @@
 package com.baris.screenshotvault.feature.detail
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.FlowRow
-import com.baris.screenshotvault.feature.reminder.DocumentDates
-import com.baris.screenshotvault.feature.product.AddProductButton
-import com.baris.screenshotvault.feature.vault.VaultNotices
-import com.baris.screenshotvault.core.designsystem.MoreMenu
-import com.baris.screenshotvault.core.insight.DocumentType
-import com.baris.screenshotvault.feature.vault.SensitiveSection
-import com.baris.screenshotvault.feature.relation.RelatedSection
 import android.content.Context
 import android.os.Build
 import android.text.format.Formatter
 import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -63,21 +56,33 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.baris.screenshotvault.R
 import com.baris.screenshotvault.core.designsystem.EmptyState
-import com.baris.screenshotvault.core.premium.PremiumFeature
-import com.baris.screenshotvault.feature.premium.premiumGate
-import com.baris.screenshotvault.feature.share.ShareChoice
-import com.baris.screenshotvault.feature.share.ShareStatus
-import com.baris.screenshotvault.feature.share.ShareViewModel
+import com.baris.screenshotvault.core.designsystem.MoreMenu
 import com.baris.screenshotvault.core.designsystem.ScreenEdge
-import com.baris.screenshotvault.core.security.copySensitive
 import com.baris.screenshotvault.core.designsystem.ScreenHeader
 import com.baris.screenshotvault.core.designsystem.SectionTitle
+import com.baris.screenshotvault.core.insight.DocumentType
+import com.baris.screenshotvault.core.premium.PremiumFeature
+import com.baris.screenshotvault.core.security.copySensitive
 import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.OcrError
 import com.baris.screenshotvault.domain.model.OcrStatus
 import com.baris.screenshotvault.domain.model.Screenshot
 import com.baris.screenshotvault.domain.model.Subcategory
 import com.baris.screenshotvault.feature.category.CategorySection
+import com.baris.screenshotvault.feature.category.label
+import com.baris.screenshotvault.feature.cloud.CloudSheet
+import com.baris.screenshotvault.feature.premium.premiumGate
+import com.baris.screenshotvault.feature.product.AddProductButton
+import com.baris.screenshotvault.feature.relation.RelatedSection
+import com.baris.screenshotvault.feature.reminder.DocumentDates
+import com.baris.screenshotvault.feature.remove.RemoveDialogs
+import com.baris.screenshotvault.feature.remove.RemoveViewModel
+import com.baris.screenshotvault.feature.share.SendButtons
+import com.baris.screenshotvault.feature.share.SendSheet
+import com.baris.screenshotvault.feature.share.ShareStatus
+import com.baris.screenshotvault.feature.share.ShareViewModel
+import com.baris.screenshotvault.feature.vault.SensitiveSection
+import com.baris.screenshotvault.feature.vault.VaultNotices
 import java.text.DateFormat
 import java.util.Date
 
@@ -90,20 +95,20 @@ fun DetailRoute(
     onSafeShare: (Long) -> Unit,
     viewModel: DetailViewModel = hiltViewModel(),
     sharing: ShareViewModel = hiltViewModel(),
+    removing: RemoveViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val deleted by viewModel.deleted.collectAsStateWithLifecycle()
     val failed by viewModel.actionFailed.collectAsStateWithLifecycle()
     val outdated by viewModel.subcategoryOutdated.collectAsStateWithLifecycle()
     val tags by viewModel.tags.collectAsStateWithLifecycle()
     val visual by viewModel.visual.collectAsStateWithLifecycle()
     val document by viewModel.document.collectAsStateWithLifecycle()
     var moving by rememberSaveable { mutableStateOf(false) }
-    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var backingUp by rememberSaveable { mutableStateOf(false) }
     var share by rememberSaveable { mutableStateOf(false) }
     val pdf = premiumGate(PremiumFeature.PDF)
 
-    LaunchedEffect(deleted) { if (deleted) onBack() }
+    RemoveDialogs(removing, onRemoved = onBack)
     VaultNotices(onMoved = onBack)
 
     val item = (state as? DetailState.Content)?.screenshot
@@ -151,8 +156,10 @@ fun DetailRoute(
                     item,
                     failed = failed,
                     onFavorite = { viewModel.setFavorite(!item.isFavorite) },
-                    onShare = { share = true },
-                    onDelete = { confirmDelete = true },
+                    onSend = { target -> sharing.images(listOf(item.id), item.mimeType, target) },
+                    onMore = { share = true },
+                    onCloud = { backingUp = true },
+                    onDelete = { removing.ask(listOf(item.id)) },
                 )
             }
         }
@@ -162,26 +169,12 @@ fun DetailRoute(
 
     ShareStatus(sharing)
     if (share && item != null) {
-        ShareChoice(
-            { share = false }, onPlain = { sharing.images(listOf(item.id), item.mimeType) }, onSafe = { onSafeShare(item.id) },
+        SendSheet(
+            1, { share = false }, onSend = { sharing.images(listOf(item.id), item.mimeType, it) }, onSafe = { onSafeShare(item.id) },
             onPdf = { pdf { sharing.pdf(listOf(item.id)) } },
         )
     }
-    if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text(stringResource(R.string.delete_title)) },
-            text = { Text(stringResource(R.string.delete_message)) },
-            confirmButton = {
-                TextButton(onClick = { confirmDelete = false; viewModel.delete() }) {
-                    Text(stringResource(R.string.delete_confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) }
-            },
-        )
-    }
+    if (backingUp && item != null) CloudSheet(setOf(item.id), item.category?.let { stringResource(it.label) }, { backingUp = false }) { backingUp = false }
 }
 
 @Composable
@@ -263,7 +256,9 @@ private fun Picture(item: Screenshot, onClick: () -> Unit) {
 
 /** What can be done with the image, always in reach of the thumb. */
 @Composable
-internal fun DetailBar(item: Screenshot, failed: Boolean, onFavorite: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit) {
+internal fun DetailBar(
+    item: Screenshot, failed: Boolean, onFavorite: () -> Unit, onSend: (String?) -> Unit, onMore: () -> Unit, onCloud: () -> Unit, onDelete: () -> Unit,
+) {
     val context = LocalContext.current
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     if (failed) {
@@ -274,19 +269,20 @@ internal fun DetailBar(item: Screenshot, failed: Boolean, onFavorite: () -> Unit
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         )
     }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp).height(IntrinsicSize.Min)) {
+    SendButtons(onSend, onMore, Modifier.padding(start = ScreenEdge, end = ScreenEdge, top = 10.dp))
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).height(IntrinsicSize.Min)) {
         BarAction(
             if (item.isFavorite) R.drawable.ic_favorite else R.drawable.ic_favorite_border,
             stringResource(if (item.isFavorite) R.string.unfavorite else R.string.favorite),
             onFavorite,
         )
-        BarAction(R.drawable.ic_share, stringResource(R.string.share), onShare)
         BarAction(
             R.drawable.ic_copy,
             stringResource(R.string.ocr_copy),
             { copy(context, item.text) },
             enabled = item.ocrStatus == OcrStatus.COMPLETED && item.text.isNotBlank(),
         )
+        BarAction(R.drawable.ic_cloud_upload, stringResource(R.string.cloud_action), onCloud)
         BarAction(R.drawable.ic_delete, stringResource(R.string.delete), onDelete)
     }
 }

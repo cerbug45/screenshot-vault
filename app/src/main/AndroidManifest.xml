@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- For ads, subscriptions and premium codes. Images and their text are never sent. -->
+    <!-- For ads, subscriptions, premium codes, and backing up to a cloud account of the user's own. Images only go there, and only if the user asks for it. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Lets analysis go on while the app is not open. The user can turn that off in the settings. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -19,6 +19,37 @@
         <intent>
             <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
         </intent>
+        <!-- Apps to send images with, and those of cloud providers, so that they can be offered by name. See Messengers. -->
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+        <package android:name="org.telegram.messenger" />
+        <package android:name="org.telegram.messenger.web" />
+        <package android:name="org.thoughtcrime.securesms" />
+        <package android:name="com.turkcell.bip" />
+        <package android:name="com.facebook.orca" />
+        <package android:name="com.instagram.android" />
+        <package android:name="com.google.android.apps.messaging" />
+        <package android:name="com.samsung.android.messaging" />
+        <package android:name="com.google.android.gm" />
+        <package android:name="com.microsoft.office.outlook" />
+        <package android:name="com.discord" />
+        <package android:name="com.viber.voip" />
+        <package android:name="jp.naver.line.android" />
+        <package android:name="com.snapchat.android" />
+        <package android:name="com.microsoft.teams" />
+        <package android:name="com.Slack" />
+        <package android:name="com.google.android.apps.photos" />
+        <package android:name="com.google.android.apps.docs" />
+        <package android:name="com.microsoft.skydrive" />
+        <package android:name="com.dropbox.android" />
+        <package android:name="mega.privacy.android.app" />
+        <package android:name="com.box.android" />
+        <package android:name="com.pcloud.pcloud" />
+        <package android:name="ru.yandex.disk" />
+        <package android:name="com.amazon.clouddrive.photos" />
+        <package android:name="com.dubox.drive" />
+        <package android:name="com.nextcloud.client" />
+        <package android:name="com.degoo.android" />
     </queries>
 
     <application
@@ -51,6 +82,23 @@
                 <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
+
+        <!-- Where the browser returns to after the user has signed in at a cloud provider. -->
+        <activity
+            android:name=".CloudReturnActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.ScreenshotVault.Receive">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.baris.screenshotvault" android:host="cloud" />
             </intent-filter>
         </activity>
 

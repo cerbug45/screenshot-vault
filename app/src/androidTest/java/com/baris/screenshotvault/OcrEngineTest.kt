@@ -75,11 +75,19 @@ class OcrEngineTest {
     }
 
     @Test
-    fun aScriptThatTurnsUpIsLookedForFromThenOn() = runBlocking {
+    fun aScriptThatTurnsUpIsRemembered() = runBlocking {
         engine.recognize(textImage(context, "seen-latin.png", listOf("Order number 48213")))
         assertEquals(emptySet<OcrScript>(), settings.seenScripts)
         assertTrue("서울" in engine.recognize(textImage(context, "seen-ko.png", listOf("서울 날씨 정보", "감사합니다"))))
         assertEquals(setOf(OcrScript.KOREAN), settings.seenScripts)
+    }
+
+    /** Each script that is noted for no reason makes every later image slower. */
+    @Test
+    fun iconsAreNotTakenForAScript() = runBlocking {
+        val text = engine.recognize(iconImage(context, "icons.png", listOf("Settings", "Order number 48213", "Home")))
+        assertTrue(text, "48213" in text)
+        assertEquals(emptySet<OcrScript>(), settings.seenScripts)
     }
 
     /** Printed for the report: how sure the Latin model is of its own letters and of others, which [ScriptPlan] goes by. */

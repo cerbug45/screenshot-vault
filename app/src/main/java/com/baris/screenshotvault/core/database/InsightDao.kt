@@ -138,10 +138,18 @@ interface InsightDao {
     @Query(
         "SELECT s.id, s.uri, p.hash, p.crops, p.color, p.sharpness, s.width, s.height, s.fileSize, " +
             "CASE WHEN s.dateModified > 0 THEN s.dateModified ELSE s.dateAdded END AS date, s.storageType, s.isFavorite, " +
-            "s.contentFormat = 'CAMERA_PHOTO' AS isPhoto " +
-            "FROM screenshot s LEFT JOIN image_print p ON p.screenshotId = s.id AND p.state = 'DONE' ORDER BY s.id",
+            "s.contentFormat = 'CAMERA_PHOTO' AS isPhoto, s.categoryId, s.subcategoryId, d.type AS docType, " +
+            "COALESCE(d.endDay, d.day) AS docDay, EXISTS (SELECT 1 FROM cloud_copy c WHERE c.screenshotId = s.id) AS isInCloud " +
+            "FROM screenshot s LEFT JOIN image_print p ON p.screenshotId = s.id AND p.state = 'DONE' " +
+            "LEFT JOIN document d ON d.screenshotId = s.id ORDER BY s.id",
     )
     fun observeStored(): Flow<List<StoredRow>>
+
+    @Query("SELECT id, extractedText FROM screenshot WHERE id IN (:ids)")
+    suspend fun texts(ids: List<Long>): List<TextRow>
+
+    @Query("SELECT id, uri, storageType, fileSize FROM screenshot")
+    suspend fun files(): List<FileRow>
 
     /** Images by the month they are from, as "2026-12". */
     @Query(
@@ -188,7 +196,18 @@ data class StoredRow(
     val storageType: String,
     val isFavorite: Boolean,
     val isPhoto: Boolean,
+    val categoryId: Long? = null,
+    val subcategoryId: Long? = null,
+    /** What the text is, and the last day it is about. */
+    val docType: String? = null,
+    val docDay: Long? = null,
+    val isInCloud: Boolean = false,
 )
+
+data class TextRow(val id: Long, val extractedText: String)
+
+/** An image and the file it comes from. */
+data class FileRow(val id: Long, val uri: String, val storageType: String, val fileSize: Long)
 
 /** What reading one text has brought: the document and how often each kind of sensitive information is in it. */
 data class TextReading(val document: DocumentEntity, val findings: Map<String, Int>)

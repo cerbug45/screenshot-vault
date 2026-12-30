@@ -1,7 +1,6 @@
 package com.baris.screenshotvault.feature.smart
 
 import android.widget.Toast
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -31,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -44,13 +44,13 @@ import com.baris.screenshotvault.R
 import com.baris.screenshotvault.core.database.OrganizerDao
 import com.baris.screenshotvault.core.database.SmartAlbumEntity
 import com.baris.screenshotvault.core.database.TagCount
-import com.baris.screenshotvault.core.designsystem.Loading
 import com.baris.screenshotvault.core.designsystem.ChoiceChip
 import com.baris.screenshotvault.core.designsystem.ChoiceField
 import com.baris.screenshotvault.core.designsystem.ConfirmDialog
 import com.baris.screenshotvault.core.designsystem.DayField
 import com.baris.screenshotvault.core.designsystem.EditDialog
 import com.baris.screenshotvault.core.designsystem.IconBadge
+import com.baris.screenshotvault.core.designsystem.Loading
 import com.baris.screenshotvault.core.designsystem.MoreMenu
 import com.baris.screenshotvault.core.designsystem.ScreenEdge
 import com.baris.screenshotvault.core.designsystem.ScreenHeader
@@ -63,6 +63,7 @@ import com.baris.screenshotvault.domain.model.Screenshot
 import com.baris.screenshotvault.domain.model.SearchFilters
 import com.baris.screenshotvault.domain.repository.ScreenshotRepository
 import com.baris.screenshotvault.feature.category.label
+import com.baris.screenshotvault.feature.cloud.CloudSheet
 import com.baris.screenshotvault.feature.detail.label
 import com.baris.screenshotvault.feature.gallery.GridState
 import com.baris.screenshotvault.feature.gallery.GridStateContent
@@ -302,7 +303,7 @@ private const val PAGE = 120
 class SmartAlbumViewModel @Inject constructor(
     saved: SavedStateHandle,
     private val organizer: OrganizerDao,
-    repository: ScreenshotRepository,
+    private val repository: ScreenshotRepository,
 ) : ViewModel() {
     private val id: Long = checkNotNull(saved["id"])
     private val limit = MutableStateFlow(PAGE)
@@ -326,6 +327,17 @@ class SmartAlbumViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GridState.Loading)
 
     fun loadMore() { limit.value += PAGE }
+
+    /** Every image of the album, also those the grid has not come to yet. */
+    private val mutableAll = MutableStateFlow<List<Long>?>(null)
+    val all: StateFlow<List<Long>?> = mutableAll
+
+    fun findAll() = run {
+        val rules = AlbumRules.read(album.value?.rules.orEmpty())
+        mutableAll.value = repository.findIds(rules.text, rules.filters(LocalDate.now()))
+    }
+
+    fun allShown() { mutableAll.value = null }
 
     fun change(name: String, rules: AlbumRules) = run { organizer.changeAlbum(id, name.trim(), rules.write()) }
 
@@ -355,10 +367,14 @@ fun SmartAlbumRoute(onBack: () -> Unit, onOpen: (Long) -> Unit, viewModel: Smart
     var editing by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(deleted) { if (deleted) onBack() }
+    val all by viewModel.all.collectAsStateWithLifecycle()
+    all?.let { ids -> CloudSheet(ids.toSet(), album?.name, viewModel::allShown, viewModel::allShown) }
     Column(Modifier.fillMaxSize()) {
         if (selection.active) SelectionHeader(selection) else ScreenHeader(album?.name.orEmpty(), onBack) {
             if (album != null) {
+                TextButton(selection::start) { Text(stringResource(R.string.select)) }
                 MoreMenu(
+                    stringResource(R.string.cloud_all) to { viewModel.findAll() },
                     stringResource(R.string.smart_edit) to { editing = true },
                     stringResource(R.string.smart_delete) to { deleting = true },
                 )
@@ -369,7 +385,7 @@ fun SmartAlbumRoute(onBack: () -> Unit, onOpen: (Long) -> Unit, viewModel: Smart
                 grid, R.string.smart_empty, {}, onOpen, emptyIcon = R.drawable.ic_smart, selection = selection, onEndReached = viewModel::loadMore,
             )
         }
-        SelectionBar(selection)
+        SelectionBar(selection, cloudFolder = album?.name)
     }
     val current = album
     if (editing && current != null) {

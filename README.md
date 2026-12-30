@@ -10,15 +10,17 @@ Durum: Faz 1–3C tamamlandı. Faz 4'ün bir bölümü (kategori düzeltmesi, ay
 - Cihazda OCR ve görüntülerin içindeki yazıda arama.
 - Cihazda görsel analiz (yemek, kedi, manzara gibi); ayarlardan kapatılabilir. Ekrandaki kategori ve etiket adlarıyla da arama yapılabilir.
 - On dört kategori ve alt kategorileri, etiketler, elle kategori değiştirme, kategori ekranları.
-- Dört sekme: Ana sayfa (arama, son eklenenler, bugün gerekenler, en dolu kategoriler), Ara, Araçlar ve Kasa; ortada içe aktarma düğmesi.
+- Dört sekme: Ana sayfa (arama, son eklenenler, bugün gerekenler, en dolu kategoriler), Depolama, Araçlar ve Kasa; ortadaki + düğmesi fotoğraf veya klasör ekler.
 - Ayarlar kısa bir listedir; uygulama kilidi, analiz, yedekleme, gizlilik ve Premium kendi ekranlarında açılır. Az kullanılan analiz seçenekleri "Gelişmiş" altındadır.
-- Paylaşma: konum bilgisi silinmiş kopya; Premium ile hassas bilgileri karartan güvenli paylaşım ve PDF.
+- Gönderme: WhatsApp gibi en son kullanılan mesajlaşma uygulaması tek dokunuşta, diğerleri yanında. Konum bilgisi silinmiş kopya; Premium ile hassas bilgileri karartan güvenli paylaşım ve PDF.
 - Premium: harcamalar, ürünler, geziler, istatistikler, harcama raporu (PDF veya CSV), güvenli paylaşım, PDF, klasörlerden otomatik ekleme ve reklamsız kullanım. Kilitli bir özellik, reklam videosu izlenerek 24 saat açılabilir.
 - İlk açılışta kaydırılarak geçilen ve atlanabilen dört sayfalık tanıtım.
 - Belgelerin okunması (fiş, fatura, bilet, garanti…): işyeri, tarih, tutar, vergi, numara. Hepsi elle düzeltilebilir; düzeltilen değere analiz dokunmaz.
 - Doğal dille arama ("geçen ay market fişi"), yazım hatası düzeltme, filtreler, sesli arama (cihazın kendi ses tanıma uygulamasıyla) ve kaynak gösteren arşiv asistanı.
 - Etiket yönetimi, toplu seçim, akıllı albümler, ilişkili görseller.
-- Kopya ve benzer görseller, depolama önerileri. Hiçbir şey onaysız silinmez.
+- Kendi bulut hesabına yedekleme (Google Drive, OneDrive, Dropbox, WebDAV): tek görsel, seçim, kategori, etiket veya hepsi; klasör adı kullanıcının. Kurulum ve sınırlar: [docs/CLOUD.md](docs/CLOUD.md).
+- Depolama: gerçekten açılacak alan, hızlı temizlik, kopyalar, benzerler, günü geçen biletler, bulutta yedeği olanlar, kategoriye göre boyut ve kaydırarak ayıklama. Görsel yalnız uygulamadan veya telefondan da silinebilir; hiçbir şey onaysız silinmez.
+- Kategoride seçerek veya topluca silme ve yedekleme.
 - Hassas bilgi tespiti ve PIN, parola veya biyometriyle açılan şifreli özel kasa.
 - Harcamalar, ürün ve garanti takibi, elle fiyat geçmişi, geziler, hatırlatıcılar ve takvime ekleme.
 - İstatistikler: analiz durumu, aylara ve yıllara göre görseller, kategori ve etiket dağılımı, depolama, harcama ve gezi özeti.
@@ -42,7 +44,7 @@ Tek modül (`app`), Kotlin ve Jetpack Compose, ViewModel + repository, Hilt ile 
 | Paket | İçerik |
 | --- | --- |
 | `core/` | veritabanı, gezinme, tema, ayarlar, metin normalleştirme, sınıflandırıcı, belge kuralları (`insight`), şifreleme (`vault`), görsel karşılaştırma (`vision`) |
-| `data/` | görüntü saklama, içe aktarma, OCR kuyruğu, görsel analiz, analiz ayarları ve işçileri (`analysis`), kategorileme, kasa, yedek, hatırlatıcı, repository uygulamaları |
+| `data/` | görüntü saklama, içe aktarma, OCR kuyruğu, kişisel buluta yedekleme (`cloud`), silme (`removal`), görsel analiz, analiz ayarları ve işçileri (`analysis`), kategorileme, kasa, yedek, hatırlatıcı, repository uygulamaları |
 | `domain/` | modeller ve repository arayüzleri |
 | `feature/` | her ekran için bir paket: home, gallery, detail, search, assistant, collections, finance, product, trip, reminder, statistics, storage, vault, settings… |
 | `di/` | Hilt modülleri |
@@ -145,6 +147,7 @@ Gerçek kimlikler depoda durmaz; `~/.gradle/gradle.properties` içine veya derle
 | `playLicenseKey` | satın alma imzasının denetimi | imza denetlenmez |
 | `premiumApiUrl` | premium kodu hizmeti | kod girişi kapalı |
 | `premiumPublicKey` | sunucunun imzaladığı premium süresinin denetimi | imzasız süre de kabul edilir |
+| `dropboxAppKey`, `oneDriveClientId` | kişisel buluta yedekleme ([docs/CLOUD.md](docs/CLOUD.md)) | o sağlayıcı kendi uygulaması üzerinden kullanılır |
 
 Premium kodu hizmeti bir Cloudflare Worker'ıdır; kaynağı bu depoda değildir. Uygulama ondan `POST /redeem`, `GET /premium` ve `DELETE /account` ister. Gizli imza anahtarı yalnız Worker'ın gizli değişkenindedir (`ENTITLEMENT_KEY`); yenilenirse `premiumPublicKey` de değişmelidir.
 
@@ -160,13 +163,14 @@ Farklı anahtarla imzalanmış bir sürüm, kurulu olanın üzerine güncellenem
 
 ## Veritabanı ve migration
 
-- Room 3, sürüm 7. Şemalar `app/schemas/` altındadır. `4.json`, `5.json` ve `6.json` derleme yapılmadan üretildi; kimlik özetleri, Room derleyicisinin kullandığı yöntemle yeniden hesaplanıp doğrulandı.
+- Room 3, sürüm 8. Şemalar `app/schemas/` altındadır. `4.json`, `5.json` ve `6.json` derleme yapılmadan üretildi; kimlik özetleri, Room derleyicisinin kullandığı yöntemle yeniden hesaplanıp doğrulandı.
 - 1 → 2: `screenshot` tablosuna `storageType TEXT NOT NULL DEFAULT 'REFERENCE'` sütunu ve `dateAdded` indeksi eklenir. Mevcut satırlar korunur.
 - 2 → 3: `ocrAttempts INTEGER NOT NULL DEFAULT 0` sütunu ve `screenshot_fts` (FTS5) sanal tablosu eklenir. Mevcut kayıtlar ve favoriler korunur.
 - 3 → 4: yalnız `import_batch` ve `import_item` tabloları eklenir. Mevcut tablolar ve FTS5 indeksi değişmez.
 - 4 → 5: `screenshot` tablosuna `subcategoryId`, `categoryConfidence`, `classifierVersion` (0) ve `contentFormat` (UNKNOWN) sütunları, ayrıca boş `tag` ve `screenshot_tag` tabloları eklenir. Mevcut değerler değişmez, yeniden sınıflandırma yapılmaz.
 - 5 → 6: yalnız boş `visual_analysis` tablosu eklenir. Mevcut tablolar değişmez.
 - 6 → 7: boş Faz 9 tabloları (belge, hassas bilgi, görsel izi, akıllı albüm, ilişki, ürün, fiyat, gezi, hatırlatıcı, geri çevrilen öneri, kasa) ve `visual_analysis` tablosuna boş `labels` sütunu eklenir. Mevcut değerler değişmez.
+- 7 → 8: boş `cloud_copy` ve `cloud_task` tabloları eklenir. Mevcut değerler değişmez.
 - Yıkıcı migration kullanılmaz.
 
 ## Bilinen sınırlar

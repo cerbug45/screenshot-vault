@@ -26,7 +26,7 @@ data class VisualAnalysisEntity(
     val labels: String? = null,
 )
 
-data class VisualResult(val subcategoryId: Long?, val confidence: Float?)
+data class VisualResult(val subcategoryId: Long?, val confidence: Float?, val labels: String? = null)
 
 data class VisualCounts(val total: Int, val done: Int, val failed: Int)
 

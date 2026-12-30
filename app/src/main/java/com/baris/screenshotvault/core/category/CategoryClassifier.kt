@@ -26,7 +26,7 @@ data class TextClassification(
  */
 object CategoryClassifier {
     /** Raise this whenever results can change, so that stored screenshots are analysed again. */
-    const val VERSION = 3
+    const val VERSION = 4
     const val MIN_SCORE = 5
     const val MIN_MARGIN = 2
     private const val MAX_CHARS = 20_000
@@ -49,8 +49,11 @@ object CategoryClassifier {
     /** Keys of the tags for what a text contains, whatever it is about. */
     val ATTRIBUTE_TAGS: List<String> get() = attributes.map { it.first }
 
-    /** [app] is what the file's name says about the app that was on screen, see [AppHints]. */
-    fun classify(text: String, app: AppHint? = null): TextClassification {
+    /**
+     * [app] is what the file's name says about the app that was on screen, see [AppHints]. [inside] is what the pictures in it
+     * show, see [PictureSigns].
+     */
+    fun classify(text: String, app: AppHint? = null, inside: List<Pair<String, Int>> = emptyList()): TextClassification {
         val limited = text.take(MAX_CHARS)
         val found = attributes.filter { it.second.containsMatchIn(limited) }
             .map { AutoTag(it.first, TagKind.ATTRIBUTE, 1f) }
@@ -65,10 +68,13 @@ object CategoryClassifier {
             index.score(CHAT, prose = false) + (if (app?.subcategory == Subcategory.SOCIAL_CHAT) APP_POINTS else 0)
         val isChat = chat >= CHATTING
         val prose = !isChat && TextSigns.isProse(lines)
+        val pictures = PictureSigns.of(inside)
         val scores = CategoryRules.all.map { rule ->
             val formal = signs.filter { it.category == rule.category }.sumOf { it.points }
             val named = if (app?.category == rule.category) APP_POINTS else 0
-            val sum = index.score(rule.all, prose) + formal + named
+            val said = index.score(rule.all, prose) + formal + named
+            // A picture only counts next to words that point the same way.
+            val sum = if (said > 0) said + pictures.filter { it.category == rule.category }.sumOf { it.points } else 0
             rule to if (isChat && rule.category != CatalogCategory.SOCIAL) sum / 2 else sum
         }.sortedByDescending { it.second }
         val (rule, best) = scores[0]

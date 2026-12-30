@@ -3,6 +3,7 @@ package com.baris.screenshotvault.data.category
 import com.baris.screenshotvault.core.category.CategoryClassifier
 import com.baris.screenshotvault.core.category.FormatDetector
 import com.baris.screenshotvault.core.category.TextJudge
+import com.baris.screenshotvault.core.vision.StoredLabels
 import com.baris.screenshotvault.core.database.AnalysisResult
 import com.baris.screenshotvault.core.database.ScreenshotEntity
 import com.baris.screenshotvault.core.database.TagOnImage
@@ -16,10 +17,13 @@ import com.baris.screenshotvault.domain.model.TagSource
  * only opened if its name does not already tell the format.
  *
  * If it cannot be opened for now, this throws [ImageStoreException]. With [imageOptional] the text is still analysed,
- * and the result has version 0 so that the image stays queued.
+ * and the result has version 0 so that the image stays queued. [labels] are those stored for the image if it has been
+ * looked at already.
  */
-suspend fun analyse(store: ImageStore, row: ScreenshotEntity, judge: TextJudge = TextJudge.Plain, imageOptional: Boolean = false): AnalysisResult {
-    val found = judge.judge(row.displayName, row.extractedText)
+suspend fun analyse(
+    store: ImageStore, row: ScreenshotEntity, judge: TextJudge = TextJudge.Plain, imageOptional: Boolean = false, labels: String? = null,
+): AnalysisResult {
+    val found = judge.judge(row.displayName, row.extractedText, StoredLabels.inside(labels))
     var version = CategoryClassifier.VERSION
     var format = row.contentFormat
     if (format == ContentFormat.UNKNOWN) format = FormatDetector.detect(row.displayName, row.mimeType, hasCameraExif = false)
