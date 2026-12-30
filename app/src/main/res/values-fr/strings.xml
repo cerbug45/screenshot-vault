@@ -957,4 +957,13 @@
     <string name="cloud_error_image">L’image n’a pas pu être ouverte.</string>
     <string name="cloud_error_refused">Le fournisseur ne l’a pas accepté.</string>
     <string name="backup_file">Fichier de sauvegarde</string>
+    <string name="time_left_soon">Moins d’une minute restante</string>
+    <plurals name="time_left_minutes">
+        <item quantity="one">Environ %1$d minute restante</item>
+        <item quantity="other">Environ %1$d minutes restantes</item>
+    </plurals>
+    <plurals name="time_left_hours">
+        <item quantity="one">Environ %1$d heure restante</item>
+        <item quantity="other">Environ %1$d heures restantes</item>
+    </plurals>
 </resources>

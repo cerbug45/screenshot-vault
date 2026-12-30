@@ -28,6 +28,8 @@ data class HomeState(
     val categories: List<Pair<CatalogCategory, Int>>,
     /** Images whose text is still to be read. */
     val reading: Int = 0,
+    /** How long that will take, in milliseconds, or null if it cannot be told yet. */
+    val timeLeft: Long? = null,
 )
 
 @HiltViewModel
@@ -37,13 +39,15 @@ class HomeViewModel @Inject constructor(
     val imports: ImportManager,
     private val analysis: AnalysisSettings,
 ) : ViewModel() {
+    private val timeLeft = TimeLeft(System::currentTimeMillis)
+
     /** Null until the database has answered, so the UI never shows a made-up zero. */
     val state: StateFlow<HomeState?> = combine(
         library.observeStats(),
         screenshots.observeRecent(RECENT),
         screenshots.observeCategoryCounts(),
         screenshots.observeOcrProgress().onStart { emit(OcrProgress(0, 0, 0)) },
-    ) { stats, recent, counts, progress -> HomeState(stats, recent, fullest(counts), progress.waiting) }
+    ) { stats, recent, counts, progress -> HomeState(stats, recent, fullest(counts), progress.waiting, timeLeft.after(progress.completed + progress.failed, progress.waiting)) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Whether reading goes on while the app is closed. */

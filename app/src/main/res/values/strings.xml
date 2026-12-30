@@ -949,4 +949,13 @@
     <string name="cloud_error_image">The image could not be opened.</string>
     <string name="cloud_error_refused">The provider did not accept it.</string>
     <string name="backup_file">Backup file</string>
+    <string name="time_left_soon">Less than a minute left</string>
+    <plurals name="time_left_minutes">
+        <item quantity="one">About %1$d minute left</item>
+        <item quantity="other">About %1$d minutes left</item>
+    </plurals>
+    <plurals name="time_left_hours">
+        <item quantity="one">About %1$d hour left</item>
+        <item quantity="other">About %1$d hours left</item>
+    </plurals>
 </resources>

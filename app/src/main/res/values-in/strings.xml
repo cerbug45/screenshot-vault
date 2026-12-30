@@ -925,4 +925,13 @@
     <string name="cloud_error_image">Gambar tidak dapat dibuka.</string>
     <string name="cloud_error_refused">Penyedia tidak menerimanya.</string>
     <string name="backup_file">Berkas cadangan</string>
+    <string name="time_left_soon">Kurang dari satu menit lagi</string>
+    <plurals name="time_left_minutes">
+        <item quantity="one">Sekitar %1$d menit lagi</item>
+        <item quantity="other">Sekitar %1$d menit lagi</item>
+    </plurals>
+    <plurals name="time_left_hours">
+        <item quantity="one">Sekitar %1$d jam lagi</item>
+        <item quantity="other">Sekitar %1$d jam lagi</item>
+    </plurals>
 </resources>

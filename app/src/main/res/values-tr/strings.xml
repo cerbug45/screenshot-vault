@@ -949,4 +949,13 @@
     <string name="cloud_error_image">Görsel açılamadı.</string>
     <string name="cloud_error_refused">Sağlayıcı kabul etmedi.</string>
     <string name="backup_file">Yedek dosyası</string>
+    <string name="time_left_soon">Bir dakikadan az kaldı</string>
+    <plurals name="time_left_minutes">
+        <item quantity="one">Yaklaşık %1$d dakika kaldı</item>
+        <item quantity="other">Yaklaşık %1$d dakika kaldı</item>
+    </plurals>
+    <plurals name="time_left_hours">
+        <item quantity="one">Yaklaşık %1$d saat kaldı</item>
+        <item quantity="other">Yaklaşık %1$d saat kaldı</item>
+    </plurals>
 </resources>

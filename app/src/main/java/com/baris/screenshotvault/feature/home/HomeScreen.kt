@@ -36,6 +36,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -64,6 +65,7 @@ import com.baris.screenshotvault.feature.gallery.ImportBanner
 import com.baris.screenshotvault.feature.gallery.rememberImagePicker
 import com.baris.screenshotvault.feature.premium.AdBanner
 import java.text.NumberFormat
+import kotlin.math.roundToInt
 
 /** During an import the row fills up to this many and then keeps still until it is over. */
 private const val FILL = 6
@@ -119,7 +121,7 @@ internal fun HomeScreen(
         // Kept in an empty library too: it is the way to the screen that shows an import.
         Heading(stringResource(R.string.home_photos), state.stats.total, actions.onGallery)
         if (isEmpty) Welcome(onImport, actions.onAlbums) else Recent(state.recent, importing, actions.onOpen)
-        if (state.reading > 0) Reading(state.stats.total - state.reading, state.stats.total, progressNotice)
+        if (state.reading > 0) Reading(state.stats.total - state.reading, state.stats.total, state.timeLeft, progressNotice)
         if (!isEmpty) glance()
         SectionTitle(
             stringResource(R.string.home_albums), Modifier.padding(start = ScreenEdge, top = 12.dp, end = 8.dp),
@@ -190,14 +192,25 @@ private fun Recent(recent: List<Screenshot>, importing: Boolean, onOpen: (Long) 
 
 /** Only while there are texts left to read: until then search cannot find everything. */
 @Composable
-private fun Reading(done: Int, total: Int, notice: @Composable () -> Unit) {
+private fun Reading(done: Int, total: Int, timeLeft: Long?, notice: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(start = ScreenEdge, top = 16.dp, end = ScreenEdge), Arrangement.spacedBy(8.dp)) {
         Text(
             stringResource(R.string.ocr_progress, done.coerceAtLeast(0), total),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         LinearProgressIndicator({ done.coerceAtLeast(0).toFloat() / total }, Modifier.fillMaxWidth())
+        timeLeft?.let { Text(timeLeftText(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         notice()
+    }
+}
+
+@Composable
+private fun timeLeftText(milliseconds: Long): String {
+    val minutes = (milliseconds / 60_000f).roundToInt()
+    return when {
+        minutes < 1 -> stringResource(R.string.time_left_soon)
+        minutes < 90 -> pluralStringResource(R.plurals.time_left_minutes, minutes, minutes)
+        else -> (minutes / 60f).roundToInt().let { pluralStringResource(R.plurals.time_left_hours, it, it) }
     }
 }
 

@@ -4,6 +4,7 @@ import kotlinx.coroutines.delay
 import com.baris.screenshotvault.data.HeavyWorkGate
 import com.baris.screenshotvault.data.image.ImageStoreException
 import com.baris.screenshotvault.data.ocr.OcrProcessor
+import com.baris.screenshotvault.data.ocr.ReadFirst
 import com.baris.screenshotvault.data.repository.DefaultScreenshotRepository
 import com.baris.screenshotvault.domain.model.ImportError
 import kotlinx.coroutines.CompletableDeferred
@@ -25,7 +26,8 @@ class OcrProcessorTest {
     private val scheduler = FakeScheduler()
     private val engine = FakeEngine()
     private val repository = DefaultScreenshotRepository(dao, FakeStore(), scheduler)
-    private val processor = OcrProcessor(dao, engine, HeavyWorkGate(FakeImportDao(dao)))
+    private val first = ReadFirst()
+    private val processor = OcrProcessor(dao, engine, HeavyWorkGate(FakeImportDao(dao)), first)
 
     private fun row() = dao.rows.value.single()
 
@@ -85,6 +87,17 @@ class OcrProcessorTest {
         assertEquals(3, engine.calls.size)
         processor.run(10)
         assertEquals("finished images are not read again", 3, engine.calls.size)
+    }
+
+    @Test
+    fun theImageTheUserLooksAtGoesFirst() = runTest {
+        repeat(5) { repository.importImage("content://a/$it") }
+        val wanted = dao.rows.value.first { it.uri == "content://a/2" }.id
+        first.id = wanted
+        processor.run(2)
+        assertEquals("content://a/2", engine.calls.first())
+        processor.run(10)
+        assertEquals("each image is still read only once", 5, engine.calls.size)
     }
 
     @Test

@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.baris.screenshotvault.core.database.DocumentEntity
 import com.baris.screenshotvault.core.database.InsightDao
+import com.baris.screenshotvault.data.ocr.ReadFirst
 import com.baris.screenshotvault.core.database.VisualAnalysisEntity
 import com.baris.screenshotvault.domain.model.Screenshot
 import com.baris.screenshotvault.domain.model.Subcategory
@@ -34,8 +35,17 @@ class DetailViewModel @Inject constructor(
     saved: SavedStateHandle,
     private val repository: ScreenshotRepository,
     private val insights: InsightDao,
+    private val first: ReadFirst,
 ) : ViewModel() {
     private val id: Long = checkNotNull(saved["id"])
+
+    init {
+        first.id = id
+    }
+
+    override fun onCleared() {
+        if (first.id == id) first.id = null
+    }
 
     val state: StateFlow<DetailState> = repository.observeById(id)
         .map { if (it == null) DetailState.Missing else DetailState.Content(it) }
@@ -64,9 +74,6 @@ class DetailViewModel @Inject constructor(
 
     fun restoreTag(tagId: Long) = run { repository.restoreTag(id, tagId) }
 
-    private val mutableDeleted = MutableStateFlow(false)
-    val deleted = mutableDeleted.asStateFlow()
-
     private val mutableFailed = MutableStateFlow(false)
     val actionFailed = mutableFailed.asStateFlow()
 
@@ -90,11 +97,6 @@ class DetailViewModel @Inject constructor(
     fun dismissOutdatedSubcategory() { mutableOutdated.value = false }
 
     fun recalculateCategory() = run { repository.recalculateCategory(id) }
-
-    fun delete() = run {
-        repository.delete(id)
-        mutableDeleted.value = true
-    }
 
     private fun run(action: suspend () -> Unit) {
         viewModelScope.launch {

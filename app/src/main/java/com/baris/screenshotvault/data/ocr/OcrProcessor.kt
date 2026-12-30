@@ -23,6 +23,7 @@ class OcrProcessor @Inject constructor(
     private val dao: ScreenshotDao,
     private val engine: OcrEngine,
     private val gate: HeavyWorkGate,
+    private val first: ReadFirst = ReadFirst(),
 ) {
     private val running = Mutex()
     private val choosing = Mutex()
@@ -58,6 +59,7 @@ class OcrProcessor @Inject constructor(
 
     /** One at a time, so that no two workers go for the same image. */
     private suspend fun claimNext(): Long? = choosing.withLock {
+        first.id?.let { if (dao.claim(it) > 0) return@withLock it }
         var id = dao.nextPendingId()
         while (id != null && dao.claim(id) == 0) id = dao.nextPendingId()
         id
