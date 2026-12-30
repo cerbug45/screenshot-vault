@@ -953,4 +953,5 @@
         <item quantity="one">Yaklaşık %1$d saat kaldı</item>
         <item quantity="other">Yaklaşık %1$d saat kaldı</item>
     </plurals>
+    <string name="storage_no_sure">Kesin kopya yok. Aşağıdaki öneriler için sizin bakmanız gerekir.</string>
 </resources>

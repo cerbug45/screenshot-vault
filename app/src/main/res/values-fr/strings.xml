@@ -961,4 +961,5 @@
         <item quantity="one">Environ %1$d heure restante</item>
         <item quantity="other">Environ %1$d heures restantes</item>
     </plurals>
+    <string name="storage_no_sure">Aucune copie certaine. Regardez vous-même les suggestions ci-dessous.</string>
 </resources>

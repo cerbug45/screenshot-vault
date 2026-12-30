@@ -929,4 +929,5 @@
         <item quantity="one">Sekitar %1$d jam lagi</item>
         <item quantity="other">Sekitar %1$d jam lagi</item>
     </plurals>
+    <string name="storage_no_sure">Tidak ada salinan yang pasti. Saran di bawah perlu Anda lihat sendiri.</string>
 </resources>

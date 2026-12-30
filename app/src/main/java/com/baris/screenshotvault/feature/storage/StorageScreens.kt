@@ -248,6 +248,7 @@ private fun QuickCard(report: StorageReport, onClean: () -> Unit) {
                 when {
                     report.sure.isNotEmpty() -> pluralStringResource(R.plurals.storage_sure, report.sure.size, report.sure.size)
                     report.isComparing || report.waiting > 0 -> stringResource(R.string.storage_comparing)
+                    report.suggested.isNotEmpty() -> stringResource(R.string.storage_no_sure)
                     else -> stringResource(R.string.storage_empty)
                 },
                 style = MaterialTheme.typography.bodyMedium,

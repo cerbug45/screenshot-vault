@@ -953,4 +953,5 @@
         <item quantity="one">About %1$d hour left</item>
         <item quantity="other">About %1$d hours left</item>
     </plurals>
+    <string name="storage_no_sure">No certain copies. The suggestions below need a look from you.</string>
 </resources>

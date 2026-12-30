@@ -954,4 +954,5 @@
         <item quantity="one">Noch etwa %1$d Stunde</item>
         <item quantity="other">Noch etwa %1$d Stunden</item>
     </plurals>
+    <string name="storage_no_sure">Keine sicheren Kopien. Die Vorschläge unten sollten Sie selbst ansehen.</string>
 </resources>

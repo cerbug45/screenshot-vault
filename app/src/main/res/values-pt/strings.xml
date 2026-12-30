@@ -961,4 +961,5 @@
         <item quantity="one">Falta cerca de %1$d hora</item>
         <item quantity="other">Faltam cerca de %1$d horas</item>
     </plurals>
+    <string name="storage_no_sure">Nenhuma cópia certa. Veja você mesmo as sugestões abaixo.</string>
 </resources>
