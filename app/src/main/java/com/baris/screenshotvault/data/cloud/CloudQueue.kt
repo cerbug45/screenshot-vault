@@ -225,7 +225,7 @@ class CloudWorker(context: Context, parameters: WorkerParameters) : CoroutineWor
         show(0, waiting)
         val accounts = cloud.cloudAccounts()
         val uploader = CloudUploader(
-            dao, accounts::find, cloud.cloudClients()::of, cloud.cloudSource(), onExpired = { key -> accounts.change(key) { it.copy(isExpired = true) } },
+            dao, accounts::find, cloud.cloudClients()::of, cloud.cloudSource(), onExpired = { key -> accounts.change(key) { it.copy(isExpired = true) } }, renew = cloud.cloudClients()::renew,
         )
         val outcome = coroutineScope {
             val news = launch {

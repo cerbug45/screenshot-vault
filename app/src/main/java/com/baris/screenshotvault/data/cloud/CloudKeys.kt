@@ -3,6 +3,7 @@ package com.baris.screenshotvault.data.cloud
 import android.accounts.Account
 import android.content.Context
 import com.baris.screenshotvault.BuildConfig
+import com.google.android.gms.auth.GoogleAuthUtil
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.Identity
@@ -18,9 +19,11 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
@@ -85,9 +88,10 @@ internal fun writeLogin(user: String, password: String): String = JSONObject().p
 class CloudClients @Inject constructor(@ApplicationContext private val context: Context, private val accounts: CloudAccounts) {
     private val lock = Mutex()
     private val keys = ConcurrentHashMap<String, Keys>()
+    private val lastGoogleKey = ConcurrentHashMap<String, String>()
 
     fun of(account: CloudAccount): CloudClient = when (account.provider) {
-        CloudProvider.GOOGLE_DRIVE -> GoogleDrive { google(account.name) }
+        CloudProvider.GOOGLE_DRIVE -> GoogleDrive { google(account.name).also { lastGoogleKey[account.key] = it } }
         CloudProvider.ONEDRIVE -> OneDrive { key(account.key) }
         CloudProvider.DROPBOX -> Dropbox { key(account.key) }
         CloudProvider.WEBDAV -> JSONObject(account.token).let { WebDav(account.url, it.getString("user"), it.getString("password")) }
@@ -104,6 +108,13 @@ class CloudClients @Inject constructor(@ApplicationContext private val context: 
     internal fun keep(key: String, first: Keys) { keys[key] = first }
 
     fun forget(key: String) { keys.remove(key) }
+
+    /** For a key that was refused although it should still be good. */
+    suspend fun renew(key: String) {
+        keys.remove(key)
+        val used = lastGoogleKey.remove(key) ?: return
+        withContext(Dispatchers.IO) { runCatching { GoogleAuthUtil.clearToken(context, used) } }
+    }
 
     private suspend fun key(account: String): String = lock.withLock {
         keys[account]?.takeIf { it.until > System.currentTimeMillis() }?.let { return@withLock it.access }

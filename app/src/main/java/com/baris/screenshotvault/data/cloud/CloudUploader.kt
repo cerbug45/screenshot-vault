@@ -35,6 +35,8 @@ class CloudUploader(
     private val client: (CloudAccount) -> CloudClient,
     private val source: CloudSource,
     private val onExpired: (String) -> Unit = {},
+    /** Throws away the key an account is opened with, so that a new one is asked for. */
+    private val renew: suspend (String) -> Unit = {},
     private val pause: suspend (Long) -> Unit = { delay(it) },
 ) {
     private class Folder(val id: String, files: List<RemoteFile>) {
@@ -46,6 +48,9 @@ class CloudUploader(
     private val lock = Mutex()
     private val claiming = Mutex()
     private val folders = HashMap<Pair<String, String>, CompletableDeferred<Folder>>()
+
+    /** Accounts whose key was refused and renewed in this run. */
+    private val renewed = HashSet<String>()
 
     /** Accounts that take nothing more in this run. */
     private val closed = HashSet<String>()
@@ -87,6 +92,7 @@ class CloudUploader(
     private suspend fun upload(task: CloudTaskEntity, smaller: Boolean) {
         val known = account(task.account) ?: return dao.deleteTasks(task.account)
         if (known.isExpired) return fail(task, CloudError.SIGN_IN)
+        val wasRenewed = claiming.withLock { task.account in renewed }
         try {
             val image = source.prepare(task.screenshotId, smaller) ?: return dao.deleteTask(task.id)
             try {
@@ -103,8 +109,13 @@ class CloudUploader(
                     val wait = e.waitSeconds
                     if (wait != null && wait <= LONGEST_WAIT) pause(wait * 1_000) else isLater = true
                 }
-                // The same would happen to every other image for this account.
                 CloudError.SIGN_IN -> {
+                    // A key can end early. Only if a new one is refused as well does the user have to sign in again.
+                    if (!wasRenewed) {
+                        claiming.withLock { if (renewed.add(task.account)) renew(task.account) }
+                        return dao.setState(task.id, CloudTaskEntity.WAITING, null)
+                    }
+                    // The same would happen to every other image for this account.
                     onExpired(task.account)
                     claiming.withLock { closed += task.account }
                     fail(task, e.error)

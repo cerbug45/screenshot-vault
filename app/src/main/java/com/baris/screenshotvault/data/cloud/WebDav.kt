@@ -54,7 +54,7 @@ internal class WebDav(address: String, private val user: String, private val pas
         val url = folder.toHttpUrlOrNull()?.newBuilder()?.addPathSegment(file.name)?.build() ?: throw CloudException(CloudError.REFUSED)
         // Never over a file that is there: names are chosen free beforehand, and this holds should one have come in between.
         val answer = ask(Request.Builder().url(url).header("If-None-Match", "*").put(Http.body(file)))
-        if (answer.code == 412) throw CloudException(CloudError.OFFLINE, "The name is taken by now")
+        if (answer.code == 412) throw CloudException(CloudError.OFFLINE, "The name is taken by now", waitSeconds = 0)
         answer.orThrow()
         // Nothing comes back, so the server is asked what it has.
         val stored = LENGTH.find(ask(find(url, 0)).orThrow().text)?.groupValues?.get(1)?.trim()?.toLongOrNull() ?: file.size
