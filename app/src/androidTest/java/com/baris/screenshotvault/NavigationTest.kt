@@ -1,5 +1,6 @@
 package com.baris.screenshotvault
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -45,8 +46,8 @@ class NavigationTest {
         compose.waitUntil(5_000) { compose.onAllNodes(hasText(text(R.string.home_photos))).fetchSemanticsNodes().isNotEmpty() }
         compose.onNode(hasText(text(R.string.home_photos)) and hasClickAction()).performScrollTo().performClick()
         shows(R.string.empty_gallery)
-        tap(R.string.nav_search)
-        shows(R.string.empty_search)
+        tap(R.string.storage_title)
+        shows(R.string.storage_total)
         tap(R.string.nav_home)
         // The tab brings back where Home was; touching it again goes to its first screen.
         tap(R.string.nav_home)
@@ -74,9 +75,19 @@ class NavigationTest {
         tap(R.string.tools_title)
         tap(R.string.finance_title)
         tap(R.string.tools_title)
-        shows(R.string.storage_title)
+        shows(R.string.reminders_title)
+        // Storage has a tab of its own and is not among the tools as well.
+        compose.onAllNodes(hasText(text(R.string.storage_title))).assertCountEquals(1)
         tap(R.string.nav_home)
         home()
+    }
+
+    @Test
+    fun theButtonInTheMiddleAddsImagesOrAFolder() {
+        home()
+        compose.onNode(hasContentDescription(text(R.string.add_title))).performClick()
+        shows(R.string.add_images)
+        shows(R.string.add_folder)
     }
 
     @Test

@@ -35,6 +35,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -69,7 +70,7 @@ import com.baris.screenshotvault.feature.premium.premiumGate
 
 /** Folders as albums. [onImportStarted] returns to the gallery, where progress is shown. */
 @Composable
-fun AlbumImportRoute(onBack: () -> Unit, onImportStarted: () -> Unit, viewModel: AlbumImportViewModel = hiltViewModel()) {
+fun AlbumImportRoute(onBack: () -> Unit, onImportStarted: () -> Unit, pickAtOnce: Boolean = false, viewModel: AlbumImportViewModel = hiltViewModel()) {
     val folders by viewModel.folders.collectAsStateWithLifecycle()
     val open by viewModel.open.collectAsStateWithLifecycle()
     val watched by viewModel.watched.collectAsStateWithLifecycle()
@@ -94,6 +95,14 @@ fun AlbumImportRoute(onBack: () -> Unit, onImportStarted: () -> Unit, viewModel:
         }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
+    // Whoever has just said "folder" is not asked to say it again.
+    var isAsked by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (pickAtOnce && !isAsked) {
+            isAsked = true
+            choose(null)
+        }
+    }
 
     val folder = open
     if (folder == null) {

@@ -2,7 +2,6 @@
     <string name="app_name">Screenshot Vault</string>
     <string name="nav_home">Ana sayfa</string>
     <string name="nav_gallery">Galeri</string>
-    <string name="nav_search">Ara</string>
     <string name="nav_favorites">Favoriler</string>
     <string name="nav_collections">Koleksiyonlar</string>
     <string name="home_total">Ekran görüntüsü</string>
@@ -32,7 +31,6 @@
     <string name="favorite">Favorilere ekle</string>
     <string name="unfavorite">Favoriden çıkar</string>
     <string name="delete">Sil</string>
-    <string name="delete_title">Ekran görüntüsü kaldırılsın mı?</string>
     <string name="delete_message">Screenshot Vault’tan kaldırılacak. Cihazınızdaki özgün görüntü silinmeyecek.</string>
     <string name="delete_confirm">Kaldır</string>
     <string name="cancel">Vazgeç</string>
@@ -411,7 +409,6 @@
     <string name="relation_topic">Aynı konu</string>
     <string name="storage_title">Depolama</string>
     <string name="storage_total">Arşivde</string>
-    <string name="storage_own">Uygulamanın kendi kopyaları</string>
     <string name="storage_savings">Güvenle açılabilecek alan</string>
     <plurals name="storage_waiting">
         <item quantity="one">%1$d görsel daha karşılaştırılacak.</item>
@@ -759,8 +756,6 @@
     <string name="vault_weak">Kolay tahmin edilir. Sıralı, tekrarlı rakamlardan ve tarihlerden kaçının.</string>
     <string name="copied_cleared">Kopyalandı. Bir dakika içinde panodan silinir.</string>
     <string name="share">Paylaş</string>
-    <string name="share_plain">Olduğu gibi paylaş</string>
-    <string name="share_plain_text">Fotoğrafın çekildiği konum bilgisi çıkarılır.</string>
     <string name="share_safe">Güvenli paylaşım</string>
     <string name="share_safe_text">Görseldeki kart, IBAN, kimlik ve telefon numaralarını bulup karartır.</string>
     <string name="share_pdf">PDF yap</string>

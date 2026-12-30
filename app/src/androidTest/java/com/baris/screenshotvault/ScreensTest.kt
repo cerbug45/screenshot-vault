@@ -90,6 +90,9 @@ class ScreensTest {
     }
     private fun tap(id: Int) = tap(hasText(text(id)) and hasClickAction())
 
+    /** The user's messenger next to the other ways, or all ways behind one button where there is no messenger. */
+    private val send get() = (hasText(text(R.string.send_title)) or hasText(text(R.string.send_more))) and hasClickAction()
+
     @Test
     fun mainScreens() {
         runBlocking {
@@ -109,28 +112,40 @@ class ScreensTest {
         picture("2-gallery")
         // The bank transfer: newest first, so the second one.
         compose.onAllNodes(hasTestTag(TAG_CELL))[1].performClick()
-        compose.waitUntil(20_000) { compose.onAllNodes(hasText(text(R.string.share))).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(20_000) { compose.onAllNodes(send).fetchSemanticsNodes().isNotEmpty() }
         picture("3-detail")
         compose.onNode(hasText(text(R.string.tags_title))).performScrollTo()
         picture("4-detail-below")
-        tap(R.string.share)
+        tap(hasText(text(R.string.cloud_action)) and hasClickAction())
+        picture("5-cloud")
+        shell("input keyevent KEYCODE_BACK")
+        Thread.sleep(1_000)
+        tap(send)
         picture("5-share")
         tap(R.string.share_safe)
         compose.waitUntil(120_000) { compose.onAllNodes(hasText("IBAN") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
         drawing("6-safe-share")
         tap(hasContentDescription(text(R.string.back)))
         setPremium(false)
-        tap(R.string.share)
+        tap(send)
         tap(R.string.share_safe)
         picture("6-premium")
         tap(hasContentDescription(text(R.string.back)))
         tap(hasContentDescription(text(R.string.back)))
         tap(R.string.tools_title)
         picture("7-tools")
-        tap(R.string.nav_search)
-        picture("8-search")
+        tap(R.string.storage_title)
+        compose.waitUntil(20_000) { compose.onAllNodes(hasText(text(R.string.storage_categories))).fetchSemanticsNodes().isNotEmpty() }
+        picture("8-storage")
         tap(R.string.nav_home)
         tap(R.string.nav_home)
+        tap(hasContentDescription(text(R.string.add_title)))
+        picture("11-add")
+        shell("input keyevent KEYCODE_BACK")
+        Thread.sleep(1_000)
+        tap(R.string.home_search_hint)
+        picture("12-search")
+        tap(hasContentDescription(text(R.string.back)))
         tap(hasContentDescription(text(R.string.settings)))
         picture("9-settings")
         tap(R.string.analysis_title)

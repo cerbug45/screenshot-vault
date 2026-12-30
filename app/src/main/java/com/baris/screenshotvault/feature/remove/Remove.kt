@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -144,6 +145,7 @@ class RemoveViewModel @Inject constructor(private val remover: ImageRemover) : V
 fun RemoveDialogs(viewModel: RemoveViewModel, fromPhone: Boolean = false, onRemoved: () -> Unit = {}) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val android = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { viewModel.answered(it.resultCode == Activity.RESULT_OK) }
     when (val current = state) {
         null -> Unit
@@ -173,9 +175,9 @@ fun RemoveDialogs(viewModel: RemoveViewModel, fromPhone: Boolean = false, onRemo
         is RemoveState.Done -> LaunchedEffect(current) {
             val result = current.result
             val lines = listOfNotNull(
-                if (result.removed > 0) context.resources.getQuantityString(R.plurals.cleanup_done, result.removed, result.removed) else null,
-                if (result.freed > 0) context.getString(R.string.removed_freed, Formatter.formatFileSize(context, result.freed)) else null,
-                if (result.failed > 0) context.resources.getQuantityString(R.plurals.cleanup_failed, result.failed, result.failed) else null,
+                if (result.removed > 0) resources.getQuantityString(R.plurals.cleanup_done, result.removed, result.removed) else null,
+                if (result.freed > 0) resources.getString(R.string.removed_freed, Formatter.formatFileSize(context, result.freed)) else null,
+                if (result.failed > 0) resources.getQuantityString(R.plurals.cleanup_failed, result.failed, result.failed) else null,
             )
             if (lines.isNotEmpty()) Toast.makeText(context, lines.joinToString("\n"), Toast.LENGTH_LONG).show()
             viewModel.dismiss()

@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -95,6 +96,7 @@ private fun ProviderIcon(provider: CloudProvider, modifier: Modifier = Modifier)
 @Composable
 private fun Providers(viewModel: CloudViewModel, onApp: (CloudProvider) -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val state by viewModel.signingIn.collectAsStateWithLifecycle()
     var webDav by rememberSaveable { mutableStateOf(false) }
     val google = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
@@ -105,7 +107,7 @@ private fun Providers(viewModel: CloudViewModel, onApp: (CloudProvider) -> Unit)
             is SignInState.AskGoogle -> google.launch(IntentSenderRequest.Builder(current.question.intentSender).build())
             is SignInState.Done -> {
                 webDav = false
-                Toast.makeText(context, context.getString(R.string.cloud_connected, current.account.name), Toast.LENGTH_LONG).show()
+                Toast.makeText(context, resources.getString(R.string.cloud_connected, current.account.name), Toast.LENGTH_LONG).show()
                 viewModel.signInShown()
             }
             is SignInState.Failed -> if (current.error == null) viewModel.signInShown()
@@ -203,6 +205,7 @@ private fun Backup(
 ) {
     val viewModel: CloudViewModel = hiltViewModel()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val overview by viewModel.overview.collectAsStateWithLifecycle()
     val added by viewModel.added.collectAsStateWithLifecycle()
     val otherwise = stringResource(R.string.cloud_folder_images)
@@ -216,7 +219,7 @@ private fun Backup(
     val account = accounts.firstOrNull { it.key == chosen } ?: viewModel.usual(accounts)
     LaunchedEffect(added) {
         val images = added ?: return@LaunchedEffect
-        val text = if (images == 0) context.getString(R.string.cloud_nothing_new) else context.resources.getQuantityString(R.plurals.cloud_started, images, images)
+        val text = if (images == 0) resources.getString(R.string.cloud_nothing_new) else resources.getQuantityString(R.plurals.cloud_started, images, images)
         Toast.makeText(context, text, Toast.LENGTH_LONG).show()
         viewModel.addedShown()
         onStarted()

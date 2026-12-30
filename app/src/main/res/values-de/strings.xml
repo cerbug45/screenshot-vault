@@ -3,7 +3,6 @@
     <string name="app_name">Screenshot Vault</string>
     <string name="nav_home">Start</string>
     <string name="nav_gallery">Galerie</string>
-    <string name="nav_search">Suche</string>
     <string name="nav_favorites">Favoriten</string>
     <string name="nav_collections">Sammlungen</string>
     <string name="home_total">Screenshots</string>
@@ -33,7 +32,6 @@
     <string name="favorite">Als Favorit markieren</string>
     <string name="unfavorite">Aus Favoriten entfernen</string>
     <string name="delete">Löschen</string>
-    <string name="delete_title">Diesen Screenshot entfernen?</string>
     <string name="delete_message">Er wird aus Screenshot Vault entfernt. Das Originalbild auf deinem Gerät wird nicht gelöscht.</string>
     <string name="delete_confirm">Entfernen</string>
     <string name="cancel">Abbrechen</string>
@@ -412,7 +410,6 @@
     <string name="relation_topic">Gleiches Thema</string>
     <string name="storage_title">Speicher</string>
     <string name="storage_total">Im Archiv</string>
-    <string name="storage_own">Von der App gespeicherte Kopien</string>
     <string name="storage_savings">Gefahrlos frei zu machen</string>
     <plurals name="storage_waiting">
         <item quantity="one">%1$d Bild wird noch verglichen.</item>
@@ -760,8 +757,6 @@
     <string name="vault_weak">Zu leicht zu erraten. Vermeide Reihen, Wiederholungen und Daten.</string>
     <string name="copied_cleared">Kopiert. In einer Minute wird es aus der Zwischenablage gelöscht.</string>
     <string name="share">Teilen</string>
-    <string name="share_plain">Unverändert teilen</string>
-    <string name="share_plain_text">Der Aufnahmeort eines Fotos wird entfernt.</string>
     <string name="share_safe">Sicher teilen</string>
     <string name="share_safe_text">Findet Karten-, IBAN-, Ausweis- und Telefonnummern im Bild und schwärzt sie.</string>
     <string name="share_pdf">PDF erstellen</string>

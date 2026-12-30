@@ -3,7 +3,6 @@
     <string name="app_name">Screenshot Vault</string>
     <string name="nav_home">Accueil</string>
     <string name="nav_gallery">Galerie</string>
-    <string name="nav_search">Recherche</string>
     <string name="nav_favorites">Favoris</string>
     <string name="nav_collections">Collections</string>
     <string name="home_total">Captures</string>
@@ -33,7 +32,6 @@
     <string name="favorite">Ajouter aux favoris</string>
     <string name="unfavorite">Retirer des favoris</string>
     <string name="delete">Supprimer</string>
-    <string name="delete_title">Retirer cette capture ?</string>
     <string name="delete_message">Elle sera retirée de Screenshot Vault. L’image d’origine sur votre appareil ne sera pas supprimée.</string>
     <string name="delete_confirm">Retirer</string>
     <string name="cancel">Annuler</string>
@@ -419,7 +417,6 @@
     <string name="relation_topic">Même sujet</string>
     <string name="storage_title">Stockage</string>
     <string name="storage_total">Dans l’archive</string>
-    <string name="storage_own">Copies conservées par l’app</string>
     <string name="storage_savings">Espace libérable sans risque</string>
     <plurals name="storage_waiting">
         <item quantity="one">%1$d image reste à comparer.</item>
@@ -767,8 +764,6 @@
     <string name="vault_weak">Trop facile à deviner. Évitez les suites, les répétitions et les dates.</string>
     <string name="copied_cleared">Copié. Effacé du presse-papiers dans une minute.</string>
     <string name="share">Partager</string>
-    <string name="share_plain">Partager tel quel</string>
-    <string name="share_plain_text">Le lieu de la prise de vue est retiré.</string>
     <string name="share_safe">Partage sûr</string>
     <string name="share_safe_text">Trouve les numéros de carte, IBAN, d’identité et de téléphone dans l’image et les masque.</string>
     <string name="share_pdf">Créer un PDF</string>

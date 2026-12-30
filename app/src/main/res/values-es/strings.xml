@@ -3,7 +3,6 @@
     <string name="app_name">Screenshot Vault</string>
     <string name="nav_home">Inicio</string>
     <string name="nav_gallery">Galería</string>
-    <string name="nav_search">Buscar</string>
     <string name="nav_favorites">Favoritos</string>
     <string name="nav_collections">Colecciones</string>
     <string name="home_total">Capturas</string>
@@ -33,7 +32,6 @@
     <string name="favorite">Añadir a favoritos</string>
     <string name="unfavorite">Quitar de favoritos</string>
     <string name="delete">Eliminar</string>
-    <string name="delete_title">¿Quitar esta captura?</string>
     <string name="delete_message">Se quitará de Screenshot Vault. La imagen original de tu dispositivo no se eliminará.</string>
     <string name="delete_confirm">Quitar</string>
     <string name="cancel">Cancelar</string>
@@ -419,7 +417,6 @@
     <string name="relation_topic">Mismo tema</string>
     <string name="storage_title">Almacenamiento</string>
     <string name="storage_total">En el archivo</string>
-    <string name="storage_own">Copias guardadas por la app</string>
     <string name="storage_savings">Espacio que puedes liberar sin riesgo</string>
     <plurals name="storage_waiting">
         <item quantity="one">Falta comparar %1$d imagen.</item>
@@ -767,8 +764,6 @@
     <string name="vault_weak">Demasiado fácil de adivinar. Evita secuencias, repeticiones y fechas.</string>
     <string name="copied_cleared">Copiado. Se borrará del portapapeles en un minuto.</string>
     <string name="share">Compartir</string>
-    <string name="share_plain">Compartir tal cual</string>
-    <string name="share_plain_text">Se quita el lugar donde se hizo la foto.</string>
     <string name="share_safe">Compartir con seguridad</string>
     <string name="share_safe_text">Encuentra números de tarjeta, IBAN, identidad y teléfono en la imagen y los tapa.</string>
     <string name="share_pdf">Crear un PDF</string>

@@ -118,7 +118,7 @@ private const val COLLECTIONS_ROUTE = "collections"
 private const val TOOLS_ROUTE = "tools"
 private const val BACKUP_ROUTE = "backup"
 private const val FAVORITES_ROUTE = "favorites"
-private const val ALBUMS_ROUTE = "albums"
+private const val ALBUMS_ROUTE = "albums?pick={pick}"
 private const val REVIEW_ROUTE = "review"
 private const val CATEGORY_ROUTE = "category/{key}"
 private const val TAGS_ROUTE = "tags"
@@ -213,7 +213,7 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
         AddSheet(
             onDismiss = { adding = false },
             onImages = { adding = false; pick() },
-            onFolder = { adding = false; navController.open(ALBUMS_ROUTE) },
+            onFolder = { adding = false; navController.navigate("albums?pick=true") },
         )
     }
 
@@ -248,7 +248,7 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
                         onTool = openTool,
                         onSettings = { navController.open(SETTINGS_ROUTE) },
                         onGallery = { navController.open(GALLERY_ROUTE) },
-                        onAlbums = { navController.open(ALBUMS_ROUTE) },
+                        onAlbums = { navController.open("albums") },
                         onCollections = { navController.open(COLLECTIONS_ROUTE) },
                         onOpen = openDetail,
                         onCategory = { navController.open("category/${it.key}") },
@@ -263,7 +263,7 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
             composable(COLLECTIONS_ROUTE) {
                 CollectionsRoute(
                     onFavorites = { navController.open(FAVORITES_ROUTE) },
-                    onAlbums = { navController.open(ALBUMS_ROUTE) },
+                    onAlbums = { navController.open("albums") },
                     onReview = { navController.open(REVIEW_ROUTE) },
                     onTags = { navController.open(TAGS_ROUTE) },
                     onSmart = { navController.open(SMART_ROUTE) },
@@ -294,8 +294,9 @@ fun VaultNavHost(prefs: AppPrefs, openReminders: Boolean = false, onRemindersOpe
                 PremiumOnly(PremiumFeature.SAFE_SHARE, back) { SafeShareRoute(back) }
             }
             composable(BACKUP_ROUTE) { BackupScreen(onBack = { navController.popBackStack() }) }
-            composable(ALBUMS_ROUTE) {
+            composable(ALBUMS_ROUTE, arguments = listOf(navArgument("pick") { type = NavType.BoolType; defaultValue = false })) { entry ->
                 AlbumImportRoute(
+                    pickAtOnce = entry.arguments?.getBoolean("pick") == true,
                     onBack = { navController.popBackStack() },
                     onImportStarted = {
                         // The gallery shows the progress; Collections should not come back to a finished choice.
@@ -426,7 +427,7 @@ private fun ImportButton(onClick: () -> Unit, modifier: Modifier) {
             color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(painterResource(R.drawable.ic_add), stringResource(R.string.import_images), Modifier.size(30.dp))
+                Icon(painterResource(R.drawable.ic_add), stringResource(R.string.add_title), Modifier.size(30.dp))
             }
         }
     }

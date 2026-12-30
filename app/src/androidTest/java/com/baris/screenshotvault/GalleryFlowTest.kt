@@ -61,7 +61,7 @@ class GalleryFlowTest {
 
         await(button(R.string.home_photos))
         compose.onNode(button(R.string.home_photos)).performScrollTo().performClick()
-        await(hasContentDescription(text(R.string.import_images)))
+        await(hasContentDescription(text(R.string.add_title)))
         tap(hasTestTag(TAG_CELL))
         await(button(R.string.favorite))
         compose.activityRule.scenario.recreate()

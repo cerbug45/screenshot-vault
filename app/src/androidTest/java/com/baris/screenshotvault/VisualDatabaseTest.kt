@@ -1,5 +1,10 @@
 package com.baris.screenshotvault
 
+import android.graphics.Rect
+import com.baris.screenshotvault.core.category.CategoryClassifier
+import com.baris.screenshotvault.core.text.SearchText
+import com.baris.screenshotvault.core.vision.StoredLabels
+import com.baris.screenshotvault.data.category.analyse
 import com.baris.screenshotvault.data.vision.PrintProcessor
 import android.graphics.Bitmap
 import android.net.Uri
@@ -32,6 +37,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -47,8 +53,12 @@ class VisualDatabaseTest {
     private val dao = database.screenshotDao()
 
     private var answer: suspend () -> List<VisualLabel> = { listOf(visualLabel("Cat", 0.95f, 118)) }
+    private val sizes = mutableListOf<Pair<Int, Int>>()
     private val analyzer = object : VisualAnalyzer {
-        override suspend fun analyze(bitmap: Bitmap) = answer()
+        override suspend fun analyze(bitmap: Bitmap): List<VisualLabel> {
+            sizes += bitmap.width to bitmap.height
+            return answer()
+        }
         override fun release() = Unit
     }
     private val switch = object : VisualSwitch {
@@ -234,12 +244,75 @@ class VisualDatabaseTest {
         answer = { listOf(visualLabel("Screenshot", 0.93f, 121), visualLabel("Cat", 0.95f, 118)) }
         processor.run(10)
         assertEquals(ContentFormat.SCREENSHOT, dao.findById(id)!!.contentFormat)
-        assertTrue(isLookedAt(id))
+        // There is no picture in it, so nothing is said about it either.
+        assertFalse(isLookedAt(id))
+        assertEquals("@share:0", dao.visualResult(id)?.labels)
 
         // Its text is analysed later, by the name alone. That must not turn it into a photo of a cat.
         assertTrue(dao.applyAnalysis(id, "", AnalysisResult(null, null, null, ContentFormat.UNKNOWN, emptyList(), 1)))
         assertEquals(ContentFormat.SCREENSHOT, dao.findById(id)!!.contentFormat)
         assertNull(dao.findById(id)!!.categoryId)
+    }
+
+    /** A screen with a picture on it that runs from [top] to [bottom], out of 2,000. */
+    private suspend fun screen(name: String, text: String, top: Int, bottom: Int): Long {
+        val id = add(paintedImage(context, name, 900, 2_000, Rect(60, top, 840, bottom)), "COMPLETED")
+        dao.fillContentFormat(id, ContentFormat.SCREENSHOT)
+        dao.saveText(id, text, SearchText.indexBody(text), 1)
+        assertTrue(dao.applyAnalysis(id, text, AnalysisResult(null, null, null, ContentFormat.SCREENSHOT, emptyList(), CategoryClassifier.VERSION)))
+        return id
+    }
+
+    @Test
+    fun aPictureInAScreenCountsTogetherWithTheText() = runBlocking {
+        val meals = screen("inner-a.png", "Meals\nMonday\nPizza", 300, 900)
+        answer = { listOf(visualLabel("Food", 0.95f, 1), visualLabel("Cuisine", 0.9f, 2)) }
+        processor.run(10)
+        // Only the picture was looked at, not the screen around it.
+        val (width, height) = sizes.single()
+        assertEquals(780f / 600f, width / height.toFloat(), 0.1f)
+        assertEquals(CatalogCategory.FOOD.id, dao.findById(meals)!!.categoryId)
+        assertTrue(dao.imageTags(meals).any { it.key == "visual_food" })
+        assertEquals(listOf("food" to 95, "cuisine" to 90), StoredLabels.inside(dao.visualResult(meals)?.labels))
+
+        // The same picture next to words about nothing in particular says nothing.
+        val other = screen("inner-b.png", "Monday\nNext\nBack\nSettings and one more line of words that go on and on", 300, 900)
+        processor.run(10)
+        assertNull(dao.findById(other)!!.categoryId)
+        // Asked for again, the answer stays the same: the text is judged together with what was seen.
+        assertTrue(dao.applyAnalysis(meals, "Meals\nMonday\nPizza", analyse(AndroidImageStore(context), dao.findById(meals)!!, labels = dao.visualResult(meals)?.labels)))
+        assertEquals(CatalogCategory.FOOD.id, dao.findById(meals)!!.categoryId)
+    }
+
+    @Test
+    fun aScreenThatIsOnePictureIsFiledByIt() = runBlocking {
+        answer = { listOf(visualLabel("Dog", 0.96f, 1)) }
+        val story = screen("inner-c.png", "20:14", 200, 1_800)
+        processor.run(10)
+        assertEquals(Subcategory.PEOPLE_PETS_PET.id, dao.findById(story)!!.subcategoryId)
+        val chat = screen("inner-d.png", "20:14", 300, 700)
+        processor.run(10)
+        assertNull(dao.findById(chat)!!.categoryId)
+    }
+
+    @Test
+    fun screensFromBeforeAreLookedAtAgainAndPhotosAreNot() = runBlocking {
+        val screen = screen("inner-e.png", "20:14", 300, 700)
+        val photo = add(picture("inner-f.png"), "COMPLETED")
+        dao.fillContentFormat(photo, ContentFormat.CAMERA_PHOTO)
+        listOf(screen, photo).forEach {
+            dao.claimVisual(it, 1)
+            dao.setVisualLabels(it, "cat:95")
+            dao.finishVisual(it, 1, null, null)
+        }
+        answer = { listOf(visualLabel("Food", 0.95f, 1)) }
+        processor.run(10)
+        assertEquals("only the picture in the screen", 1, sizes.size)
+        assertTrue(dao.visualResult(screen)!!.labels!!.startsWith("@food:95 @share:"))
+        assertEquals("cat:95", dao.visualResult(photo)?.labels)
+        assertTrue(isLookedAt(photo))
+        // A later version can go by what is stored for screens as well.
+        assertEquals(setOf(screen, photo), dao.outdatedLabels(VisualMapper.VERSION + 1, 10).map { it.id }.toSet())
     }
 
     @Test

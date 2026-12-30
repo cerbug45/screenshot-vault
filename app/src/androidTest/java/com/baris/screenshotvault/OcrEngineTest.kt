@@ -82,6 +82,14 @@ class OcrEngineTest {
         assertEquals(setOf(OcrScript.KOREAN), settings.seenScripts)
     }
 
+    /** Each script that is noted for no reason makes every later image slower. */
+    @Test
+    fun iconsAreNotTakenForAScript() = runBlocking {
+        val text = engine.recognize(iconImage(context, "icons.png", listOf("Settings", "Order number 48213", "Home")))
+        assertTrue(text, "48213" in text)
+        assertEquals(emptySet<OcrScript>(), settings.seenScripts)
+    }
+
     /** Printed for the report: how sure the Latin model is of its own letters and of others, which [ScriptPlan] goes by. */
     @Test
     fun howSureTheLatinModelIs() {

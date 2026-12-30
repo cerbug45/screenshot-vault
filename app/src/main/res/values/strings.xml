@@ -2,7 +2,6 @@
     <string name="app_name">Screenshot Vault</string>
     <string name="nav_home">Home</string>
     <string name="nav_gallery">Gallery</string>
-    <string name="nav_search">Search</string>
     <string name="nav_favorites">Favorites</string>
     <string name="nav_collections">Collections</string>
     <string name="home_total">Screenshots</string>
@@ -32,7 +31,6 @@
     <string name="favorite">Favorite</string>
     <string name="unfavorite">Unfavorite</string>
     <string name="delete">Delete</string>
-    <string name="delete_title">Remove this screenshot?</string>
     <string name="delete_message">It will be removed from Screenshot Vault. The original image on your device will not be deleted.</string>
     <string name="delete_confirm">Remove</string>
     <string name="cancel">Cancel</string>
@@ -411,7 +409,6 @@
     <string name="relation_topic">Same topic</string>
     <string name="storage_title">Storage</string>
     <string name="storage_total">In the archive</string>
-    <string name="storage_own">Copies kept by the app</string>
     <string name="storage_savings">Safe to free up</string>
     <plurals name="storage_waiting">
         <item quantity="one">%1$d image is still to be compared.</item>
@@ -759,8 +756,6 @@
     <string name="vault_weak">Too easy to guess. Avoid rows, repeats and dates.</string>
     <string name="copied_cleared">Copied. It is cleared from the clipboard in a minute.</string>
     <string name="share">Share</string>
-    <string name="share_plain">Share as it is</string>
-    <string name="share_plain_text">The place where a photo was taken is left out.</string>
     <string name="share_safe">Safe share</string>
     <string name="share_safe_text">Finds card, IBAN, ID and phone numbers in the image and blacks them out.</string>
     <string name="share_pdf">Make a PDF</string>

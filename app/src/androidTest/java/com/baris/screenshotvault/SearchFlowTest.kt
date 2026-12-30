@@ -55,7 +55,7 @@ class SearchFlowTest {
             assertEquals(OcrStatus.COMPLETED, all().single().ocrStatus)
         }
 
-        compose.onNode(hasText(compose.activity.getString(R.string.nav_search)) and hasClickAction()).performClick()
+        compose.onNode(hasText(compose.activity.getString(R.string.home_search_hint)) and hasClickAction()).performClick()
         await(hasSetTextAction())
         compose.onNode(hasSetTextAction()).performTextInput("boarding gate")
         await(hasTestTag(TAG_CELL))

@@ -3,7 +3,6 @@
     <string name="app_name">Screenshot Vault</string>
     <string name="nav_home">Beranda</string>
     <string name="nav_gallery">Galeri</string>
-    <string name="nav_search">Cari</string>
     <string name="nav_favorites">Favorit</string>
     <string name="nav_collections">Koleksi</string>
     <string name="home_total">Tangkapan layar</string>
@@ -33,7 +32,6 @@
     <string name="favorite">Jadikan favorit</string>
     <string name="unfavorite">Hapus dari favorit</string>
     <string name="delete">Hapus</string>
-    <string name="delete_title">Hapus tangkapan layar ini?</string>
     <string name="delete_message">Item akan dihapus dari Screenshot Vault. Gambar asli di perangkat Anda tidak dihapus.</string>
     <string name="delete_confirm">Hapus</string>
     <string name="cancel">Batal</string>
@@ -401,7 +399,6 @@
     <string name="relation_topic">Topik sama</string>
     <string name="storage_title">Penyimpanan</string>
     <string name="storage_total">Di arsip</string>
-    <string name="storage_own">Salinan yang disimpan aplikasi</string>
     <string name="storage_savings">Aman untuk dikosongkan</string>
     <plurals name="storage_waiting">
         <item quantity="other">%1$d gambar belum dibandingkan.</item>
@@ -738,8 +735,6 @@
     <string name="vault_weak">Terlalu mudah ditebak. Hindari urutan, pengulangan, dan tanggal.</string>
     <string name="copied_cleared">Disalin. Dihapus dari papan klip dalam satu menit.</string>
     <string name="share">Bagikan</string>
-    <string name="share_plain">Bagikan apa adanya</string>
-    <string name="share_plain_text">Lokasi pengambilan foto dihapus.</string>
     <string name="share_safe">Berbagi aman</string>
     <string name="share_safe_text">Menemukan nomor kartu, IBAN, identitas, dan telepon di gambar lalu menutupinya.</string>
     <string name="share_pdf">Buat PDF</string>
