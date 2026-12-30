@@ -1,5 +1,7 @@
 # Yedekleme ve geri yükleme
 
+Bu belge, uygulamanın kategorileri ve ayarlarıyla birlikte geri yüklenebilen yedek dosyasını anlatır. Görselleri kullanıcının kendi bulut hesabına düz dosya olarak koymak ayrı bir özelliktir: [CLOUD.md](CLOUD.md).
+
 ## Biçim
 
 - Yedek; `images/`, `texts/`, varsa `vault/` ve en sonda `manifest.json` içeren bir ZIP'tir. Uygulama sürüm 4 yazar; 2, 3 ve 4'ü okur. Daha yeni bir sürüm reddedilir.

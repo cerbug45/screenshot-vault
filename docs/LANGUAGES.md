@@ -22,9 +22,13 @@ screenshot may yield nothing or meaningless Latin letters, and those letters are
 ## Known limitations
 - CI images are clean, rendered text. Real screenshots with small, stylised or low-contrast text will do worse.
 - Chinese errors seen in CI: 臺 read as 壹 (API 26), 請 read as 講 (API 29), 请 read as 靖 (API 29 and 36).
-- Five recognisers run per image tile. On CI emulators this took about 8-27 s for a small image and
-  78-193 s for a very tall one. The one real-phone figure is user-reported
-  (see below).
+- Only the Latin model and those for the phone's languages read every image. Another model is asked when lines were found
+  that nothing could read, and is first shown only those lines. A script counts as found when a line has at least three of
+  its letters, so icons do not count. An image in a script that was postponed is read again once that script turns up.
+- ML Kit reads one picture at a time in each app process, and the time grows with the amount of text: on the CI emulator
+  (4 cores) about 5 s for 30 lines and 10 s for 60, whatever the size of the image. Several processes at once were
+  tried and were slower.
+- The figures below with all five models are from before this and only show how the models compare.
 
 ## APK size (universal APK, four ABIs)
 | Build | Phase 3A | Phase 3B | Increase |
