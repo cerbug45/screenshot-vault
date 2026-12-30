@@ -93,7 +93,7 @@ data class VisualFinding(
 
 object VisualMapper {
     /** Raise this whenever results can change, so that stored images are looked at again. */
-    const val VERSION = 4
+    const val VERSION = 5
 
     private const val SCREENSHOT_LABEL = "screenshot"
 

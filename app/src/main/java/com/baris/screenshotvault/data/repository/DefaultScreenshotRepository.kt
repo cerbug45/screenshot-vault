@@ -475,7 +475,7 @@ class DefaultScreenshotRepository @Inject constructor(
         val row = dao.findById(id) ?: return
         val result = if (row.ocrStatus == "COMPLETED") {
             withContext(Dispatchers.Default) {
-                analyse(store, row, judge, imageOptional = true)
+                analyse(store, row, judge, imageOptional = true, labels = dao.visualResult(id)?.labels)
             }
         } else {
             null

@@ -1,12 +1,15 @@
 package com.baris.screenshotvault.data.vision
 
+import android.graphics.Bitmap
 import android.util.Log
+import com.baris.screenshotvault.core.category.AnalysisFusion
 import com.baris.screenshotvault.core.category.FormatDetector
 import com.baris.screenshotvault.core.category.TextJudge
 import com.baris.screenshotvault.core.category.VisualFinding
 import com.baris.screenshotvault.core.category.VisualMapper
 import com.baris.screenshotvault.core.database.ScreenshotDao
 import com.baris.screenshotvault.core.database.ScreenshotEntity
+import com.baris.screenshotvault.core.vision.InnerPictures
 import com.baris.screenshotvault.core.vision.StoredLabels
 import com.baris.screenshotvault.core.database.TagOnImage
 import com.baris.screenshotvault.data.HeavyWorkGate
@@ -92,14 +95,19 @@ class VisualProcessor @Inject constructor(
             if (seen.isEmpty()) return
             seen.forEach { image ->
                 val row = dao.findById(image.id) ?: return@forEach
-                save(row, VisualMapper.map(StoredLabels.read(image.labels).map { (label, percent) -> label to percent / 100f }), row.contentFormat)
+                save(row, VisualMapper.map(StoredLabels.seen(image.labels).map { (label, percent) -> label to percent / 100f }), row.contentFormat, image.labels)
             }
         }
     }
 
-    private suspend fun save(row: ScreenshotEntity, found: VisualFinding, format: ContentFormat) {
-        // What may be a picture of a screen is not filed by what that screen happens to show.
-        val subcategory = found.subcategory.takeUnless { format == ContentFormat.UNKNOWN && found.screenshot > 0f }
+    private suspend fun save(row: ScreenshotEntity, found: VisualFinding, format: ContentFormat, labels: String?) {
+        // What is, or may be, a picture of a screen is not filed by what that screen happens to show.
+        val isPartOfScreen = when (format) {
+            ContentFormat.SCREENSHOT -> !AnalysisFusion.isOnePicture(labels, row.extractedText)
+            ContentFormat.UNKNOWN -> found.screenshot > 0f
+            else -> false
+        }
+        val subcategory = found.subcategory.takeUnless { isPartOfScreen }
         val tags = found.tags.map { TagOnImage(it.key, null, it.kind, TagSource.AUTO, it.confidence, false) }
         dao.saveVisual(row.id, VisualMapper.VERSION, subcategory?.id, subcategory?.let { found.confidence }, tags, judge)
     }
@@ -109,18 +117,24 @@ class VisualProcessor @Inject constructor(
         dao.claimVisual(id, VisualMapper.VERSION)
         try {
             val labels = mutableListOf<Pair<String, Float>>()
+            val inside = Inside()
             var tiles = 0
             try {
                 store.forEachTile(row.uri, Detail.SUBJECT) { tile ->
                     // The whole image is in memory anyway, which saves opening it again for its print.
                     if (tiles == 0 && tile.isLast) prints.save(id, tile.bitmap)
-                    analyzer.analyze(tile.bitmap).forEach { labels += it.label to it.confidence }
+                    // As a whole, a screen looks like a screen. It is the pictures in it that say something.
+                    val isScreen = row.contentFormat == ContentFormat.SCREENSHOT
+                    if (!isScreen) analyzer.analyze(tile.bitmap).forEach { labels += it.label to it.confidence }
+                    if (isScreen || (row.contentFormat == ContentFormat.UNKNOWN && VisualMapper.map(labels).screenshot >= VisualMapper.SCREENSHOT_MIN)) {
+                        inside.look(tile.bitmap)
+                    }
                     // A very long screenshot is judged by its top; the rest costs battery and adds little.
                     if (++tiles >= MAX_TILES && !tile.isLast) throw EnoughSeen()
                 }
             } catch (_: EnoughSeen) {
             }
-            val found = VisualMapper.map(labels)
+            var found = VisualMapper.map(labels)
             var format = row.contentFormat
             if (format == ContentFormat.UNKNOWN) {
                 format = FormatDetector.detect(
@@ -129,8 +143,11 @@ class VisualProcessor @Inject constructor(
                 )
                 dao.fillContentFormat(id, format)
             }
-            dao.setVisualLabels(id, StoredLabels.write(labels))
-            save(row, found, format)
+            val isScreen = format == ContentFormat.SCREENSHOT
+            if (isScreen) found = VisualMapper.map(inside.labels)
+            val stored = if (isScreen) StoredLabels.writeScreen(inside.labels, inside.share) else StoredLabels.write(labels)
+            dao.setVisualLabels(id, stored)
+            save(row, found, format, stored)
         } catch (e: CancellationException) {
             withContext(NonCancellable) { dao.releaseVisual(id) }
             throw e
@@ -149,6 +166,42 @@ class VisualProcessor @Inject constructor(
     private suspend fun fail(id: Long, cause: Throwable) {
         Log.w("VaultVisual", "Analysis failed", cause)
         dao.failVisual(id)
+    }
+
+    /** What the pictures in a screen show, tile by tile. */
+    private inner class Inside {
+        val labels = mutableListOf<Pair<String, Float>>()
+
+        /** Of the screen, or of the part of a long one, that the largest picture takes up, in percent. */
+        var share = 0
+            private set
+        private var left = InnerPictures.MOST
+
+        suspend fun look(screen: Bitmap) {
+            if (left <= 0) return
+            val scale = InnerPictures.SIDE.toFloat() / minOf(screen.width, screen.height)
+            val width = (screen.width * scale).toInt().coerceAtLeast(1)
+            val height = (screen.height * scale).toInt().coerceAtLeast(1)
+            val small = Bitmap.createScaledBitmap(screen, width, height, true)
+            val pixels = IntArray(width * height)
+            small.getPixels(pixels, 0, width, 0, 0, width, height)
+            if (small !== screen) small.recycle()
+            val areas = InnerPictures.find(pixels, width, height).take(left)
+            left -= areas.size
+            areas.forEach { area ->
+                share = maxOf(share, (area.right - area.left) * (area.bottom - area.top) * 100 / (width * height))
+                val x = (area.left / scale).toInt()
+                val y = (area.top / scale).toInt()
+                val picture = Bitmap.createBitmap(
+                    screen, x, y, (area.right / scale).toInt().coerceAtMost(screen.width) - x, (area.bottom / scale).toInt().coerceAtMost(screen.height) - y,
+                )
+                try {
+                    analyzer.analyze(picture).forEach { labels += it.label to it.confidence }
+                } finally {
+                    if (picture !== screen) picture.recycle()
+                }
+            }
+        }
     }
 
     private class EnoughSeen : RuntimeException()

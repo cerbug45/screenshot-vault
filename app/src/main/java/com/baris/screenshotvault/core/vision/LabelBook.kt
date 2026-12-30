@@ -138,6 +138,24 @@ object StoredLabels {
     private const val KEEP = 50
     private const val MOST = 12
 
+    /** Marks what was seen in a picture that is part of a screen, not in the image as a whole. */
+    private const val INSIDE = "@"
+
+    /** How much of a screen its largest picture takes up, in percent. It is there for every screen that was looked at. */
+    private const val SHARE = "@share:"
+    private const val FILLS = 50
+
+    /** [inside] is what the pictures in a screen show, the largest of which takes up [share] percent of it. */
+    fun writeScreen(inside: List<Pair<String, Float>>, share: Int): String =
+        (write(inside).split(' ').filter { it.isNotEmpty() }.map { INSIDE + it } + (SHARE + share)).joinToString(" ")
+
+    fun fills(stored: String?): Boolean =
+        stored.orEmpty().substringAfter(SHARE, "").substringBefore(' ').toIntOrNull()?.let { it >= FILLS } == true
+
+    /** What the pictures in a screen show. */
+    fun inside(stored: String?): List<Pair<String, Int>> = all(stored)
+        .filter { it.first.startsWith(INSIDE) && it.first + ":" != SHARE }.map { it.first.removePrefix(INSIDE) to it.second }
+
     fun write(labels: List<Pair<String, Float>>): String = labels.groupBy({ it.first }, { it.second })
         .map { (label, sure) -> label to (sure.max() * 100).toInt().coerceAtMost(100) }
         .filter { it.first.isNotEmpty() && it.second >= KEEP }
@@ -145,11 +163,17 @@ object StoredLabels {
         .take(MOST)
         .joinToString(" ") { "${it.first}:${it.second}" }
 
-    fun read(stored: String?): List<Pair<String, Int>> = stored.orEmpty().split(' ').mapNotNull { item ->
+    /** What there is to see: the pictures in a screen, or the image as a whole if it is not one. */
+    fun seen(stored: String?): List<Pair<String, Int>> = if (SHARE in stored.orEmpty()) inside(stored) else read(stored)
+
+    /** What the image as a whole shows. */
+    fun read(stored: String?): List<Pair<String, Int>> = all(stored).filterNot { it.first.startsWith(INSIDE) }
+
+    private fun all(stored: String?): List<Pair<String, Int>> = stored.orEmpty().split(' ').mapNotNull { item ->
         val percent = item.substringAfterLast(':', "").toIntOrNull() ?: return@mapNotNull null
         item.substringBeforeLast(':') to percent
     }
 
-    /** What is sure enough to be said or searched for. */
-    fun sure(stored: String?, percent: Int): List<String> = read(stored).filter { it.second >= percent }.map { it.first }
+    /** What is sure enough to be searched for, as a whole or as a picture in a screen. */
+    fun sure(stored: String?, percent: Int): List<String> = seen(stored).filter { it.second >= percent }.map { it.first }
 }

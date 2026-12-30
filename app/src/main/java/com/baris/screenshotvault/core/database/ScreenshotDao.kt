@@ -6,6 +6,7 @@ import com.baris.screenshotvault.core.category.CategoryClassifier
 import com.baris.screenshotvault.core.category.FiledImage
 import com.baris.screenshotvault.core.category.TextJudge
 import com.baris.screenshotvault.core.category.FusedCategory
+import com.baris.screenshotvault.core.vision.StoredLabels
 import com.baris.screenshotvault.domain.model.CatalogCategory
 import com.baris.screenshotvault.domain.model.ContentFormat
 import com.baris.screenshotvault.domain.model.TagKind
@@ -109,7 +110,7 @@ interface ScreenshotDao {
         // Looking at the picture may have shown more than its name does: a screenshot stays one.
         val format = if (row.contentFormat == ContentFormat.UNKNOWN) result.format else row.contentFormat
         val found = FusedCategory(result.categoryId, result.subcategoryId, result.confidence)
-        val fused = if (result.isLearned) found else AnalysisFusion.fuse(found, visual?.subcategoryId, visual?.confidence, format)
+        val fused = if (result.isLearned) found else AnalysisFusion.fuse(found, visual?.subcategoryId, visual?.confidence, format, AnalysisFusion.isOnePicture(visual?.labels, text))
         writeAutomaticResult(id, fused.categoryId, fused.subcategoryId, fused.confidence)
         // How a text is read as a document depends on what the image was filed under, and that may only be known now.
         if (!row.categoryIsManual && fused.subcategoryId != row.subcategoryId) readAgain(id)
@@ -130,7 +131,7 @@ interface ScreenshotDao {
         } else {
             val seen = visualResult(id) ?: return
             val row = findById(id) ?: return
-            val fused = AnalysisFusion.fuse(FusedCategory(null, null, null), seen.subcategoryId, seen.confidence, row.contentFormat)
+            val fused = AnalysisFusion.fuse(FusedCategory(null, null, null), seen.subcategoryId, seen.confidence, row.contentFormat, AnalysisFusion.isOnePicture(seen.labels, text))
             writeAutomaticResult(id, fused.categoryId, fused.subcategoryId, fused.confidence)
         }
     }
@@ -408,7 +409,7 @@ interface ScreenshotDao {
     @Query("DELETE FROM visual_analysis WHERE screenshotId = :id")
     suspend fun forgetVisual(id: Long)
 
-    @Query("SELECT subcategoryId, confidence FROM visual_analysis WHERE screenshotId = :id")
+    @Query("SELECT subcategoryId, confidence, labels FROM visual_analysis WHERE screenshotId = :id")
     suspend fun visualResult(id: Long): VisualResult?
 
     @Query(
@@ -417,8 +418,15 @@ interface ScreenshotDao {
     )
     suspend fun finishVisual(id: Long, version: Int, subcategoryId: Long?, confidence: Float?)
 
-    /** What an earlier version made of labels that are still there. The images need not be opened again for them. */
-    @Query("SELECT screenshotId AS id, labels FROM visual_analysis WHERE state = 'DONE' AND version < :version AND labels IS NOT NULL LIMIT :limit")
+    /**
+     * What an earlier version made of labels that are still there. The images need not be opened again for them, except for
+     * screens from before the pictures in them were looked at one by one.
+     */
+    @Query(
+        "SELECT v.screenshotId AS id, v.labels AS labels FROM visual_analysis v JOIN screenshot s ON s.id = v.screenshotId " +
+            "WHERE v.state = 'DONE' AND v.version < :version AND v.labels IS NOT NULL " +
+            "AND (s.contentFormat != 'SCREENSHOT' OR v.labels LIKE '%@share:%') LIMIT :limit",
+    )
     suspend fun outdatedLabels(version: Int, limit: Int): List<SeenLabels>
 
     @Query("UPDATE visual_analysis SET labels = :labels WHERE screenshotId = :id")
@@ -445,12 +453,15 @@ interface ScreenshotDao {
         mergeTags(id, tags)
         val read = row.ocrStatus == "COMPLETED"
         if (read && row.classifierVersion < CategoryClassifier.VERSION) return
-        val found = if (read) judge.judge(row.displayName, row.extractedText) else null
+        val found = if (read) judge.judge(row.displayName, row.extractedText, StoredLabels.inside(before?.labels)) else null
         val fused = if (found?.isLearned == true) found.category
-        else AnalysisFusion.fuse(found?.category ?: FusedCategory(null, null, null), subcategoryId, confidence, row.contentFormat)
+        else AnalysisFusion.fuse(found?.category ?: FusedCategory(null, null, null), subcategoryId, confidence, row.contentFormat, AnalysisFusion.isOnePicture(before?.labels, row.extractedText))
         // Without a category to give, only one that came from an earlier look at the image is taken back.
         val wasVisual = before?.subcategoryId != null && before.subcategoryId == row.subcategoryId
-        if (fused.categoryId != null || wasVisual) writeAutomaticResult(id, fused.categoryId, fused.subcategoryId, fused.confidence)
+        if (fused.categoryId == null && !wasVisual) return
+        writeAutomaticResult(id, fused.categoryId, fused.subcategoryId, fused.confidence)
+        // What kind of document a text is depends on what the image is filed under.
+        if (read && !row.categoryIsManual && fused.subcategoryId != row.subcategoryId) readAgain(id)
     }
 
     @Query(

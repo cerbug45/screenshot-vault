@@ -18,8 +18,8 @@ class Judge @Inject constructor(private val dao: ScreenshotDao) : TextJudge {
     @Volatile
     private var rules = PersonalRules.None
 
-    override fun judge(fileName: String, text: String): Judgement {
-        val plain = TextJudge.Plain.judge(fileName, text)
+    override fun judge(fileName: String, text: String, inside: List<Pair<String, Int>>): Judgement {
+        val plain = TextJudge.Plain.judge(fileName, text, inside)
         val choice = rules.choiceFor(fileName, text) ?: return plain
         return Judgement(FusedCategory(choice.categoryId, choice.subcategoryId, LEARNED), plain.tags, isLearned = true)
     }

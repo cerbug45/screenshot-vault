@@ -22,7 +22,7 @@ class CategoryCorpusTest {
         val wrong = mutableListOf<String>()
         checkNotNull(javaClass.classLoader?.getResource(name)).readText().lines().filter { it.isNotBlank() && !it.startsWith("#") }.forEach { line ->
             val (category, _, _, file, text) = line.split('|', limit = 5)
-            val found = TextJudge.Plain.judge(file, text.replace('⏎', '\n')).category.categoryId
+            val found = TextJudge.Plain.judge(file, text.replace('⏎', '\n'), emptyList()).category.categoryId
             if (category == "none") {
                 none++
                 if (found == null) noneKept++ else wrong += line
@@ -59,7 +59,7 @@ class CategoryCorpusTest {
     @Test(timeout = 10_000)
     fun oneEndlessLineIsReadInTime() {
         listOf("a ".repeat(10_000), "12:30 ".repeat(3_400), "ab-1:2 ".repeat(2_900), "@a.b ".repeat(4_000), "1,5 km ".repeat(2_900), "%".repeat(20_000)).forEach {
-            TextJudge.Plain.judge("Screenshot_1.png", it)
+            TextJudge.Plain.judge("Screenshot_1.png", it, emptyList())
         }
     }
 
