@@ -23,8 +23,11 @@ class CloudReturnActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val answer = intent.data
         if (answer != null && savedInstanceState == null) scope.launch { signIn.returned(answer) }
-        // Back to the screen the user came from, which shows what has come of it.
-        startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        // Back to the screen the user came from, which shows what has come of it. This activity is in a task of its own;
+        // without the first flag the app would open a second time in that one.
+        startActivity(
+            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        )
         finish()
     }
 }
